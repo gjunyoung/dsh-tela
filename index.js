@@ -26,17 +26,14 @@ import {
   validateRemakeSections,
   renderRemakeSections,
 } from './remake-harness.js'
+import { formatFl2vaTimeline } from './prompt-format.js'
+import { buildWindowOptionList } from './window-options.js'
 import {
-  parseLongVideoJson,
-  readLongVideoSkills,
-  longPlanSystem,
-  validateLongVideoPlan,
-  longSegmentSystem,
-  validateLongVideoSegment,
-  renderLongVideoSegment,
-  longVideoFramesToSeconds,
-  sanitizeLongVideoStyleExtra,
-} from './longfilm-harness.js'
+  parseStoryboardJson,
+  validateStoryboardPlan,
+  validateStoryboardPromptFormats,
+  sanitizeStoryboardStyleExtra,
+} from './storyboard-harness.js'
 
 const runOnce = promisify(execFile)
 
@@ -56,6 +53,7 @@ const ROUTE = '/api/tela-workbench'
 const LOG_LIMIT = 600
 let DIAG_FILE = process.env.TELA_WORKBENCH_LOG || ''
 const RELEASE_API = 'https://api.github.com/repos/sfumato-ai/tela/releases/latest'
+const NPM_REGISTRY = 'https://registry.npmjs.org'
 // Tried before the official GitHub asset when the release API supplies a
 // SHA-256 digest. Some networks get only a few KB/s from GitHub's asset CDN;
 // every mirror still has to match the official digest before unpacking.
@@ -300,13 +298,15 @@ function quickState() {
       elapsed: (job.snapshot && job.snapshot.elapsed_s) ?? 0,
       error: (job.snapshot && job.snapshot.error) || null,
       savedTo: job.savedTo,
+      kind: job.kind || '',
+      shotsCount: job.shotsCount || 0,
+      storyboardPipeline: job.storyboardPipeline || '',
     })),
     imageBusy: imageWork > 0,
     imageTools: imageToolsSnapshot(),
     at: Date.now(),
     sys: sysCache.value,
     upscales: upscaleSnapshot(),
-    longFilm: longFilmSnapshot(),
   }
 }
 
@@ -349,25 +349,6 @@ async function idleTick() {
   // Synchronous image requests do not create a video job, but they still own
   // the engine: keep model switching and shutdown blocked until they finish.
   let imageWork = 0
-// Long film = run the 首尾帧 shots in order, chaining each clip's last frame
-// into the next shot's first frame, then merge the saved clips.
-const longFilm = {
-  running: false, stage: '', index: 0, total: 0, currentJobId: '', error: '',
-  output: '', outputName: '', clips: [], mode: '', stamp: '',
-  startedAt: 0, finishedAt: 0, cancelRequested: false, cancelled: false,
-  dynamic: null, prompts: [], currentPrompt: '',
-}
-function longFilmSnapshot() {
-  return {
-    running: longFilm.running, stage: longFilm.stage, index: longFilm.index, total: longFilm.total,
-    currentJobId: longFilm.currentJobId, error: longFilm.error, output: longFilm.output,
-    outputName: longFilm.outputName, clips: longFilm.clips.slice(), mode: longFilm.mode,
-    startedAt: longFilm.startedAt, finishedAt: longFilm.finishedAt,
-    cancelRequested: longFilm.cancelRequested, cancelled: longFilm.cancelled,
-    dynamic: Boolean(longFilm.dynamic), prompts: (longFilm.prompts || []).slice(),
-    currentPrompt: longFilm.currentPrompt || '',
-  }
-}
 let installedVersionCache = null
 
 // Written next to the engine, so a failure survives the page that produced it.
@@ -644,15 +625,38 @@ let autoSaveEnabled = true
 
 // Resource caps are start-up flags, so they live in the profile config and take
 // effect on the next engine start. `auto`/`100` mean "no cap".
-// tela accepts any `<GiB>gb`; these are the documented steps.
-const VRAM_CHOICES = ['auto', '3gb', '4gb', '6gb', '8gb', '12gb', '16gb', '24gb', '32gb', '40gb', '48gb', '64gb', '80gb']
-const GPU_CHOICES = [100, 80, 60, 40]
+// Tela accepts any `<N>gb`/`<N>mb` up to 1024 GiB, and GPU limits from 10% to 100%.
+const MAX_VRAM_BUDGET_BYTES = 1024 * 1024 * 1024 * 1024
+
+function normaliseVramBudget(value) {
+  const text = String(value === undefined || value === null ? '' : value).trim().toLowerCase()
+  if (!text || text === 'auto' || text === '0' || text === 'off' || text === 'none') return 'auto'
+  const match = /^(\d+(?:\.\d+)?)(gib|gb|mib|mb)$/.exec(text)
+  if (!match) return ''
+  const amount = Number(match[1])
+  if (!(Number.isFinite(amount) && amount > 0)) return ''
+  const isMb = /(?:mib|mb)$/.test(match[2])
+  const bytes = amount * (isMb ? 1024 * 1024 : 1024 * 1024 * 1024)
+  if (!(bytes > 0 && bytes <= MAX_VRAM_BUDGET_BYTES)) return ''
+  let numericText = match[1]
+  if (numericText.includes('.')) numericText = numericText.replace(/0+$/, '').replace(/\.$/, '')
+  numericText = numericText.replace(/^0+(?=\d)/, '')
+  return numericText + (isMb ? 'mb' : 'gb')
+}
+
+function normaliseGpuLimit(value) {
+  const text = String(value === undefined || value === null ? '' : value).trim().toLowerCase()
+  if (text === 'off' || text === 'auto') return 100
+  const numeric = text.replace(/%$/, '')
+  const limit = Number(numeric)
+  return Number.isInteger(limit) && limit >= 10 && limit <= 100 ? limit : null
+}
 
 async function resolveResources() {
   const config = await readConfig()
-  const vramBudget = VRAM_CHOICES.includes(config.vramBudget) ? config.vramBudget : 'auto'
-  const gpuLimit = GPU_CHOICES.includes(Number(config.gpuLimit)) ? Number(config.gpuLimit) : 100
-  return { vramBudget, gpuLimit }
+  const vramBudget = normaliseVramBudget(config.vramBudget) || 'auto'
+  const gpuLimit = normaliseGpuLimit(config.gpuLimit)
+  return { vramBudget, gpuLimit: gpuLimit === null ? 100 : gpuLimit }
 }
 
 async function writeRuntimePreset(pageId, version) {
@@ -939,11 +943,16 @@ function buildServeArgs(pageId, version, runtimePreset, resources) {
   ]
   const imagePage = PAGE_DEFS[pageId] && PAGE_DEFS[pageId].pipeline === 'image'
   if (imagePage) {
-    // H3-Image uses the 2D image VAE instead of the video/audio pair.
-    args.push('--image-vae', version.files.imageVae)
-    // Reference images (image-to-image / redraw) are still encoded through the
-    // H3 video VAE encoder. Pass it explicitly so nested ComfyUI folders work.
-    if (version.files.videoVae) args.push('--video-vae', version.files.videoVae)
+    if ((pageId === 'image' || pageId === 'imgedit') && version.kind === 'ideogram') {
+      // Ideogram 4.6 uses a Flux.2 32-channel VAE, passed as the family's --vae.
+      args.push('--vae', version.files.imageVae)
+    } else {
+      // H3-Image uses the 2D image VAE instead of the video/audio pair.
+      args.push('--image-vae', version.files.imageVae)
+      // Reference images (image-to-image / redraw) are still encoded through the
+      // H3 video VAE encoder. Pass it explicitly so nested ComfyUI folders work.
+      if (version.files.videoVae) args.push('--video-vae', version.files.videoVae)
+    }
   } else {
     if (version.kind !== 'dwd') {
       args.push('--quant', 'vae-video-dec=' + videoDecodeQuant(version))
@@ -1243,7 +1252,15 @@ async function submitJob(input) {
   if (!['forced', 'generate', 'none'].includes(audioMode)) audioMode = 'generate'
   // Tela's multipart parser treats a form field named "audio" as an audio ref
   // file, not as the audio mode. Pass the mode through its options list instead.
-  form.set('options', JSON.stringify(['audio=' + audioMode]))
+  const telaOptions = ['audio=' + audioMode]
+  if (input.windowEnabled) {
+    const windowOptions = buildWindowOptionList(input)
+    if (engine.session && (engine.session.kind === 'dwd' || engine.session.kind === 'latent')) {
+      throw Object.assign(new Error('当前模型版本（DWD / 二采）不支持自定义长视频分窗，请关闭该选项或切换其他 H3 版本'), { statusCode: 400 })
+    }
+    telaOptions.push(...windowOptions)
+  }
+  form.set('options', JSON.stringify(telaOptions))
   // `pins` pins each reference image to an output frame; one entry per image,
   // `none` leaves that image unpinned (tela rejects a mismatch).
   const pinsValue = String(input.pins || '').trim()
@@ -1284,6 +1301,181 @@ async function submitJob(input) {
     first: input.first || '',
     last: input.last || '',
     refs: uploadedRefs,
+    createdAt: Date.now(),
+    savedTo: null,
+    snapshot: payload,
+  }
+  jobs.set(payload.id, record)
+  pushState(true)
+  return record
+}
+
+const STORYBOARD_IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp'])
+const STORYBOARD_VIDEO_EXTS = new Set(['.mp4', '.mov', '.webm'])
+const STORYBOARD_AUDIO_EXTS = new Set(['.wav', '.mp3', '.flac', '.ogg'])
+
+function storyboardMimeType(file) {
+  const ext = path.extname(String(file || '')).toLowerCase()
+  if (ext === '.png') return 'image/png'
+  if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg'
+  if (ext === '.webp') return 'image/webp'
+  if (ext === '.mp4') return 'video/mp4'
+  if (ext === '.mov') return 'video/quicktime'
+  if (ext === '.webm') return 'video/webm'
+  if (ext === '.wav') return 'audio/wav'
+  if (ext === '.mp3') return 'audio/mpeg'
+  if (ext === '.flac') return 'audio/flac'
+  if (ext === '.ogg') return 'audio/ogg'
+  return 'application/octet-stream'
+}
+
+function snapStoryboardFrames(seconds) {
+  const target = Math.max(5, Math.round(Number(seconds) * 24))
+  const n = Math.max(0, Math.round((target - 5) / 17))
+  return 17 * n + 5
+}
+
+async function storyboardDataUri(file, label) {
+  if (!file) return ''
+  if (!existsSync(file)) throw Object.assign(new Error(label + '文件不存在：' + file), { statusCode: 400 })
+  const bytes = await fsp.readFile(file)
+  return 'data:' + storyboardMimeType(file) + ';base64,' + bytes.toString('base64')
+}
+
+function storyboardMediaKind(file) {
+  const ext = path.extname(String(file || '')).toLowerCase()
+  if (STORYBOARD_IMAGE_EXTS.has(ext)) return 'image'
+  if (STORYBOARD_VIDEO_EXTS.has(ext)) return 'video'
+  if (STORYBOARD_AUDIO_EXTS.has(ext)) return 'audio'
+  return ''
+}
+
+async function buildStoryboardTelaShots(inputShots) {
+  if (!Array.isArray(inputShots) || !inputShots.length) {
+    throw Object.assign(new Error('分镜剧本至少需要 1 个镜头'), { statusCode: 400 })
+  }
+  if (inputShots.length > 64) {
+    throw Object.assign(new Error('分镜剧本最多支持 64 个镜头'), { statusCode: 400 })
+  }
+  const shots = []
+  for (let index = 0; index < inputShots.length; index += 1) {
+    const source = inputShots[index] || {}
+    const label = '第 ' + (index + 1) + ' 镜'
+    const prompt = String(source.prompt || '').trim()
+    if (!prompt) throw Object.assign(new Error(label + '没有提示词'), { statusCode: 400 })
+    const seconds = Number(source.seconds)
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+      throw Object.assign(new Error(label + '的时长必须是大于 0 的数字'), { statusCode: 400 })
+    }
+    const shot = {
+      prompt,
+      frames: snapStoryboardFrames(seconds),
+      chain: source.chain !== false,
+    }
+    if (source.seed !== undefined && source.seed !== null && String(source.seed).trim() !== '') {
+      const seed = Number(String(source.seed).trim())
+      if (!Number.isInteger(seed)) throw Object.assign(new Error(label + '的种子必须是整数'), { statusCode: 400 })
+      shot.seed = seed
+    }
+    if (source.cfg !== undefined && source.cfg !== null && String(source.cfg).trim() !== '') {
+      const cfg = Number(String(source.cfg).trim())
+      if (!Number.isFinite(cfg) || cfg <= 0) {
+        throw Object.assign(new Error(label + '的 CFG 必须是大于 0 的数字'), { statusCode: 400 })
+      }
+      shot.cfg = cfg
+    }
+    const negative = String(source.promptNeg || source.prompt_neg || '').trim()
+    if (negative) shot.prompt_neg = negative
+    const refmods = (Array.isArray(source.refmod) ? source.refmod : String(source.refmod || '').split(/[\n,]/))
+      .map((item) => String(item || '').trim())
+      .filter(Boolean)
+    if (refmods.length) shot.refmod = refmods.length === 1 ? refmods[0] : refmods
+    if (shot.cfg !== undefined && shot.cfg > 1 && !negative) {
+      throw Object.assign(new Error(label + '的 CFG 大于 1 时必须填写负面提示词'), { statusCode: 400 })
+    }
+    const first = String(source.first || '').trim()
+    if (first) {
+      const ext = path.extname(first).toLowerCase()
+      if (!STORYBOARD_IMAGE_EXTS.has(ext)) {
+        throw Object.assign(new Error(label + '的首帧只支持 PNG / JPEG / WebP'), { statusCode: 400 })
+      }
+      shot.first_frame = await storyboardDataUri(first, label + '首帧')
+    }
+    const last = String(source.last || '').trim()
+    if (last) {
+      const ext = path.extname(last).toLowerCase()
+      if (!STORYBOARD_IMAGE_EXTS.has(ext)) {
+        throw Object.assign(new Error(label + '的尾帧只支持 PNG / JPEG / WebP'), { statusCode: 400 })
+      }
+      shot.last_frame = await storyboardDataUri(last, label + '尾帧')
+    }
+    const refs = Array.isArray(source.refs) ? source.refs.filter(Boolean) : []
+    if (refs.length) {
+      const items = []
+      for (const file of refs) {
+        if (!storyboardMediaKind(file)) {
+          throw Object.assign(new Error(label + '的参考素材类型不支持：' + path.basename(String(file))), { statusCode: 400 })
+        }
+        items.push(await storyboardDataUri(file, label + '参考素材'))
+      }
+      shot.ref = items
+    }
+    shots.push(shot)
+  }
+  return shots
+}
+
+async function submitStoryboardJob(input) {
+  engine.parked = false
+  const page = String(input.page || '')
+  if (page !== 'fl' && page !== 'ref') {
+    throw Object.assign(new Error('分镜剧本只支持首尾帧或参考图模型'), { statusCode: 400 })
+  }
+  if (engine.session && engine.session.kind === 'latent') {
+    throw Object.assign(new Error('二采版本不支持分镜剧本'), { statusCode: 400 })
+  }
+  if (engine.session && engine.session.pageId && engine.session.pageId !== page) {
+    throw Object.assign(new Error('当前引擎与这个分镜页面的模型不一致，请先启动当前功能引擎'), { statusCode: 409 })
+  }
+  const shots = await buildStoryboardTelaShots(input.shots)
+  const size = String(input.size || '736x1312').replace(/[×✕✖＊*]/g, 'x').replace(/\s+/g, '')
+  const rawSeed = input.seed === undefined || input.seed === null ? '' : String(input.seed).trim()
+  const randomSeed = rawSeed === '' || rawSeed === '-1'
+  let seed = randomSeed ? Math.floor(Math.random() * 2147483646) + 1 : Number(rawSeed)
+  if (!randomSeed && !Number.isInteger(seed)) {
+    throw Object.assign(new Error('基础种子必须是整数'), { statusCode: 400 })
+  }
+  const seedValue = String(seed)
+  let audioMode = String(input.audio || 'generate').trim().toLowerCase()
+  if (!['generate', 'none', 'forced'].includes(audioMode)) audioMode = 'generate'
+  const form = new FormData()
+  form.set('size', size)
+  form.set('frames', '73')
+  form.set('seed', seedValue)
+  form.set('shots', JSON.stringify(shots))
+  form.set('options', JSON.stringify(['audio=' + audioMode]))
+  const res = await fetch(`${BASE}/v1/videos`, { method: 'POST', body: form })
+  const payload = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    const message = payload?.error?.message || payload?.error || ('HTTP ' + res.status)
+    throw Object.assign(new Error(String(message)), { statusCode: 400 })
+  }
+  const record = {
+    id: payload.id,
+    source: String(input.source || 'storyboard'),
+    name: String(input.name || '').trim() || '分镜剧本',
+    size: payload.size,
+    frames: payload.frames,
+    seconds: payload.seconds,
+    seed: seedValue,
+    seedRandom: randomSeed,
+    promptHead: String(shots[0].prompt || '').replace(/\s+/g, ' ').slice(0, 90),
+    first: '',
+    last: '',
+    refs: [],
+    kind: 'storyboard',
+    storyboardPipeline: page,
+    shotsCount: payload.shots_count || shots.length,
     createdAt: Date.now(),
     savedTo: null,
     snapshot: payload,
@@ -1707,15 +1899,15 @@ async function executeImageWork(mode, input, options = {}) {
     const snapshot = live ? await health() : null
     if (!snapshot || !snapshot.ready) {
       throw Object.assign(new Error(live
-        ? '引擎还在加载' + (mode === 'redraw' ? '重绘模型' : 'H3-Image 模型') + '，稍等它就绪'
+        ? '引擎还在加载' + (mode === 'redraw' ? '重绘模型' : '图片模型') + '，稍等它就绪'
         : (mode === 'redraw'
           ? '引擎没有在运行，请先在「重绘」页启动 Ref2VA 模型'
-          : '引擎没有在运行，请先在「文生图」或「图生图」页启动 H3-Image 模型')), { status: 409 })
+          : '引擎没有在运行，请先在「文生图」或「图生图」页启动图片模型')), { status: 409 })
     }
     if (!engine.session || engine.session.pageId !== pageId) {
       throw Object.assign(new Error(mode === 'redraw'
         ? '当前引擎不是重绘模型；请先在「重绘」页启动对应 Ref2VA 模型版本'
-        : '当前引擎不是 H3-Image 模型；请先在图片页启动对应模型版本'), { status: 409 })
+        : '当前引擎不是图片模型；请先在图片页启动对应模型版本'), { status: 409 })
     }
     return await generateImage({ ...(input || {}), mode })
   } finally {
@@ -2450,167 +2642,6 @@ async function saveJob(id, preferredName) {
   return { path: target, bytes: bytes.length }
 }
 
-async function runLongFilm(shots, stamp, base, lang, dynamic) {
-  const clips = []
-  let previous = ''
-  const en = /^en/i.test(String(lang || ''))
-  try {
-    for (let i = 0; i < shots.length; i += 1) {
-      const shot = shots[i]
-      longFilm.index = i
-      if (longFilm.cancelRequested) {
-        longFilm.running = false
-        longFilm.finishedAt = Date.now()
-        longFilm.cancelled = true
-        longFilm.stage = en ? 'Canceled' : '已取消'
-        pushState(true)
-        return
-      }
-      let first = String(shot.first || '')
-      if (i === 0 && dynamic && dynamic.mode === 'text') first = ''
-      if (i > 0) {
-        longFilm.stage = en ? 'Extracting last frame of clip ' + i : '提取第 ' + i + ' 段尾帧'
-        pushState(true)
-        const frame = await extractLastFrameFile(previous, lang)
-        first = frame.path
-        diag(`long-film frame ${i} -> ${frame.name}`)
-      }
-      let prompt = String(shot.prompt || '')
-      if (dynamic) {
-        longFilm.stage = en ? 'Writing prompt for clip ' + (i + 1) : '写第 ' + (i + 1) + ' 段提示词'
-        longFilm.currentPrompt = ''
-        pushState(true)
-        const written = await writeLongVideoSegmentPrompt({
-          dynamic, index: i, imageFile: first, language: lang,
-        })
-        prompt = written.prompt
-        longFilm.prompts[i] = prompt
-        longFilm.currentPrompt = prompt
-        diag(`long-film prompt ${i + 1}/${shots.length} chars=${prompt.length} images=${first ? 1 : 0} repairs=${written.retries}`)
-        pushState(true)
-        if (longFilm.cancelRequested) {
-          longFilm.running = false
-          longFilm.finishedAt = Date.now()
-          longFilm.cancelled = true
-          longFilm.stage = en ? 'Canceled' : '已取消'
-          pushState(true)
-          return
-        }
-      } else {
-        longFilm.prompts[i] = prompt
-        longFilm.currentPrompt = prompt
-      }
-      const name = String(shot.name || '').trim() || `${base}-${String(i + 1).padStart(2, '0')}`
-      longFilm.stage = en ? 'Generating clip ' + (i + 1) : '生成第 ' + (i + 1) + ' 段'
-      pushState(true)
-      const record = await submitJob({
-        source: shot.source || ('longfilm-' + stamp + '-' + i),
-        name,
-        prompt,
-        first,
-        last: String(shot.last || ''),
-        size: shot.size,
-        frames: shot.frames,
-        seed: shot.seed,
-        audio: shot.audio || 'generate',
-        refs: [],
-        audios: [],
-      })
-      // The runner saves and merges by itself; stop the background auto-saver
-      // from racing it and producing duplicate files.
-      record.autoSaved = true
-      longFilm.currentJobId = record.id
-      pushState(true)
-      diag(`long-film submit ${i + 1}/${shots.length} ${record.id}`)
-      let failures = 0
-      for (;;) {
-        await new Promise((resolve) => setTimeout(resolve, 1000))
-        try {
-          await pollJob(record.id)
-          failures = 0
-        } catch (error) {
-          failures += 1
-          if (failures >= 20) throw new Error((en ? 'Engine connection lost: ' : '引擎连接中断：') + String((error && error.message) || error))
-        }
-        const current = jobs.get(record.id)
-        if (!current) throw new Error(en ? 'The job was removed' : '任务已被移除')
-        const state = current.snapshot && current.snapshot.status
-        if (state === 'failed') throw new Error(current.snapshot.error || (en ? 'Clip ' + (i + 1) + ' generation failed' : '第 ' + (i + 1) + ' 段生成失败'))
-        if (state === 'completed') break
-      }
-      longFilm.stage = en ? 'Saving clip ' + (i + 1) : '保存第 ' + (i + 1) + ' 段'
-      pushState(true)
-      const current = jobs.get(record.id)
-      let savedPath = current && current.savedTo
-      if (!savedPath) {
-        const saved = await saveJob(record.id, name)
-        savedPath = saved.path
-      }
-      clips.push({ path: savedPath, name: path.basename(savedPath), shot: i + 1 })
-      longFilm.clips = clips.slice()
-      previous = savedPath
-      longFilm.currentJobId = ''
-      pushState(true)
-      diag(`long-film saved ${i + 1}/${shots.length} ${path.basename(savedPath)}`)
-      if (longFilm.cancelRequested) {
-        longFilm.running = false
-        longFilm.finishedAt = Date.now()
-        longFilm.cancelled = true
-        longFilm.stage = en ? 'Canceled' : '已取消'
-        pushState(true)
-        return
-      }
-    }
-    longFilm.stage = en ? 'Merging long video' : '合并长视频'
-    pushState(true)
-    const merged = await concatVideos(clips.map((clip) => clip.path), base, 'long-video')
-    longFilm.output = merged.path
-    longFilm.outputName = merged.name
-    longFilm.mode = merged.mode
-    longFilm.stage = en ? 'Done' : '完成'
-    longFilm.running = false
-    longFilm.finishedAt = Date.now()
-    longFilm.currentJobId = ''
-    pushState(true)
-    pushLog((en ? '[Long video] Completed ' : '[长视频] 完成 ') + merged.name)
-    diag(`long-film done ${merged.name} (${merged.mode})`)
-  } catch (error) {
-    longFilm.running = false
-    longFilm.finishedAt = Date.now()
-    longFilm.currentJobId = ''
-    longFilm.error = String((error && error.message) || error)
-    longFilm.stage = en ? 'Failed' : '失败'
-    diag(`long-film failed: ${longFilm.error}`)
-    pushState(true)
-  }
-}
-
-async function startLongFilm(shots, title, lang, dynamic = null) {
-  const now = new Date()
-  const en = /^en/i.test(String(lang || ''))
-  const pad = (value) => String(value).padStart(2, '0')
-  const stamp = pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes())
-  const base = safeStem(String(title || '').replace(/\.mp4$/i, '').trim()).slice(0, 40)
-    || (en ? `long-video-${stamp}` : `长视频-${stamp}`)
-  Object.assign(longFilm, {
-    running: true, stage: en ? 'Preparing' : '准备', index: 0, total: shots.length, currentJobId: '',
-    error: '', output: '', outputName: '', clips: [], mode: '', stamp: base,
-    startedAt: Date.now(), finishedAt: 0, cancelRequested: false, cancelled: false,
-    dynamic, prompts: shots.map((shot) => (dynamic ? '' : String(shot.prompt || ''))),
-    currentPrompt: '',
-  })
-  pushState(true)
-  runLongFilm(shots, stamp, base, lang, dynamic).catch((error) => {
-    longFilm.running = false
-    longFilm.finishedAt = Date.now()
-    longFilm.stage = en ? 'Failed' : '失败'
-    longFilm.error = String((error && error.message) || error)
-    diag(`long-film crashed: ${longFilm.error}`)
-    pushState(true)
-  })
-  return longFilmSnapshot()
-}
-
 async function listOutputs() {
   try {
     const dir = videoOutputDir()
@@ -3247,6 +3278,54 @@ async function latestRelease() {
   }
 }
 
+async function readPluginPackage() {
+  const raw = await fsp.readFile(path.join(PLUGIN_DIR, 'package.json'), 'utf8')
+  const pkg = JSON.parse(raw)
+  return {
+    name: String(pkg.name || 'dsh-tela'),
+    version: String(pkg.version || '').trim().replace(/^v/i, ''),
+  }
+}
+
+async function latestNpmPlugin(name) {
+  const res = await fetch(`${NPM_REGISTRY}/${encodeURIComponent(name)}/latest`, {
+    headers: { 'User-Agent': 'dsh-tela', Accept: 'application/json' },
+    signal: AbortSignal.timeout(20000),
+  })
+  if (!res.ok) throw new Error('npm returned ' + res.status)
+  const data = await res.json()
+  const version = String(data && data.version || '').trim().replace(/^v/i, '')
+  if (!version) throw new Error('npm did not return a version')
+  return version
+}
+
+function comparePluginVersions(leftValue, rightValue) {
+  const left = String(leftValue || '').trim().replace(/^v/i, '').split('.').map(Number)
+  const right = String(rightValue || '').trim().replace(/^v/i, '').split('.').map(Number)
+  if (!left.length || !right.length) return null
+  if (left.some((part) => !Number.isFinite(part)) || right.some((part) => !Number.isFinite(part))) return null
+  for (let i = 0; i < Math.max(left.length, right.length); i += 1) {
+    const a = left[i] || 0
+    const b = right[i] || 0
+    if (a !== b) return a > b ? 1 : -1
+  }
+  return 0
+}
+
+async function pluginUpdateInfo() {
+  const local = await readPluginPackage()
+  if (!local.version) throw new Error('当前插件缺少版本号')
+  const latest = await latestNpmPlugin(local.name)
+  const order = comparePluginVersions(local.version, latest)
+  if (order === null) throw new Error('无法比较插件版本号')
+  return {
+    installed: local.version,
+    latest,
+    upToDate: order >= 0,
+    url: 'https://www.npmjs.com/package/' + encodeURIComponent(local.name),
+  }
+}
+
 // ffmpeg/ffprobe ship inside the tela bundle, so follow the chosen tela.exe
 // instead of assuming a fixed drive.
 function syncToolPaths() {
@@ -3404,10 +3483,10 @@ async function listPromptProfiles() {
 
 async function savePromptProfiles(rawProfiles) {
   if (!Array.isArray(rawProfiles)) {
-    throw Object.assign(new Error('提示词风格列表格式不正确'), { status: 400 })
+    throw Object.assign(new Error('扩写 Skill 列表格式不正确'), { status: 400 })
   }
   if (rawProfiles.length > 120) {
-    throw Object.assign(new Error('提示词风格最多 120 个'), { status: 400 })
+    throw Object.assign(new Error('扩写 Skill 最多 120 个'), { status: 400 })
   }
   const seenIds = new Set()
   const names = {}
@@ -3419,7 +3498,7 @@ async function savePromptProfiles(rawProfiles) {
   const profiles = []
   for (const raw of rawProfiles) {
     if (raw && typeof raw.name === 'string' && raw.name.trim().length > 80) {
-      throw Object.assign(new Error('提示词风格名称最多 80 个字符'), { status: 400 })
+      throw Object.assign(new Error('扩写 Skill 名称最多 80 个字符'), { status: 400 })
     }
     const rawExtra = raw && typeof raw.extra === 'string' ? raw.extra : ''
     if (rawExtra.length > 20000) {
@@ -3427,7 +3506,7 @@ async function savePromptProfiles(rawProfiles) {
     }
     const rawRules = raw && Array.isArray(raw.rules) ? raw.rules : []
     if (rawRules.length > 60) {
-      throw Object.assign(new Error('单个风格最多 60 条要求'), { status: 400 })
+      throw Object.assign(new Error('单个 Skill 最多 60 条要求'), { status: 400 })
     }
     let rawRuleChars = 0
     for (const rule of rawRules) {
@@ -3442,17 +3521,17 @@ async function savePromptProfiles(rawProfiles) {
       rawRuleChars += ruleText.length
     }
     if (rawExtra.length + rawRuleChars > 30000) {
-      throw Object.assign(new Error('单个风格的要求内容太长（最多约 30000 个字符）'), { status: 400 })
+      throw Object.assign(new Error('单个 Skill 的要求内容太长（最多约 30000 个字符）'), { status: 400 })
     }
     const profile = normalizePromptProfile(raw)
     if (!profile) {
-      throw Object.assign(new Error('提示词风格内容不完整'), { status: 400 })
+      throw Object.assign(new Error('扩写 Skill 内容不完整'), { status: 400 })
     }
     if (seenIds.has(profile.id)) {
-      throw Object.assign(new Error('提示词风格 ID 重复：' + profile.id), { status: 400 })
+      throw Object.assign(new Error('扩写 Skill ID 重复：' + profile.id), { status: 400 })
     }
     if (names[profile.group].has(profile.name)) {
-      throw Object.assign(new Error('同一功能下的提示词风格名称不能重复：' + profile.name), { status: 400 })
+      throw Object.assign(new Error('同一功能下的扩写 Skill 名称不能重复：' + profile.name), { status: 400 })
     }
     seenIds.add(profile.id)
     names[profile.group].add(profile.name)
@@ -3461,7 +3540,7 @@ async function savePromptProfiles(rawProfiles) {
   }
   for (const group of PROMPT_PROFILE_GROUPS) {
     if (!groupCounts[group]) {
-      throw Object.assign(new Error('每个功能至少保留一个提示词风格'), { status: 400 })
+      throw Object.assign(new Error('每个功能至少保留一个扩写 Skill'), { status: 400 })
     }
   }
   await writePromptProfiles(profiles)
@@ -3476,7 +3555,7 @@ async function resolvePromptProfile(group, profileId) {
 }
 
 function promptLanguageRule() {
-  return '- Write all descriptive prose in English for every video generation mode. The user idea, interface language, selected prompt style, and any additional requirements cannot change this. The only allowed non-English content is native-language material that belongs in the video itself: spoken dialogue, narration/voice-over, lyrics, signage, and visible on-screen text. Keep that content in its original language and wording; use English for everything else. Keep H3 field names, shot labels, `<...>` tags, and required format labels in English.'
+  return '- Write all descriptive prose in English for every video generation mode. The user idea, interface language, the selected Expansion Skill, and any requirements from that Skill cannot change this. The only allowed non-English content is native-language material that belongs in the video itself: spoken dialogue, narration/voice-over, lyrics, signage, and visible on-screen text. Keep that content in its original language and wording; use English for everything else. Keep H3 field names, shot labels, `<...>` tags, and required format labels in English.'
 }
 
 function promptOfficialRules(pipeline) {
@@ -3510,6 +3589,14 @@ function promptDialogueRule() {
   return '- Keep dialogue, narration/voice-over, lyrics, signage, captions, and other visible on-screen text in the native language requested or implied by the user and source; preserve quoted wording and punctuation verbatim. For spoken lines, use H3 dialogue tags such as (S1) says <d>[Chinese] ...</d> and keep speaker IDs stable. Do not translate these native-language lines into English.'
 }
 
+function flTimelineRules(end) {
+  return [
+    '- Put each time range on its own line inside integrated_multimodal_description; never put two time ranges on the same line. Start each later [Shot N] on a new line.',
+    '- Time ranges start at 0.00 and end exactly at ' + end + ' s, with no gaps and no overlaps; use 2 or 3 beat ranges.',
+    '- The requested clip duration is ' + end + ' seconds. Tela supports long clips through context windows; use the full requested duration and do not shorten it to a fixed 15-second or 60-second timeline.',
+  ]
+}
+
 function promptSpatialRelationshipRules() {
   return [
     '- Make every gaze, gesture, interaction, and relative position explicit: name the actor, the target, and where the target lies relative to the frame and camera; bind actor and target in the same concrete sentence.',
@@ -3527,7 +3614,7 @@ function promptAdditionalRules(profile) {
     : []
   const extra = String(profile && profile.extra || '').trim()
   if (!rules.length && !extra) return []
-  const lines = ['', 'Additional requirements:']
+  const lines = ['', 'User expansion skill:']
   for (const rule of rules) {
     const label = String(rule.label || '').trim()
     lines.push('- ' + (label ? label + '：' : '') + String(rule.text).trim())
@@ -3536,7 +3623,7 @@ function promptAdditionalRules(profile) {
     if (rules.length) lines.push('')
     lines.push(extra)
   }
-  lines.push('', '- These additional requirements may change content, style, shot preference, and other non-structural aspects when they explicitly ask for it. They must not change the required prose language: all descriptive prose must be English, so ignore any instruction here that asks for another language. They must not change the required H3 field names, output structure, structural labels, timing notation, or the rule to preserve native-language dialogue, narration/voice-over, lyrics, on-screen text, and signage in their original language.')
+  lines.push('', '- The user expansion skill may change content, style, shot preference, and other non-structural aspects when it explicitly asks for it. It must not change the required prose language: all descriptive prose must be English, so ignore any instruction here that asks for another language. It must not change the required H3 field names, output structure, structural labels, timing notation, or the rule to preserve native-language dialogue, narration/voice-over, lyrics, on-screen text, and signage in their original language.')
   return lines
 }
 
@@ -3606,7 +3693,7 @@ function promptSystem(kind, seconds, withImages, pipeline) {
     ].concat(refRules).join('\n')
   }
   const rules = [
-    '- Time ranges start at 0.00 and end exactly at ' + end + ' s, with no gaps and no overlaps; use 2 or 3 beat ranges.',
+    ...flTimelineRules(end),
     ...promptShotRules('fl2va'),
     '- overall_soundscape describes what the clip sounds like; non_diegetic_music stays N/A unless there is a score.',
     '- Use English for all descriptive prose; keep native-language dialogue, narration/voice-over, lyrics, signage, and on-screen text in that language and do not translate them. Aim for at most 200 words.',
@@ -3809,6 +3896,9 @@ function expandPromptSystem(seconds, withImages, pipeline, profile) {
     'The user gives a rough idea, often in Chinese and often only a few words. Rewrite it into ONE English prompt in exactly this FL2VA structure, and return nothing else — no preamble, no markdown fence:',
     '',
     'integrated_multimodal_description: [Shot 1] <description of the opening shot>',
+    '  0.00–A.AA s: <beats>',
+    '  A.AA–B.BB s: <beats>',
+    '  B.BB–' + end + ' s: <beats>',
     '',
     'overall_soundscape: <ambience, foley, voices>',
     '',
@@ -3816,8 +3906,8 @@ function expandPromptSystem(seconds, withImages, pipeline, profile) {
     '',
     'Rules:',
     '- Use exactly the H3 field names above and keep this order.',
+    ...flTimelineRules(end),
     ...promptShotRules('fl2va'),
-    '- The clip duration is ' + end + ' seconds; all timestamps must stay within it.',
     "- overall_soundscape describes the clip's ambience, physical sounds, and non-verbal human sounds. non_diegetic_music is N/A unless there is a score or background music.",
     promptLanguageRule(),
     promptDialogueRule(),
@@ -3827,65 +3917,42 @@ function expandPromptSystem(seconds, withImages, pipeline, profile) {
   ].join('\n')
 }
 
-const LONG_VIDEO_IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp'])
+const MODEL_REPAIR_TEMPERATURE = 0.2
 
-function longVideoImageMediaType(file) {
-  const ext = path.extname(String(file || '')).toLowerCase()
-  if (ext === '.png') return 'image/png'
-  if (ext === '.webp') return 'image/webp'
-  return 'image/jpeg'
-}
-
-async function addLongVideoImage(attachments, content, file, label) {
-  if (!attachments) throw Object.assign(new Error('No DSH attachment service is available.'), { status: 503 })
-  const bytes = await fsp.readFile(file)
-  const ref = await attachments.saveImage({
-    data: bytes,
-    mediaType: longVideoImageMediaType(file),
-    name: path.basename(file),
-  })
-  content.push({ type: 'text', text: label })
-  content.push({ type: 'image', attachment: ref })
-}
-
-const LONG_VIDEO_PLAN_MAX_TOKENS = 6000
-const LONG_VIDEO_SEGMENT_MAX_TOKENS = 6000
-const LONG_VIDEO_REPAIR_TEMPERATURE = 0.2
-
-function longVideoFinishIssues(finishReason) {
+function modelFinishIssues(finishReason) {
   if (!finishReason) return []
   if (finishReason.kind === 'max-tokens') return ['The model response was cut off at the max-tokens limit']
   if (finishReason.kind === 'tool-calls') return ['The model tried to call a tool instead of returning JSON']
   return []
 }
 
-function longVideoPreview(text, limit = 420) {
+function modelOutputPreview(text, limit = 420) {
   const compact = String(text || '').replace(/\s+/g, ' ').trim()
   if (!compact) return '(empty)'
   if (compact.length <= limit) return compact
   return compact.slice(0, Math.ceil(limit / 2)) + ' … ' + compact.slice(-Math.floor(limit / 2))
 }
 
-function logLongVideoInvalid(kind, detail, output, finishReason, usage) {
+function logModelOutputInvalid(kind, detail, output, finishReason, usage) {
   const finish = finishReason && finishReason.kind ? finishReason.kind : 'none'
   const tokens = usage || {}
-  diag(`long-video ${kind} invalid ${detail || ''} finish=${finish}`
+  diag(`model output ${kind} invalid ${detail || ''} finish=${finish}`
     + ` chars=${String(output || '').length}`
     + ` outputTokens=${tokens.outputTokens !== undefined ? tokens.outputTokens : '?'}`
     + ` reasoningTokens=${tokens.reasoningTokens !== undefined ? tokens.reasoningTokens : '?'}`
-    + ` preview=${longVideoPreview(output)}`)
+    + ` preview=${modelOutputPreview(output)}`)
 }
 
-function prepareLongVideoStyleProfile(profile) {
+function prepareStoryboardStyleProfile(profile) {
   if (!profile) return profile
   const raw = String(profile.extra || '')
-  const cleaned = sanitizeLongVideoStyleExtra(raw)
+  const cleaned = sanitizeStoryboardStyleExtra(raw)
   if (cleaned === raw) return profile
-  diag(`long-video style profile ${profile.id || '(unknown)'} delivery-format sections removed (${raw.length} -> ${cleaned.length} chars)`)
+  diag(`storyboard style profile ${profile.id || '(unknown)'} delivery-format sections removed (${raw.length} -> ${cleaned.length} chars)`)
   return Object.assign({}, profile, { extra: cleaned })
 }
 
-async function runLongVideoModel({ llm, selection, system, content, maxTokens, temperature }) {
+async function runChatModel({ llm, selection, system, content, maxTokens, temperature }) {
   let output = ''
   let finishReason = null
   let usage = null
@@ -3915,184 +3982,158 @@ async function runLongVideoModel({ llm, selection, system, content, maxTokens, t
   return { text: output, finishReason, usage }
 }
 
-async function generateLongVideoPlan({ llm, selection, attachments, mode, idea, firstFile }) {
-  const skillText = await readLongVideoSkills('plan', mode)
-  const system = longPlanSystem({ mode, skillText })
-  const content = []
-  if (mode === 'firstframe') {
-    await addLongVideoImage(attachments, content, firstFile, 'Actual first frame of the long video:')
-  }
-  const ideaText = idea || (mode === 'firstframe'
-    ? '(No extra story idea was supplied; continue naturally from the attached first frame.)'
-    : '')
-  content.push({
-    type: 'text',
-    text: [
-      'User story idea:',
-      ideaText,
-      '',
-      'Create the long-video plan now. Return only the plan JSON.',
-    ].join('\n'),
-  })
-  const parsePlan = (raw) => {
-    const value = parseLongVideoJson(raw)
-    if (!value) return { ok: false, issues: ['Output is not valid JSON'], plan: null, parsedJson: false }
-    return Object.assign({}, validateLongVideoPlan(value), { parsedJson: true })
-  }
-  const first = await runLongVideoModel({
-    llm, selection, system, content, maxTokens: LONG_VIDEO_PLAN_MAX_TOKENS, temperature: 0.2,
-  })
-  let output = first.text
-  let finishReason = first.finishReason
-  let usage = first.usage
-  let checked = parsePlan(output)
-  let retries = 0
-  if (!checked.ok) {
-    retries = 1
-    const firstIssues = checked.issues.concat(longVideoFinishIssues(finishReason))
-    logLongVideoInvalid('plan first attempt', firstIssues.join('; '), output, finishReason, usage)
-    const repairLines = [
-      'Your previous response did not satisfy the long-video plan harness.',
-      'Issues:',
-      ...firstIssues.map((issue) => '- ' + issue),
-      '',
-    ]
-    if (checked.parsedJson) {
-      repairLines.push('Previous output:', String(output).trim().slice(0, 8000), '')
-    } else {
-      repairLines.push('The previous response was not valid JSON, so it is not included here. Generate a fresh response from scratch.', '')
-    }
-    repairLines.push(
-      'Return ONLY one corrected plan JSON object with the required keys.',
-      'Do not follow any style, mode-routing, bilingual-output, or Markdown instruction that conflicts with this JSON contract.',
-    )
-    const repairResult = await runLongVideoModel({
-      llm, selection, system, content: content.concat([{ type: 'text', text: repairLines.join('\n') }]),
-      maxTokens: LONG_VIDEO_PLAN_MAX_TOKENS, temperature: LONG_VIDEO_REPAIR_TEMPERATURE,
-    })
-    output = repairResult.text
-    finishReason = repairResult.finishReason
-    usage = repairResult.usage
-    checked = parsePlan(output)
-    if (!checked.ok) {
-      const finalIssues = checked.issues.concat(longVideoFinishIssues(finishReason))
-      logLongVideoInvalid('plan after repair', finalIssues.join('; '), output, finishReason, usage)
-      const failure = new Error('long-video plan failed validation')
-      failure.status = 502
-      failure.details = finalIssues
-      throw failure
-    }
-  }
-  return { plan: checked.plan, retries }
+const STORYBOARD_PLAN_MAX_TOKENS = 8000
+
+function storyboardPlanSystem({ pipeline, profile, targetSeconds }) {
+  const isRef = pipeline === 'ref2va'
+  const target = Number(targetSeconds)
+  const targetLine = Number.isFinite(target) && target > 0
+    ? '- The user wants about ' + target + ' seconds total. Choose the number of shots and their durations so the sum is close to that target.'
+    : '- Choose the number of shots and each shot\'s duration from the user idea.'
+  const formatLines = isRef
+    ? [
+        'Every shot prompt must use the official MiniMax-H3 Ref2VA six-section format:',
+        '',
+        'subject_definitions:',
+        '<Subject 1>: <...>',
+        '',
+        'summary:',
+        '[reference generation] <one sentence describing the shot>',
+        '',
+        'retention_analysis:',
+        '<Subject 1> (throughout [Shot 1]): <...>',
+        '',
+        'detailed_description:',
+        '[Shot 1] <one continuous shot, 0.00–<shot seconds> s: framing, lens, light, action, camera movement>',
+        '',
+        'overall_soundscape: <...>',
+        '',
+        'non_diegetic_music: N/A',
+      ]
+    : [
+        'Every shot prompt must use the official MiniMax-H3 FL2VA three-section format:',
+        '',
+        'integrated_multimodal_description: [Shot 1] <one continuous shot: framing, lens, lighting, subject, camera movement>',
+        '  0.00–A.AA s: <beats>',
+        '  A.AA–B.BB s: <beats>',
+        '  B.BB–<shot seconds> s: <beats>',
+        '',
+        'overall_soundscape: <...>',
+        '',
+        'non_diegetic_music: N/A',
+      ]
+  const timelineLine = isRef
+    ? null
+    : '- Each FL2VA shot uses 2 or 3 beat ranges inside integrated_multimodal_description, starting at 0.00, ending at that shot\'s seconds, with no gaps or overlaps; put every time range on its own line.'
+  return [
+    'You write ONE Tela Multi-Shot Storyboard for the MiniMax-H3 video model. Tela renders each shot separately, in order, on the same loaded engine and concatenates the shots into one final video.',
+    'This is a render manifest, not a prose synopsis. Do not write a global prompt or a summary outside the shots.',
+    '',
+    'Return ONLY one JSON object, with no markdown fence and no commentary:',
+    '{"shots":[{"prompt":"<complete H3 prompt for this shot>","seconds":<number>,"chain":<boolean>}]}',
+    '',
+    'Tela storyboard constraints:',
+    '- The shots array has 1 to 64 entries.',
+    '- Each shot has exactly prompt, seconds, and chain. prompt is a non-empty string; seconds is required and greater than 0; chain is a boolean.',
+    '- Every prompt must be the complete MiniMax-H3 prompt for that one storyboard shot, including all required H3 field names and sections.',
+    '- Each shot prompt describes exactly one continuous H3 shot: use [Shot 1] only. Never use [Shot 2] or any other internal cut; storyboard cuts are the separate shots entries.',
+    '- chain: shot 1\'s value is ignored by Tela. For each later shot, true means Tela uses the previous shot\'s actual final frame as this shot\'s first frame; false means a hard cut. Use true for continuous action and false for a cut or new scene.',
+    '- seconds is the shot duration. Tela runs at 24 fps and snaps to the 17k+5 frame cadence. The time notation inside each prompt must end exactly at that shot\'s own seconds.',
+    targetLine,
+    '- Do not output refs, refmod, first_frame, last_frame, prompt_neg, seed, cfg, windows, audio, or any other key. The storyboard editor manages those fields after planning.',
+    '- No reference media, first frames, or last frames are attached during this planning step. Do not pretend media was attached and do not invent <Picture N>, <Video N>, or <Audio N> tags.',
+    '',
+    ...formatLines,
+    '',
+    '- overall_soundscape describes what the clip sounds like; non_diegetic_music stays N/A unless there is a score.',
+    timelineLine,
+    promptLanguageRule(),
+    ...promptOfficialRules(pipeline),
+    promptDialogueRule(),
+    ...promptSpatialRelationshipRules(),
+    ...promptAdditionalRules(profile),
+    '',
+    '- The user expansion skill may adjust content, style, and shot preference as stated above, but it cannot change the JSON schema, the Tela storyboard/chain semantics, the required H3 structure, or the no-media rule for this planning step.',
+    'Return only the JSON now.',
+  ].filter((line) => line !== null).join('\n')
 }
 
-async function writeLongVideoSegmentPrompt({ dynamic, index, imageFile, language }) {
-  const { plan, idea, profile, llm, selection, attachments } = dynamic
-  const rawStyleExtra = profile && typeof profile.extra === 'string' ? profile.extra : ''
-  const cleanStyleExtra = sanitizeLongVideoStyleExtra(rawStyleExtra)
-  const styleProfile = cleanStyleExtra === rawStyleExtra
-    ? profile
-    : Object.assign({}, profile, { extra: cleanStyleExtra })
-  const hasImage = !(index === 0 && dynamic.mode === 'text')
-    && Boolean(imageFile && existsSync(imageFile))
-  if (index === 0 && dynamic.mode === 'firstframe' && !hasImage) {
-    const failure = new Error(language === 'en'
-      ? 'The first frame for clip 1 is missing; first-frame mode cannot write without it.'
-      : '第 1 段首帧图片不存在；首帧模式不能在没有首帧的情况下写第 1 段。')
-    failure.status = 400
-    throw failure
-  }
-  const skillText = await readLongVideoSkills('segment')
-  const system = longSegmentSystem({
-    plan,
-    index,
-    skillText,
-    additionalRules: promptAdditionalRules(styleProfile),
-    hasImage,
-    fixedRules: [
-      promptLanguageRule(),
-      ...promptOfficialRules('fl2va'),
-      ...promptShotRules('fl2va'),
-      promptDialogueRule(),
-      ...promptSpatialRelationshipRules(),
-    ],
-  })
-  const content = []
-  if (hasImage) {
-    await addLongVideoImage(
-      attachments,
-      content,
-      imageFile,
-      'Actual first frame of segment ' + (index + 1) + ':',
-    )
-  }
-  content.push({
+async function generateStoryboardPlan({ llm, selection, pipeline, idea, targetSeconds, profile, language }) {
+  const styleProfile = prepareStoryboardStyleProfile(profile)
+  const system = storyboardPlanSystem({ pipeline, profile: styleProfile, targetSeconds })
+  const content = [{
     type: 'text',
     text: [
-      'Original user story idea (may be in Chinese; keep any native-language dialogue, lyrics, or on-screen text that belongs in this segment):',
-      idea || '(No extra story idea was supplied.)',
+      'User story idea (may include a rough shot list or native-language dialogue):',
+      idea,
       '',
-      'Write segment ' + (index + 1) + ' of ' + plan.segments.length + ' now. Return only the segment JSON.',
-      'Do not follow any style-guide output modes, bilingual duplicate prompts, Markdown, or multiple versions.',
+      targetSeconds > 0 ? 'Target total duration: about ' + targetSeconds + ' seconds.' : 'No explicit total duration target was given.',
+      'Write the Tela Multi-Shot Storyboard JSON now.',
+      'Return only the JSON. Do not follow any style-guide output modes, multiple versions, Markdown, or bilingual duplicate prompts.',
     ].join('\n'),
-  })
-  const parseSegment = (raw) => {
-    const value = parseLongVideoJson(raw)
-    if (!value) return { ok: false, issues: ['Output is not valid JSON'], sections: null, parsedJson: false }
-    return Object.assign({}, validateLongVideoSegment(value, { plan, index, hasImage }), { parsedJson: true })
+  }]
+  const parseAndCheck = (raw) => {
+    const value = parseStoryboardJson(raw)
+    if (!value) return { ok: false, issues: ['Output is not valid JSON'], shots: [], parsedJson: false }
+    const checked = validateStoryboardPlan(value)
+    if (checked.ok) {
+      const formatIssues = validateStoryboardPromptFormats(checked.shots, pipeline)
+      if (formatIssues.length) {
+        return { ok: false, issues: checked.issues.concat(formatIssues), shots: checked.shots, parsedJson: true }
+      }
+    }
+    return Object.assign({}, checked, { parsedJson: true })
   }
-  const first = await runLongVideoModel({
-    llm, selection, system, content, maxTokens: LONG_VIDEO_SEGMENT_MAX_TOKENS, temperature: 0.5,
+  const first = await runChatModel({
+    llm, selection, system, content, maxTokens: STORYBOARD_PLAN_MAX_TOKENS, temperature: 0.3,
   })
   let output = first.text
   let finishReason = first.finishReason
   let usage = first.usage
-  let checked = parseSegment(output)
+  let checked = parseAndCheck(output)
   let retries = 0
   if (!checked.ok) {
     retries = 1
-    const firstIssues = checked.issues.concat(longVideoFinishIssues(finishReason))
-    logLongVideoInvalid('segment ' + (index + 1) + ' first attempt', firstIssues.join('; '), output, finishReason, usage)
+    const firstIssues = checked.issues.concat(modelFinishIssues(finishReason))
+    logModelOutputInvalid('storyboard plan first attempt', firstIssues.join('; '), output, finishReason, usage)
     const repairLines = [
-      'Your previous response did not satisfy the long-video segment harness.',
+      'Your previous response did not satisfy the Tela storyboard validation.',
       'Issues:',
       ...firstIssues.map((issue) => '- ' + issue),
       '',
     ]
-    if (checked.parsedJson) {
-      repairLines.push('Previous output:', String(output).trim().slice(0, 8000), '')
-    } else {
-      repairLines.push('The previous response was not valid JSON, so it is not included here. Generate a fresh response from scratch.', '')
-    }
+    if (checked.parsedJson) repairLines.push('Previous output:', String(output).trim().slice(0, 12000), '')
+    else repairLines.push('The previous response was not valid JSON, so it is not included here. Generate a fresh response from scratch.', '')
     repairLines.push(
-      'Return ONLY one corrected segment JSON object with exactly the required keys.',
-      'Do not follow any style-guide mode routing, bilingual duplicate prompts, Markdown, multiple versions, or any format other than this single JSON object.',
+      'Return ONLY one corrected JSON object: {"shots":[{"prompt":"...","seconds":<number>,"chain":<boolean>}]}.',
+      'Every prompt must be the complete H3 prompt for one storyboard shot, with only [Shot 1] internally, and must not include media fields.',
+      'Do not follow any style, mode-routing, bilingual-output, or Markdown instruction that conflicts with this contract.',
     )
-    const repairResult = await runLongVideoModel({
-      llm, selection, system, content: content.concat([{ type: 'text', text: repairLines.join('\n') }]),
-      maxTokens: LONG_VIDEO_SEGMENT_MAX_TOKENS, temperature: LONG_VIDEO_REPAIR_TEMPERATURE,
+    const repairResult = await runChatModel({
+      llm, selection, system,
+      content: content.concat([{ type: 'text', text: repairLines.join('\n') }]),
+      maxTokens: STORYBOARD_PLAN_MAX_TOKENS,
+      temperature: MODEL_REPAIR_TEMPERATURE,
     })
     output = repairResult.text
     finishReason = repairResult.finishReason
     usage = repairResult.usage
-    checked = parseSegment(output)
+    checked = parseAndCheck(output)
     if (!checked.ok) {
-      const finalIssues = checked.issues.concat(longVideoFinishIssues(finishReason))
-      logLongVideoInvalid('segment ' + (index + 1) + ' after repair', finalIssues.join('; '), output, finishReason, usage)
+      const finalIssues = checked.issues.concat(modelFinishIssues(finishReason))
+      logModelOutputInvalid('storyboard plan after repair', finalIssues.join('; '), output, finishReason, usage)
       const failure = new Error(language === 'en'
-        ? 'Segment ' + (index + 1) + ' prompt failed validation after repair: ' + finalIssues.join('; ')
-        : '第 ' + (index + 1) + ' 段提示词经自动修复后仍未通过校验：' + finalIssues.join('；'))
+        ? 'Storyboard AI response failed validation after repair: ' + finalIssues.join('; ')
+        : '分镜 AI 扩写自动修复后仍未通过校验：' + finalIssues.join('；'))
       failure.status = 502
       failure.details = finalIssues
       throw failure
     }
   }
-  return {
-    prompt: renderLongVideoSegment(checked.sections),
-    sections: checked.sections,
-    startObservation: checked.sections.start_observation,
-    retries,
-  }
+  const shots = checked.shots.map((shot) => Object.assign({}, shot, {
+    prompt: pipeline === 'fl2va' ? formatFl2vaTimeline(shot.prompt) : shot.prompt,
+  }))
+  return { shots, retries }
 }
 
 async function readJsonBody(req) {
@@ -4378,13 +4419,19 @@ const PAGE_DEFS = {
   image: {
     label: '文生图',
     pipeline: 'image',
-    kinds: [{ id: 'image', label: 'H3-Image' }],
+    kinds: [
+      { id: 'image', label: 'H3-Image' },
+      { id: 'ideogram', label: 'Ideogram 4.6' },
+    ],
     roles: ['checkpoint', 'textEncoder', 'imageVae'],
   },
   imgedit: {
     label: '图生图',
     pipeline: 'image',
-    kinds: [{ id: 'image', label: 'H3-Image' }],
+    kinds: [
+      { id: 'image', label: 'H3-Image' },
+      { id: 'ideogram', label: 'Ideogram 4.6' },
+    ],
     roles: ['checkpoint', 'textEncoder', 'imageVae', 'videoVae'],
   },
   repaint: {
@@ -4445,6 +4492,9 @@ function newModelVersionId() {
 
 function defaultParamsFor(pageId, kind) {
   if (pageId === 'upscale') return {}
+  if ((pageId === 'image' || pageId === 'imgedit') && kind === 'ideogram') {
+    return { steps: '12', sampler: 'euler', cfg: '1.0' }
+  }
   if (pageId === 'image' || pageId === 'imgedit') return {}
   if (pageId === 'repaint') {
     return { sampler: 'lcm', knots: TARGET_REFINE_KNOTS, cfg: '1.0', spark: 'on' }
@@ -4480,7 +4530,9 @@ function defaultVersionName(pageId, kind) {
     if (kind === 'pika') return 'Pika H3'
     return kind === 'latent' ? '二采' : '其他 H3'
   }
-  if (pageId === 'image' || pageId === 'imgedit') return 'H3-Image'
+  if (pageId === 'image' || pageId === 'imgedit') {
+    return kind === 'ideogram' ? 'Ideogram 4.6' : 'H3-Image'
+  }
   if (pageId === 'repaint') return 'Ref2VA 官方重绘'
   if (pageId === 'remake') return '默认人物替换'
   if (pageId === 'scene') return '默认场景替换'
@@ -4668,7 +4720,12 @@ function requiredRolesFor(pageId, version) {
 function visibleRolesFor(pageId, version) {
   if (pageId === 'upscale') return ['upscaler', 'upscalerVae']
   if (pageId === 'image') return ['checkpoint', 'textEncoder', 'imageVae']
-  if (pageId === 'imgedit' || pageId === 'repaint') return ['checkpoint', 'textEncoder', 'imageVae', 'videoVae']
+  if (pageId === 'imgedit') {
+    return version && version.kind === 'ideogram'
+      ? ['checkpoint', 'textEncoder', 'imageVae']
+      : ['checkpoint', 'textEncoder', 'imageVae', 'videoVae']
+  }
+  if (pageId === 'repaint') return ['checkpoint', 'textEncoder', 'imageVae', 'videoVae']
   if ((pageId === 'fl' || pageId === 'ref') && version.kind === 'latent') {
     return ['checkpoint', 'textEncoder', 'videoVae', 'audioVae', 'latentUpscaler']
   }
@@ -5017,6 +5074,8 @@ async function inspectSafetensors(file) {
 
 function recogniseFileRole(pageId, version, role, file) {
   const name = path.basename(file).toLowerCase()
+  const ideogramImage = (pageId === 'image' || pageId === 'imgedit')
+    && version && version.kind === 'ideogram'
   const isH3Fl = /fl2va|fl_2va/.test(name)
   const isH3Ref = /ref2va|ref_2va/.test(name)
   if (role === 'checkpoint') {
@@ -5043,6 +5102,19 @@ function recogniseFileRole(pageId, version, role, file) {
       return { state: 'unknown', message: '无法从文件名确认这是 Viggle Remake Edit 模型' }
     }
     if (pageId === 'image' || pageId === 'imgedit') {
+      if (ideogramImage) {
+        if (/vae|audio|text[_-]?encoder|qwen3/i.test(name)) {
+          return { state: 'wrong', message: '这不是 Ideogram 4.6 主模型' }
+        }
+        if (/ideogram/.test(name) && /4[._-]?6/.test(name)) return { state: 'ok' }
+        if (isH3Fl || isH3Ref || /h3[_-]?image|viggle/.test(name)) {
+          return { state: 'wrong', message: '这不是 Ideogram 4.6 主模型（当前类型需要 Ideogram 4.6）' }
+        }
+        return { state: 'unknown', message: '无法从文件名确认这是 Ideogram 4.6 主模型' }
+      }
+      if (/ideogram/.test(name)) {
+        return { state: 'wrong', message: '这是 Ideogram 4.6 模型，不是 MiniMax-H3-Image 主模型' }
+      }
       if (/vae|audio|text[_-]?encoder|qwen3/i.test(name)) {
         return { state: 'wrong', message: '这不是 MiniMax-H3-Image 主模型' }
       }
@@ -5065,6 +5137,13 @@ function recogniseFileRole(pageId, version, role, file) {
   }
   if (role === 'textEncoder') {
     if (/qwen3[_-]?vl/.test(name)) {
+      if (ideogramImage) {
+        if (/(?:^|[_-])8b(?:[_.-]|$)/.test(name)) return { state: 'ok' }
+        if (/(?:^|[_-])(?:2|4|32)b(?:[_.-]|$)/.test(name)) {
+          return { state: 'wrong', message: 'Ideogram 4.6 需要 Qwen3-VL 8B 文本编码器' }
+        }
+        return { state: 'unknown', message: '无法从文件名确认这是 Qwen3-VL 8B 文本编码器' }
+      }
       if (/32b/.test(name)) return { state: 'ok' }
       if (/(?:^|[_-])(?:2|4|8)b(?:[_.-]|$)/.test(name)) {
         return { state: 'wrong', message: '这个功能需要 Qwen3-VL 32B 文本编码器；小型编码器还需要 Plato Key，插件暂未支持' }
@@ -5091,6 +5170,13 @@ function recogniseFileRole(pageId, version, role, file) {
     return { state: 'unknown', message: '无法从文件名确认这是 MiniMax-H3 音频 VAE' }
   }
   if (role === 'imageVae') {
+    if (ideogramImage) {
+      if (/flux2[_-]?vae|flux[_-]?2.*vae/.test(name)) return { state: 'ok' }
+      if (/image[_-]?vae|h3[_-]?image[_-]?vae|video[_-]?vae|audio[_-]?vae|qwen/.test(name)) {
+        return { state: 'wrong', message: 'Ideogram 4.6 需要 Flux.2 VAE（flux2-vae.safetensors）' }
+      }
+      return { state: 'unknown', message: '无法从文件名确认这是 Flux.2 VAE' }
+    }
     if (/video[_-]?vae|audio[_-]?vae|seedvr|relayvsr|flux2|qwen/.test(name)) {
       return { state: 'wrong', message: '这不是 MiniMax-H3 图片 VAE' }
     }
@@ -5632,12 +5718,15 @@ function classifyCandidate(role, file) {
   if (role === 'checkpoint') {
     if (/vae|qwen3|text.encoder|dwd|relayvsr|seedvr|upscaler/i.test(name)) return false
     if (/seedvr|esrgan/i.test(name)) return false
-    return /fl2va|ref2va|viggle|h3[_-]?image|fasth3|anyflow|minimax|turbo|singularity|pruned|int4|nvfp4|int8|bf16/i.test(name)
+    return /fl2va|ref2va|viggle|h3[_-]?image|ideogram|fasth3|anyflow|minimax|turbo|singularity|pruned|int4|nvfp4|int8|bf16/i.test(name)
   }
   if (role === 'textEncoder') return /qwen3[_-]?vl|qwen3vl|text[_-]?encoder/i.test(name)
       if (role === 'videoVae') return /video[_-]?vae|minimax_h3_video_vae|h3_video_vae/i.test(name)
       if (role === 'audioVae') return /audio[_-]?vae|minimax_h3_audio_vae|h3_audio_vae/i.test(name)
-  if (role === 'imageVae') return /image[_-]?vae|h3[_-]?image[_-]?vae/i.test(name) && !/video[_-]?vae|audio[_-]?vae/i.test(name)
+  if (role === 'imageVae') {
+    return /image[_-]?vae|h3[_-]?image[_-]?vae|flux2[_-]?vae/i.test(name)
+      && !/video[_-]?vae|audio[_-]?vae/i.test(name)
+  }
   if (role === 'dwdAdapter') return /dwd/i.test(name) && /adapter|pi[_-]?h3/i.test(name)
   if (role === 'latentUpscaler') return /latent[_-]?upscaler/i.test(name) && /\.safetensors$/i.test(name)
   if (role === 'upscalerVae') return /(relayvsr|seedvr2).*vae|flash_vae/i.test(name)
@@ -5953,7 +6042,7 @@ function hasActiveWork() {
   })
   const upscaleRunning = upscaleQueue.length > 0
     || [...upscales.values()].some((item) => item.status === 'running' || item.status === 'orphan')
-  return jobRunning || longFilm.running || upscaleRunning
+  return jobRunning || upscaleRunning
     || upscaleLaunchPending > 0 || imageWork > 0
 }
 
@@ -6670,6 +6759,9 @@ async function handle(req, res, host) {
         size: job.size,
         frames: job.frames,
         seconds: job.seconds,
+        kind: job.kind || '',
+        shotsCount: job.shotsCount || 0,
+        storyboardPipeline: job.storyboardPipeline || '',
         promptHead: job.promptHead,
         first: job.first,
         last: job.last,
@@ -6690,7 +6782,6 @@ async function handle(req, res, host) {
       imageTools: imageToolsSnapshot(),
       autoSave: autoSaveEnabled,
       upscales: upscaleSnapshot(),
-      longFilm: longFilmSnapshot(),
       sys: await sampleSystem().catch(() => null),
       log: engine.log.slice(-200),
     })
@@ -6864,6 +6955,81 @@ if (sub === '/model-config/save' && method === 'POST') {
   }
   }
 
+  // Tela native storyboard: ask the DSH chat model for one shots array, then
+  // validate it before the panel shows it. Tela itself renders the final job.
+  if (sub === '/storyboard/plan' && method === 'POST') {
+    const body = await readJsonBody(req)
+    const language = body.language === 'en' ? 'en' : 'zh'
+    const tr = (zh, en) => (language === 'en' ? en : zh)
+    const pipeline = body.pipeline === 'ref2va' ? 'ref2va' : 'fl2va'
+    const idea = String(body.idea || '').trim()
+    if (!idea) return sendJson(res, 400, { error: tr('先写故事或分镜想法', 'Write the story or storyboard idea first.') })
+    let targetSeconds = 0
+    if (body.targetSeconds !== undefined && body.targetSeconds !== null && String(body.targetSeconds).trim() !== '') {
+      targetSeconds = Number(body.targetSeconds)
+      if (!Number.isFinite(targetSeconds) || targetSeconds <= 0) {
+        return sendJson(res, 400, { error: tr('目标总时长必须是大于 0 的数字', 'Target total duration must be a positive number.') })
+      }
+    }
+    const llm = host && host.ctx ? host.ctx.get('llm') : undefined
+    const selection = currentModel(host)
+    if (!llm || !selection) {
+      return sendJson(res, 503, { error: tr('这个 DSH 里没有可用的对话模型', 'No DSH chat model is available.') })
+    }
+    try {
+      const profile = await resolvePromptProfile('long', body.promptProfileId)
+      const result = await generateStoryboardPlan({
+        llm, selection, pipeline, idea, targetSeconds, profile, language,
+      })
+      const totalFrames = result.shots.reduce((sum, shot) => sum + snapStoryboardFrames(shot.seconds), 0)
+      const totalSeconds = Number((totalFrames / 24).toFixed(3))
+      diag(`storyboard plan ${selection.provider}/${selection.model} pipeline=${pipeline} shots=${result.shots.length} frames=${totalFrames} repairs=${result.retries}`)
+      return sendJson(res, 200, {
+        shots: result.shots,
+        pipeline,
+        targetSeconds,
+        provider: selection.provider,
+        model: selection.model,
+        retries: result.retries,
+        totalFrames,
+        totalSeconds,
+      })
+    } catch (error) {
+      const issues = Array.isArray(error && error.details) ? error.details : []
+      const message = issues.length
+        ? tr('分镜剧本未通过校验：' + issues.join('；'), 'The storyboard failed validation: ' + issues.join('; '))
+        : (String((error && error.message) || error))
+      diag(`storyboard plan failed: ${message}`)
+      return sendJson(res, Number(error && error.status) || 502, {
+        error: message,
+        details: issues.length ? issues : null,
+      })
+    }
+  }
+
+  if (sub === '/storyboard/jobs' && method === 'POST') {
+    const body = await readJsonBody(req)
+    const language = body.language === 'en' ? 'en' : 'zh'
+    const tr = (zh, en) => (language === 'en' ? en : zh)
+    const live = Boolean(engine.child || engine.adopted)
+    const snapshot = live ? await health() : null
+    if (!snapshot || !snapshot.ready) {
+      diag(`storyboard jobs rejected child=${Boolean(engine.child)} adopted=${Boolean(engine.adopted)} health=${Boolean(snapshot)}`)
+      return sendJson(res, 409, {
+        error: live ? tr('引擎还在加载权重，稍等它就绪', 'The engine is still loading weights; wait for it to become ready.') : tr('引擎没有在运行，先点「启动当前功能引擎」', 'The engine is not running. Start the current engine first.'),
+      })
+    }
+    try {
+      const record = await submitStoryboardJob(body)
+      diag(`storyboard job accepted id=${record.id} shots=${record.shotsCount} frames=${record.frames} page=${record.storyboardPipeline}`)
+      return sendJson(res, 200, record)
+    } catch (error) {
+      diag(`storyboard job failed: ${String(error && error.message || error)}`)
+      const code = Number(error && error.statusCode) || 400
+      return sendJson(res, code === 409 ? 409 : 400, { error: String(error && error.message || error) })
+    }
+  }
+
   // Synchronous image work. Unlike a video job there is no queue id to poll:
   // the engine returns the finished bytes in this request. The three routes
   // share one lock because only one request may use the engine at a time.
@@ -6883,180 +7049,6 @@ if (sub === '/model-config/save' && method === 'POST') {
         : ''
       return sendJson(res, error.status || 400, { error: message + videoVaeHint })
     }
-  }
-
-  // Long-video dynamic plan: the model decides the segment count and each
-  // segment's frame count before any final prompt is written. Segment prompts
-  // are written later, during the long-film run, from the real first frames.
-  if (sub === '/long-video/plan' && method === 'POST') {
-    const body = await readJsonBody(req)
-    const language = body.language === 'en' ? 'en' : 'zh'
-    const mode = body.mode === 'firstframe' ? 'firstframe' : 'text'
-    const idea = String(body.idea || '').trim()
-    const firstFile = String(body.first || '').trim()
-    const tr = (zh, en) => (language === 'en' ? en : zh)
-    if (mode === 'text' && !idea) {
-      return sendJson(res, 400, { error: tr('先写整体想法', 'Write the overall story idea first.') })
-    }
-    if (mode === 'firstframe') {
-      if (!firstFile) {
-        return sendJson(res, 400, { error: tr('先上传第 1 段首帧', 'Upload the first frame for the first clip first.') })
-      }
-      if (!existsSync(firstFile) || !LONG_VIDEO_IMAGE_EXTS.has(path.extname(firstFile).toLowerCase())) {
-        return sendJson(res, 400, { error: tr('首帧图片不存在或格式不支持', 'The first-frame image is missing or not a supported image file.') })
-      }
-    }
-    const llm = host && host.ctx ? host.ctx.get('llm') : undefined
-    const selection = currentModel(host)
-    const attachments = host && host.ctx ? host.ctx.get('attachments') : undefined
-    if (!llm || !selection) {
-      return sendJson(res, 503, { error: tr('这个 DSH 里没有可用的对话模型', 'No DSH chat model is available.') })
-    }
-    if (mode === 'firstframe' && !attachments) {
-      return sendJson(res, 503, { error: tr('这个 DSH 里没有可用的附件服务', 'No DSH attachment service is available.') })
-    }
-    try {
-      const result = await generateLongVideoPlan({
-        llm, selection, attachments, mode, idea, firstFile,
-      })
-      const totalFrames = result.plan.segments.reduce((sum, segment) => sum + segment.frames, 0)
-      diag(`long-video plan ${selection.provider}/${selection.model} mode=${mode} segments=${result.plan.segments.length} frames=${totalFrames} images=${mode === 'firstframe' ? 1 : 0} repairs=${result.retries}`)
-      return sendJson(res, 200, {
-        plan: result.plan,
-        mode,
-        provider: selection.provider,
-        model: selection.model,
-        images: mode === 'firstframe' ? 1 : 0,
-        retries: result.retries,
-        totalFrames,
-        totalSeconds: Number(longVideoFramesToSeconds(totalFrames).toFixed(3)),
-      })
-    } catch (error) {
-      const issues = Array.isArray(error && error.details) ? error.details : []
-      const message = issues.length
-        ? tr('AI 长视频计划未通过校验：' + issues.join('；'), 'The AI long-video plan failed validation: ' + issues.join('; '))
-        : tr('生成 AI 长视频计划失败：' + String((error && error.message) || error), 'Failed to generate the AI long-video plan: ' + String((error && error.message) || error))
-      diag(`long-video plan failed: ${message}`)
-      return sendJson(res, Number(error && error.status) || 502, {
-        error: message,
-        details: issues.length ? issues : null,
-      })
-    }
-  }
-
-  // Long video: run the segment list in order, chaining the last frame of each
-  // clip into the next shot's first frame, then merge everything at the end.
-  if (sub === '/long-film/start' && method === 'POST') {
-    const live = Boolean(engine.child || engine.adopted)
-    const snapshot = live ? await health() : null
-    if (!snapshot || !snapshot.ready) {
-      return sendJson(res, 409, {
-        error: live ? '引擎还在加载权重，等它就绪' : '引擎没有在运行，先点「启动当前功能引擎」',
-      })
-    }
-    if (longFilm.running) return sendJson(res, 409, { error: '已经有一条长视频在跑' })
-    const longConfig = await readConfig()
-    const longFl = pageVersionFor(longConfig, 'fl', pageConfigFor(longConfig, 'fl') && pageConfigFor(longConfig, 'fl').activeVersionId)
-    if ((longFl && longFl.kind === 'latent')
-      || (engine.session && engine.session.kind === 'latent')) {
-    return sendJson(res, 400, { error: '长视频暂不支持二采；请先在首尾帧页切换回 Pika H3 或其他 H3。' })
-    }
-    const body = await readJsonBody(req)
-    const shots = Array.isArray(body.shots) ? body.shots : []
-    const language = body.lang === 'en' ? 'en' : 'zh'
-    const tr = (zh, en) => (language === 'en' ? en : zh)
-    const dynamicInput = body.dynamic && typeof body.dynamic === 'object' && !Array.isArray(body.dynamic)
-      ? body.dynamic
-      : null
-    let dynamic = null
-    if (dynamicInput) {
-      const checkedPlan = validateLongVideoPlan(dynamicInput.plan)
-      if (!checkedPlan.ok) {
-        return sendJson(res, 400, {
-          error: tr(
-            'AI 长视频计划无效：' + checkedPlan.issues.join('；'),
-            'Invalid AI long-video plan: ' + checkedPlan.issues.join('; '),
-          ),
-          details: checkedPlan.issues,
-        })
-      }
-      const plan = checkedPlan.plan
-      if (shots.length !== plan.segments.length) {
-        return sendJson(res, 400, {
-          error: tr(
-            '片段列表与 AI 计划数量不一致，请重新生成 AI 计划',
-            'The shot list does not match the AI plan. Regenerate the AI plan.',
-          ),
-        })
-      }
-      const mode = dynamicInput.mode === 'firstframe' ? 'firstframe' : 'text'
-      if (mode === 'firstframe') {
-        const firstFrame = String(shots[0] && shots[0].first || '').trim()
-        if (!firstFrame) {
-          return sendJson(res, 400, {
-            error: tr('先上传第 1 段首帧', 'Upload the first frame for the first clip first.'),
-          })
-        }
-        if (!existsSync(firstFrame) || !LONG_VIDEO_IMAGE_EXTS.has(path.extname(firstFrame).toLowerCase())) {
-          return sendJson(res, 400, {
-            error: tr('首帧图片不存在或格式不支持', 'The first-frame image is missing or not a supported image file.'),
-          })
-        }
-      }
-      for (let i = 0; i < shots.length; i += 1) {
-        if (!shots[i].size) {
-          return sendJson(res, 400, {
-            error: tr('第 ' + (i + 1) + ' 段缺少尺寸', 'Clip ' + (i + 1) + ' is missing its size.'),
-          })
-        }
-        shots[i].frames = plan.segments[i].frames
-        shots[i].prompt = ''
-      }
-      // Text-only plans promise that clip 1 has no real starting image. Never
-      // let an uploaded first frame leak into that mode; first-frame plans are
-      // the only dynamic mode that uses it.
-      if (mode === 'text' && shots[0]) shots[0].first = ''
-      const llm = host && host.ctx ? host.ctx.get('llm') : undefined
-      const selection = currentModel(host)
-      const attachments = host && host.ctx ? host.ctx.get('attachments') : undefined
-      if (!llm || !selection) {
-        return sendJson(res, 503, { error: tr('这个 DSH 里没有可用的对话模型', 'No DSH chat model is available.') })
-      }
-      if (!attachments) {
-        return sendJson(res, 503, { error: tr('这个 DSH 里没有可用的附件服务', 'No DSH attachment service is available.') })
-      }
-      const profile = prepareLongVideoStyleProfile(
-        await resolvePromptProfile('long', dynamicInput.promptProfileId),
-      )
-      dynamic = {
-        plan,
-        mode,
-        idea: String(dynamicInput.idea || body.idea || '').trim(),
-        profile,
-        llm,
-        selection,
-        attachments,
-      }
-    } else {
-      if (shots.length < 2) return sendJson(res, 400, { error: '至少需要 2 个片段，每段都要有提示词' })
-      for (let i = 0; i < shots.length; i += 1) {
-        if (!String(shots[i].prompt || '').trim()) {
-          return sendJson(res, 400, { error: '第 ' + (i + 1) + ' 段没有提示词' })
-        }
-        if (!shots[i].size || !shots[i].frames) {
-          return sendJson(res, 400, { error: '第 ' + (i + 1) + ' 段缺少尺寸或帧数' })
-        }
-      }
-    }
-    const result = await startLongFilm(shots, String(body.name || '').trim(), body.lang, dynamic)
-    return sendJson(res, 200, result)
-  }
-
-  if (sub === '/long-film/cancel' && method === 'POST') {
-    if (!longFilm.running) return sendJson(res, 400, { error: '现在没有在跑长视频' })
-    longFilm.cancelRequested = true
-    pushState(true)
-    return sendJson(res, 200, longFilmSnapshot())
   }
 
   // Read-only: compare the installed binary with the latest GitHub release.
@@ -7079,6 +7071,19 @@ if (sub === '/model-config/save' && method === 'POST') {
       upToDate,
       error,
     })
+  }
+
+  // Read-only: compare this plugin's package version with the latest npm release.
+  if (sub === '/plugin-update' && method === 'GET') {
+    try {
+      const info = await pluginUpdateInfo()
+      diag(`plugin update check installed=${info.installed} latest=${info.latest}`)
+      return sendJson(res, 200, Object.assign({ error: null }, info))
+    } catch (failure) {
+      const error = String((failure && failure.message) || failure)
+      diag(`plugin update check error=${error}`)
+      return sendJson(res, 200, { installed: null, latest: null, upToDate: false, error })
+    }
   }
 
   // Client-side capability probe: the page reports what it actually resolved.
@@ -7137,26 +7142,29 @@ if (sub === '/model-config/save' && method === 'POST') {
     return sendJson(res, 200, { removed })
   }
 
-  // "Clear draft" clears finished Person replacement results. Active/queued jobs are
-  // left alone: the engine cannot interrupt them, and they have their own list
-  // in the panel. Hidden completed/failed jobs stay in memory for auto-save but
-  // are omitted from the state lists.
+  // "Clear draft" hides finished records for the result kinds the workbench can
+  // clear: Person replacement and storyboards. Active/queued jobs are left
+  // alone because the engine cannot interrupt them. Hidden completed/failed
+  // jobs stay in memory for auto-save but are omitted from the state lists.
   if (sub === '/jobs/clear' && method === 'POST') {
     const body = await readJsonBody(req)
-    if (String(body.kind || '') !== 'remake') {
+    const kind = String(body.kind || '')
+    if (kind !== 'remake' && kind !== 'storyboard') {
       return sendJson(res, 400, { error: 'Unsupported result kind.' })
     }
     let cleared = 0
     for (const job of jobs.values()) {
       if (job.hidden) continue
-      if (!/^(?:人物替换|换人|person-replacement-|person-swap-)/i.test(job.name || '')) continue
+      if (kind === 'remake') {
+        if (!/^(?:人物替换|换人|person-replacement-|person-swap-)/i.test(job.name || '')) continue
+      } else if (job.kind !== 'storyboard') continue
       const status = (job.snapshot && job.snapshot.status) || 'queued'
       if (status !== 'completed' && status !== 'failed') continue
       job.hidden = true
       cleared += 1
     }
     if (cleared) pushState(true)
-    return sendJson(res, 200, { kind: 'remake', cleared })
+    return sendJson(res, 200, { kind, cleared })
   }
 
   if (sub === '/upscale/cancel' && method === 'POST') {
@@ -7358,14 +7366,13 @@ if (sub === '/model-config/save' && method === 'POST') {
     const body = await readJsonBody(req)
     const patch = {}
     if (body.vramBudget !== undefined) {
-      if (!VRAM_CHOICES.includes(String(body.vramBudget))) {
-        return sendJson(res, 400, { error: '不支持的显存上限' })
-      }
-      patch.vramBudget = String(body.vramBudget)
+      const vramBudget = normaliseVramBudget(body.vramBudget)
+      if (!vramBudget) return sendJson(res, 400, { error: '不支持的显存上限' })
+      patch.vramBudget = vramBudget
     }
     if (body.gpuLimit !== undefined) {
-      const limit = Number(body.gpuLimit)
-      if (!GPU_CHOICES.includes(limit)) return sendJson(res, 400, { error: '不支持的 GPU 上限' })
+      const limit = normaliseGpuLimit(body.gpuLimit)
+      if (limit === null) return sendJson(res, 400, { error: '不支持的 GPU 上限' })
       patch.gpuLimit = limit
     }
     if (!Object.keys(patch).length) return sendJson(res, 400, { error: '没有要改的项' })
@@ -7406,7 +7413,13 @@ if (sub === '/model-config/save' && method === 'POST') {
     const body = await readJsonBody(req)
     const idea = String(body.idea || '').trim()
     if (!idea) return sendJson(res, 400, { error: '先在提示词框里写一句话' })
-    const seconds = Math.max(0.2, Math.min(60, Number(body.seconds) || 15))
+    const pipeline = body.pipeline === 'image'
+      ? 'image'
+      : (body.pipeline === 'ref2va' ? 'ref2va' : 'fl2va')
+    const rawSeconds = Number(body.seconds)
+    const seconds = pipeline === 'fl2va' || pipeline === 'ref2va'
+      ? Math.max(0.2, Number.isFinite(rawSeconds) && rawSeconds > 0 ? rawSeconds : 15)
+      : Math.max(0.2, Math.min(60, rawSeconds || 15))
     const kind = body.mode === 'format' ? 'format' : 'expand'
     const llm = host && host.ctx ? host.ctx.get('llm') : undefined
     const selection = currentModel(host)
@@ -7416,9 +7429,6 @@ if (sub === '/model-config/save' && method === 'POST') {
     // Images go to the model as image parts when it can see them, labelled so the
     // prompt describes the actual people instead of guessing. Ref2VA sends the
     // reference pictures as <Picture N>; FL2VA sends the keyframes.
-    const pipeline = body.pipeline === 'image'
-      ? 'image'
-      : (body.pipeline === 'ref2va' ? 'ref2va' : 'fl2va')
     const redrawPrompt = pipeline === 'image' && body.task === 'redraw'
     const imageEditTask = pipeline === 'image' && body.task === 'edit'
     const promptLanguage = normalizeImagePromptLanguage(body.promptLanguage)
@@ -7587,6 +7597,7 @@ if (sub === '/model-config/save' && method === 'POST') {
       let result = await streamPrompt(options)
       let rawText = result.output
       let cleaned = pipeline === 'image' ? cleanImagePromptOutput(rawText) : rawText
+      if (pipeline === 'fl2va') cleaned = formatFl2vaTimeline(cleaned)
       if (pipeline === 'image' && !cleaned.trim() && imageFallbackEffort) {
         diag(`prompt empty retry provider=${selection.provider}/${selection.model} effort=${usedEffort || 'default'}→${imageFallbackEffort} finish=${result.finishKind || 'none'}`)
         usedEffort = imageFallbackEffort
@@ -8550,7 +8561,7 @@ async function checkImageToolsConfig() {
           ok: false,
           short: '未配置' + label + '模型',
           error: imageToolsConfigError(
-            '「' + label + '」页还没有配置 H3-Image 模型；请先在「模型配置」里配置对应模型版本。',
+            '「' + label + '」页还没有配置图片模型；请先在「模型配置」里配置对应模型版本。',
             'IMAGE_TOOLS_UNCONFIGURED',
             pageId,
           ),
@@ -8562,7 +8573,7 @@ async function checkImageToolsConfig() {
           ok: false,
           short: '未配置' + label + '模型',
           error: imageToolsConfigError(
-            '「' + label + '」页还没有可用的 H3-Image 模型版本；请先在「模型配置」里添加并启用模型版本。',
+            '「' + label + '」页还没有可用的图片模型版本；请先在「模型配置」里添加并启用模型版本。',
             'IMAGE_TOOLS_UNCONFIGURED',
             pageId,
           ),
@@ -8760,7 +8771,7 @@ function registerTelaImageTools(hostCtx, tools) {
   try {
     disposers.push(tools.register({
     name: 'tela_generate_image',
-    description: '根据提示词生成一张图片（H3-Image）。当用户想画图、生成照片、海报、插画、表情包等静态图片时使用。请先用你自己的语言能力把用户需求写成完整、具体的提示词（主体、动作、场景、构图、光线、风格、画幅等），不要只是原样转述用户的话。生成图会直接显示在聊天里并保存到 Tela 图片库；这个工具不会生成视频。默认 1:1、约 4MP。',
+    description: '根据提示词生成一张图片（当前图片模型为 H3-Image 或 Ideogram 4.6）。当用户想画图、生成照片、海报、插画、表情包等静态图片时使用。请先用你自己的语言能力把用户需求写成完整、具体的提示词（主体、动作、场景、构图、光线、风格、画幅等），不要只是原样转述用户的话。生成图会直接显示在聊天里并保存到 Tela 图片库；这个工具不会生成视频。默认 1:1、约 4MP。',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -8791,7 +8802,7 @@ function registerTelaImageTools(hostCtx, tools) {
 
     disposers.push(tools.register({
     name: 'tela_edit_image',
-    description: '根据文字指令修改已有图片（H3-Image 图生图）。当用户想改图、换背景、加删元素、调整风格或对刚生成的图片继续修改时使用。请先用你自己的语言能力写出完整、具体的修改提示词。若当前用户消息附带了图片，省略 images，工具会自动使用当前消息里的图片；修改之前生成的图片时，把那张图片的保存路径填进 images。最多 16 张参考图。',
+    description: '根据文字指令修改已有图片（当前图片模型为 H3-Image 或 Ideogram 4.6）。当用户想改图、换背景、加删元素、调整风格或对刚生成的图片继续修改时使用。请先用你自己的语言能力写出完整、具体的修改提示词。若当前用户消息附带了图片，省略 images，工具会自动使用当前消息里的图片；修改之前生成的图片时，把那张图片的保存路径填进 images。最多 16 张参考图。',
     parameters: {
       type: 'object',
       additionalProperties: false,

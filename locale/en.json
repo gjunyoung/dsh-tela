@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Tela workbench",
-    "description": "Unofficial Windows panel for the local tela (MiniMax-H3 / H3-Image) engine: install and configure tela and ffmpeg; generate first/last-frame, reference, AI-planned long-video, person-replacement, and scene-replacement clips; write person-replacement prompts with the DSH model reading the reference images and guide frames; create and edit still images; upscale with RelayVSR or SeedVR2; and manage clips and images. Requires an NVIDIA GPU and separately licensed tela and model weights."
+    "description": "Unofficial Windows panel for the local tela (MiniMax-H3 / H3-Image) engine: install and configure tela and ffmpeg; generate first/last-frame, reference, Tela multi-shot storyboard, person-replacement, and scene-replacement clips; write storyboards and person-replacement prompts with the DSH model; create and edit still images with H3-Image or Ideogram 4.6; upscale with RelayVSR or SeedVR2; and manage clips and images. Requires an NVIDIA GPU and separately licensed tela and model weights."
   }
 }

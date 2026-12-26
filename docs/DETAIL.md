@@ -1,7 +1,7 @@
 # Tela 工作台
 
 把本地 [tela](https://github.com/sfumato-ai/tela)（MiniMax-H3 的 C++/CUDA 推理引擎）接进 DSH 的面板：
-安装与配置引擎、生成首尾帧 / 参考图 / 长视频 / 人物替换 / 场景替换 / 超分，管理成片与提示词。
+安装与配置引擎、生成首尾帧 / 参考图 / 分镜剧本 / 人物替换 / 场景替换 / 超分，管理成片与提示词。
 
 面向人的安装步骤见 `INSTALL.md`，面向 AI 的配置与排错见 `AGENT.md`。本文档描述**实现与当前行为**。
 
@@ -16,7 +16,7 @@
 - 右侧引导页卡片使用当前 API 的 `guide` 结构：`{ order, title(), description() }`
 - npm 包名和客户端模块 ID 为 `dsh-tela`；旧数据/内部标识（面板 ID、右侧页签 ID、API 路由、配置文件和草稿 key）仍为 `dsh-tela-workbench`，界面显示名统一为「Tela 工作台」
 - **中英文切换**：顶栏按钮在 `English` / `中文` 间切换，只切换插件面板自身的界面语言，不修改 DSH 的语言设置；选择保存在 `localStorage['tela-workbench.lang.v1']`。界面所有文案通过内嵌的 `EN_DICT`（836 条原文翻译 + 人工修正）与动态消息规则翻译，英文模式下文档/弹窗随之切换。左侧边栏名称固定为 `Tela`
-- **默认文件名跟随界面语言**：英文界面新任务使用 `first-last-frame-` / `reference-` / `person-replacement-` / `scene-replacement-` / `long-video-` / `last-frame-` 前缀；中文界面使用 `首尾帧-` / `参考图-` / `人物替换-` / `场景替换-` / `长视频-` / `尾帧-`。任务列表和长视频识别同时兼容旧前缀 `person-swap-` / `scene-change-` / `换人-` / `换场景-`
+- **默认文件名跟随界面语言**：英文界面新任务使用 `first-last-frame-` / `reference-` / `storyboard-` / `person-replacement-` / `scene-replacement-` / `long-video-` / `last-frame-` 前缀；中文界面使用 `首尾帧-` / `参考图-` / `分镜-` / `人物替换-` / `场景替换-` / `长视频-` / `尾帧-`。任务列表和分镜识别同时兼容旧前缀 `person-swap-` / `scene-change-` / `换人-` / `换场景-`
 
 ## 它做什么
 
@@ -30,26 +30,27 @@
   - 自动创建 `model\vae`、`model\text_encoders`、`model\upscale_models`
 - **主生成管线**：
   - 首尾帧（FL2VA）：纯文字 / 仅首帧 / 仅尾帧 / 首尾都给；音频只有“生成音频 / 无音频”，默认生成音频，不再提供“自动”选项
+  - 首尾帧和参考图长视频 / 自定义分窗：时长可超过 60 秒；「自定义长视频分窗」默认不开启，不开启时由 Tela 使用默认长视频处理；开启时向 Tela 传 `window-frames`、`window-overlap`、`window-blend`、`window-rope`（预填 124 / 22 / warmup:4:5 / local）。提示词保持原格式（首尾帧一条时间线、参考图六段式），参考素材作用于所有窗口。DWD 和二采版本不支持。
   - 参考图（Ref2VA）：最多 9 个参考图/视频 + 4 个额外音频；新镜头音频默认“自动”，只有一个带声音的参考视频且没有额外音频时沿用原声，否则生成音频；参考图、参考视频画面、参考原声、额外音频都显示引用标签；额外音频区默认收起，需要时点“添加额外音频”；参考视频自带的声音和额外音频按 Tela 顺序显示标签并明确提示编号关系
-  - 图片（H3-Image）：文生图、图生图（参考图改图）各有独立的模型版本页，LoRA 分开配置；图生图可另选视频 VAE 编码参考图。重绘固定使用 Ref2VA 主模型 + 图片 VAE 生成静帧；结果进入图片库
+  - 图片（H3-Image / Ideogram 4.6）：文生图、图生图（参考图改图）各有独立的模型版本页，每个版本可选 H3-Image 或 Ideogram 4.6 主模型，LoRA 分开配置；H3-Image 图生图可另选视频 VAE 编码参考图，Ideogram 4.6 不需要视频 VAE。重绘固定使用 Ref2VA 主模型 + 图片 VAE 生成静帧；结果进入图片库
 - **本地生图 / 改图（DSH 工具）**：顶部硬件状态行有「DSH 本地生图 / 改图能力」开关；开启后 DSH 对话提供 `tela_generate_image`（使用文生图当前版本）和 `tela_edit_image`（使用图生图当前版本）。两个图片模型页的当前版本都必须通过检查才会注册工具；任一图片模型页改动后会重新检查。配置错误会指出对应页面
-- **长视频**：默认「AI 动态」模式：AI 先规划 2–12 段和每段 5–362 帧（`17n+5`），开始生成后由 AI 在每段提交前根据实际首帧/上一段真实末帧写该段提示词，再自动串行生成并合并；纯文字规划与首帧规划分别对应第 1 段无首帧/使用用户首帧。「手动分镜」保留原有编辑片段流程。音频只提供「生成音频 / 无音频」，默认生成音频
+- **分镜剧本**：新增「分镜·首尾帧」「分镜·参考图」两个页签，按 Tela Multi-Shot Storyboard 编辑整份 `shots`（1–64 镜）；每镜支持提示词、时长、chain、首帧/尾帧、参考素材、种子、CFG、负面提示词和 RefMod。AI 可在提交前一次写出整份分镜；Tela 在同一个引擎上顺序渲染、自动接帧并拼成一条成片。音频只提供「生成音频 / 无音频」，默认生成音频
 - **人物替换 / 场景替换（Viggle Remake）**：引导视频 + 参考图 + 提示词；人物替换支持「AI 读图生成」：上传 1–4 张参考图（不要求固定分组或脸部特写/三视图配对），先在「目标与参考图映射」中指定每张参考图对应哪个人；harness 用当前 DSH 视觉模型做场景规划，按固定 skill 和可编辑补充经验让模型写官方 MiniMax-H3 六段式，再校验并最多修复一次（模型不调用工具，需要支持图片输入的模型）。钉帧可选；场景替换目标帧建议钉到来源帧（不钉时只作为外观参考、构图由模型决定）。参考图槽和下方任务结果分别复用首尾帧的图片槽与任务列表交互；人物替换最多 4 张参考图、场景替换最多 2 张目标帧；音频固定沿用引导视频原声。带 ffmpeg 小工具（帧率、裁剪、转码、帧数、normalize）
 - **超分**：独立 `tela render` 进程，源文件来自视频库；模型和配套 VAE 都来自「超分」页当前版本
 - **视频库**：统一播放器（先将完整媒体取回为本地 Blob，再使用浏览器原生控制条：播放/暂停、点击或拖动进度、音量/静音、全屏；加载中显示进度动画，媒体错误可重试；视频/音频走 `/clip` 或 `/preview`）、打开文件夹、单条/批量删除、分页
 - **续拍与合并**：视频库/已保存任务可「续首尾帧」「续参考图」；勾选多条可「合并所选」并调整顺序（先 `-c copy`，失败自动重编码）
-- **提示词工具**：FL2VA 三段式 / Ref2VA 六段式；「规范提示词」整理文本并把口语化的素材引用改成引用标签，同时保留旁白、对白、招牌、画面文字等原文；「AI 扩写」根据当前 DSH 模型能力读取图片。AI 扩写旁选择的是「提示词风格」；标准 H3 按官方 h3-prompt-writing，标准风格不预置额外可选要求；所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），自定义风格可追加可选/额外要求并调整镜头偏好，但不能改变正文语言。H3 字段、结构、标签、时间记法和原文保留不可改；FL2VA 官方规则通常偏好单镜头，Ref2VA 仍可使用多镜头。提示词管理入口在提示词风格菜单底部，主提示词区和长视频区一致；额外要求可用于粘贴 skill 文本
-- **长视频提示词**：AI 动态模式先由 `/long-video/plan` 生成计划，再由逐段写作阶段在每段生成前根据实际首帧/上一段真实末帧写当前段的三段式提示词。固定 skill 位于 `skills/long-video`；规划使用固定 plan skill，逐段写作使用固定 base/segment skill、固定 H3 规则和当前 `long` 提示词风格。所有描述正文固定英文，台词、旁白/画外音、歌词、招牌和画面文字保留原文；每个模型调用最多修复一次；规划与逐段写作都不检查模型视觉能力，模型不能读图时调用失败，不静默降级
-- **实时状态**：SSE 一条长连接推送引擎、任务、超分、长视频进度；客户端只在需要时读取完整 `/state`
-- **顶栏**：说明文档 / 模型下载 / 致谢弹窗、刷新（软刷新数据，不跳转）、清空草稿（清掉表单、已完成/已失败的超分任务记录和人物替换页的生成结果；正在执行或排队的人物替换任务保留，不动配置与已生成文件）
+- **提示词工具**：FL2VA 三段式 / Ref2VA 六段式；「规范提示词」整理文本并把口语化的素材引用改成引用标签，同时保留旁白、对白、招牌、画面文字等原文；「AI 扩写」根据当前 DSH 模型能力读取图片。AI 扩写旁选择的是「扩写 Skill」；标准 H3 按官方 h3-prompt-writing，标准 Skill 不预置额外可选要求；所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），自定义 Skill 可追加可选/额外要求并调整镜头偏好，但不能改变正文语言。H3 字段、结构、标签、时间记法和原生内容保留不可改；FL2VA 官方规则通常偏好单镜头，Ref2VA 仍可使用多镜头。分镜页的 AI 扩写一次生成整份 Tela shots，每镜只写一个 `[Shot 1]`，并使用同一套 H3 结构。提示词管理入口在扩写 Skill 菜单底部，主提示词区和分镜页一致；额外要求可用于粘贴 skill 文本
+- **分镜剧本提示词**：提交前调用 `/storyboard/plan` 一次写出 Tela shots，每镜提示词按对应管线的 H3 官方结构（FL2VA 三段式 / Ref2VA 六段式、仅 [Shot 1]）书写；固定技能文件已移除，使用当前 `long` 扩写 Skill；Skill 中输出模式/输出格式/双语交付类章节会在该次生成中忽略。所有描述正文固定英文，台词、旁白/画外音、歌词、招牌和画面文字保留原文；校验失败最多修复一次；规划不向模型发送媒体
+- **实时状态**：SSE 一条长连接推送引擎、任务、超分和分镜任务进度；客户端只在需要时读取完整 `/state`
+- **顶栏**：检查 Tela 更新 / 检查插件更新（只读版本检查：前者比对本地引擎与 GitHub 最新 Release，后者比对当前插件与 npm 最新版本）、说明文档 / 模型下载 / 致谢弹窗、刷新（软刷新数据，不跳转）、清空草稿（清掉表单、已完成/已失败的超分任务记录，以及人物替换和分镜页的生成结果；正在执行或排队的人物替换 / 分镜任务保留，不动配置与已生成文件）
 
 ## 它不做什么
 
 - 不自己调度 GPU：`tela serve` 已把渲染串行化
 - 不解析引擎的渲染日志进度：读取 HTTP 的 `progress` 字段
 - 不自动下载模型；下载地址在顶栏「模型下载」、安装说明和 `docs/MODELS.md` 里
-- 不实现参考图模式的自动长视频：长视频目前只使用首尾帧（FL2VA）管线
-- 不终止正在渲染的 tela 任务：长视频停止会等当前段完成后停止
+- 不实现分段后的逐段单独保存：分镜剧本由 Tela 一次提交并拼接；参考图 / 首尾帧单段长片仍可使用「自定义长视频分窗」
+- 不终止正在渲染的 tela 任务
 
 ## 默认路径与环境变量
 
@@ -73,7 +74,7 @@
 ### Profile 配置
 
 `%DSH_PROFILE_DIR%\tela-workbench.json` 现在包含 `schemaVersion: 2`、`pageConfigs`、`imageToolsEnabled`（DSH 本地生图 / 改图开关）和 `imageEditSplitDone`（图片配置拆分迁移标记）；旧字段（`exe`、`modelsDir`、`comfyDir`、`textEncoder`、`preset`、`upscaleModel`、`vramBudget`、`gpuLimit`、`autoSave`、`installDir` 等）会保留。
-提示词风格单独保存在 `%DSH_PROFILE_DIR%\tela-prompt-profiles.json`，不写入模型配置文件；文件不存在时先由 Host 生成可编辑的初始标准风格，首次保存后写入。每个分组至少保留一个风格。标准风格不再自带插件旧默认要求；旧的默认风格内的历史默认要求会在读取时被清理，自定义风格保留。
+扩写 Skill 单独保存在 `%DSH_PROFILE_DIR%\tela-prompt-profiles.json`，不写入模型配置文件；文件不存在时先由 Host 生成可编辑的初始标准 Skill，首次保存后写入。每个分组至少保留一个 Skill。标准 Skill 不再自带插件旧默认要求；旧的默认 Skill 内的历史默认要求会在读取时被清理，自定义 Skill 保留。
 
 `pageConfigs` 的键是内部功能 ID：`fl`、`ref`、`image`、`imgedit`、`repaint`、`remake`、`scene`、`upscale`。每个功能有 `activeVersionId` 和 `versions[]`。一个版本包含：
 
@@ -90,15 +91,15 @@
 
 - `fl`：普通版本需要 `checkpoint`、`textEncoder`、`videoVae`、`audioVae`；`kind=dwd` 的版本跳过 `videoVae`，增加 `dwdAdapter`。LoRA 可选
 - `ref` / `remake` / `scene`：需要 `checkpoint`、`textEncoder`、`videoVae`、`audioVae`；LoRA 仅参考图功能可编辑
-- `image`（文生图）：需要 `checkpoint`（H3-Image 主模型）、`textEncoder`、`imageVae`；LoRA 单独配置
-- `imgedit`（图生图）：需要 `checkpoint`（H3-Image 主模型）、`textEncoder`、`imageVae`；`videoVae` 可选（编码参考图时需要），LoRA 单独配置
+- `image`（文生图）：`kind` 可选 H3-Image 或 Ideogram 4.6；需要 `checkpoint`、`textEncoder`、`imageVae`；LoRA 单独配置
+- `imgedit`（图生图）：`kind` 可选 H3-Image 或 Ideogram 4.6；需要 `checkpoint`、`textEncoder`、`imageVae`；H3-Image 版本 `videoVae` 可选（编码参考图时需要），Ideogram 4.6 不使用 `videoVae`；LoRA 单独配置
 - `repaint`（重绘）：需要 `checkpoint`（Ref2VA 主模型）、`textEncoder`、`imageVae`；编码底图时还需要 `videoVae`
 - `upscale`：需要 `upscaler` 与 `upscalerVae`，两者必须匹配倍率；没有文本编码器、主模型或音频 VAE
 - DWD Adapter 只在 pi-H3 DWD 版本中必需；它显示在配置弹窗里，不显示在主界面的版本下拉中，但保存、启动引擎、切换引擎和生成前的完整预检都会检查它
 
 ### 主界面与三级配置窗口
 
-- 主界面页签包含：首尾帧 / 参考图 / 文生图 / 图生图 / 重绘 / 长视频 / 人物替换 / 场景替换 / 超分 / 图片库 / 视频库 / 引擎日志；长视频复用首尾帧当前版本；文生图和图生图各有独立的模型版本配置（主模型同为 H3-Image）
+- 主界面页签包含：首尾帧 / 参考图 / 文生图 / 图生图 / 重绘 / 分镜·首尾帧 / 分镜·参考图 / 人物替换 / 场景替换 / 超分 / 图片库 / 视频库 / 引擎日志；两个分镜页分别复用首尾帧 / 参考图的当前版本；文生图和图生图各有独立的模型版本配置（主模型可选 H3-Image 或 Ideogram 4.6）
 - 当前激活的模型页签把功能名和当前版本合成一个控件，例如 `首尾帧 | Pika H3 ▾`；点击版本打开下拉，可切换当前版本、打开「修改配置」或「＋ 新增模型版本」
 - 页签栏右侧有固定的「修改配置」入口。引擎区只保留一条紧凑的“当前模型 + 引擎状态”提示，不再显示六格文件摘要
 - 「修改配置」是三级弹窗：第一级选择功能（首尾帧、参考图、文生图、图生图、重绘、人物替换、场景替换、超分），第二级选择/新增模型版本，第三级填写版本名称、类型、文件、LoRA 和参数
@@ -139,7 +140,7 @@
 - `POST /model-config/save` 保存版本；可以保存未通过校验的版本；版本名称必填且同页不能重复。`confirmMigration` 清除迁移标记，`confirmRoles` 记录用户对未知角色的确认，新建版本可用 `activate`
 - `POST /model-config/active` 切换当前版本；任务运行中会返回 409
 - `POST /model-config/delete` / `duplicate` 管理版本；不能删除最后一个版本
-- `/state` 顶层增加 `modelPages` 和 `promptProfiles`；前者包含所有功能的版本列表、当前版本、摘要与配置指纹；后者是按功能分组、包含初始标准风格在内的完整提示词风格列表
+- `/state` 顶层增加 `modelPages` 和 `promptProfiles`；前者包含所有功能的版本列表、当前版本、摘要与配置指纹；后者是按功能分组、包含初始标准 Skill 在内的完整扩写 Skill 列表
 - `/engine/start` 和 `/engine/ensure` 接受 `{ page, versionId? }`；生成前客户端会先调用 `/engine/ensure`。引擎空闲且目标不同、或同一版本的配置内容发生变化时，会停止旧引擎并启动新引擎；有任务运行时拒绝切换
 - 引擎会话保存 `pageId`、`versionId`、`kind`、`fingerprint`；请求严格使用当前配置
 - 生成前检查包括功能可见角色、DWD Adapter 等隐藏附加角色、LoRA 文件和迁移确认；任何未通过项返回结构化 `MODEL_CONFIG_INVALID` 预检错误，客户端弹出配置检查弹窗
@@ -165,31 +166,21 @@ tela serve --preset <运行时预设> --quant text=auto
 
 子进程环境包括 `TELA_MODELS`、`COMFYUI_MODELS`（填了 ComfyUI 目录时）、`TELA_CACHE`、`TELA_SPILL_DIR`；`PATH` 前插入 tela 的 `bin` 目录，确保 tela 能找到 ffmpeg/ffprobe。**不传 `--quant dit=`**，由 tela 按 checkpoint 自动判断精度。
 
-Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会被优先当作音频参考素材。插件的所有视频任务（首尾帧、参考图、长视频、人物替换、场景替换）共用 `submitJob`，音频模式通过 `options` 字段发送（例如 `options=["audio=generate"]`），不再直接发送 `audio` 字段；音频素材仍通过 `ref` 上传。显式传 `--video-vae-decode` 则是为了避免 Tela 退回它自己模型根目录下的平铺 VAE 文件名。
+Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会被优先当作音频参考素材。插件的普通视频任务（首尾帧、参考图、人物替换、场景替换）共用 `submitJob`，音频模式通过 `options` 字段发送（例如 `options=["audio=generate"]`），不再直接发送 `audio` 字段；音频素材仍通过 `ref` 上传。分镜剧本使用独立的 `submitStoryboardJob`，以顶层 `shots` JSON 提交，媒体转 data URI。显式传 `--video-vae-decode` 则是为了避免 Tela 退回它自己模型根目录下的平铺 VAE 文件名。
 
-## 长视频实现
+首尾帧和参考图页的「自定义长视频分窗」也通过 `options` 字段发送 `window-frames`、`window-overlap`、`window-blend`、`window-rope`；仅 `page=fl` / `page=ref` 可用，DWD 与二采版本会被拒绝；参考素材作用于所有窗口，未实现按窗口限定。
 
-- 前端状态存在 `localStorage['tela-workbench.long.v1']`：名称、第 1 段首帧、整体想法、`mode`（`auto` 默认 / `manual`）、`plan`、`planMode`（`text` / `firstframe`）、手动分段长文、手动片段列表（提示词 + 秒数）、画面比例/清晰度/音频。切换模式不会删除另一模式的内容
-- 固定 harness 在 `longfilm-harness.js`，固定 skills 在 `skills/long-video/`
-- AI 动态模式：
-  - `POST /long-video/plan { mode, idea, first?, language? }`：规划阶段使用当前 DSH 对话模型，自行决定 2–12 段和每段帧数。每段 `frames` 必须为 `5 + 17n` 且位于 5–362（24fps，362 帧约 15.08 秒）；规划 JSON 包含 characters/setting/lighting/camera/audio/anchors/segments，锚点至少 3 个，校验失败最多修复一次。规划阶段不使用 `long` 提示词风格
-  - `POST /long-film/start` 的动态请求带 `dynamic: { plan, mode, idea, promptProfileId }`：服务端重新校验计划，把每段 `shot.frames` 设为计划帧数；`shots` 数量必须与计划一致；每段 `size` 仍由前端提供
-  - 逐段写作：`runLongFilm` 在每段提交前调用 `writeLongVideoSegmentPrompt`，使用固定 skill、计划、用户原始想法、固定 H3 规则和当前 `long` 提示词风格。写入前会从风格 extra 中剔除标题为输出模式/输出格式/双语交付等 Markdown 章节，只保留画面、镜头、光线等风格内容；原风格文件不变。首帧模式第 1 段发送用户首帧；纯文字模式第 1 段不发送图、按计划写；后续段发送上一段真实尾帧。模型先观察实际图（若有）并输出 `start_observation`，再写当前段三段式提示词。计划决定的段数和帧数固定不变
-  - 逐段输出必须严格包含 `start_observation`、`integrated_multimodal_description`、`overall_soundscape`、`non_diegetic_music`；harness 校验 `[Shot 1]`、后续 `[Shot N] At MM:SS.mmm` 时间戳、时间不超出片段时长、无 `片段N：`、无 `<Picture N>/<Video N>/<Audio N>` 引用标签，并校验计划锚点。锚点在三个 H3 字段合并检查（视觉锚点写画面字段，声音锚点写声音字段）；有实际图时只对实际观察中出现的锚点做硬校验，纯文字首段校验全部锚点。每段最多修复一次；仍失败则长视频失败，已完成片段保留
-  - 不再有单次输出全篇长文的 6000 token 限制：规划 `maxTokens: 6000`，每段写作 `maxTokens: 6000`；每次调用只写计划或一个片段。记录 `finish`/usage；无效 JSON 的修复不回显坏输出，并降低修复温度
-  - `longFilm` 快照新增 `prompts`、`currentPrompt` 和布尔 `dynamic`；前端生成中显示阶段，完成后可展开「本轮实际提示词」
-  - `firstframe` 模式：没有首帧时前端按钮仍可点击并提示先上传，`/long-video/plan` 返回 400，动态开始前也会阻止；规划、第 1 段写作和生成都使用该首帧。`text` 模式：规划不读取首帧，动态开始时强制清空第 1 段首帧，第 1 段无图。长视频动态流程不检查模型视觉能力，模型不能读图时调用失败，不静默降级
-- 手动模式：
-  - 保留原有从长文拆分/逐段编辑流程；界面每段秒数限制 0.2–15（建议 5–15 秒），实际帧数按 `17n+5` 取整；要求 2–12 段且每段有提示词。首帧可选，用于第 1 段
-- 长视频复用「首尾帧」功能当前激活的版本；手动模式或动态模式开始时，客户端都会先确保引擎使用该 FL2VA 版本
-- 后台任务 `longFilm` 串行执行：
-  1. 动态首段只在 `firstframe` 模式使用用户首帧；手动模式沿用可选首帧；之后每段用上一段真实最后一帧作为首帧
-  2. 尾帧提取用 `ffmpeg -sseof -0.5 -i 源 -vf reverse -frames:v 1`，保证取到真正的最后一帧（避免接缝处回跳、卡顿）；失败时回退旧方法
-  3. 每段完成后由长视频流程保存（避免与自动保存重复），再提交下一段
-  4. 全部完成后用 `concatVideos` 合并：先 `-f concat -c copy`，失败回退 `libx264 crf16 + aac`
-  5. 输出命名为 `<名称>` 或 `长视频-MMDD-HHmm`，分段为 `<名称>-01` 等；合并结果在 index 中标记 `source: 'long-video'`
-- 支持 `POST /long-film/cancel`：当前段跑完后停止，已完成段落保留；状态在 `/state` 和 SSE 的 `longFilm` 字段中
-- 长视频功能第 4 区显示正在生成的状态与**最新一条**已完成长视频；动态模式还可查看本轮实际提示词
+## Tela 分镜剧本实现
+
+- 两个页签「分镜·首尾帧」「分镜·参考图」分别复用 FL2VA / Ref2VA 的当前版本；草稿按管线存 `localStorage['tela-workbench.storyboard.v1']`，旧 `long.v1` 不读取并在首次加载时移除。
+- 表单包含全片名称、画面比例、MP、音频（generate/none）、基础种子，以及 1–64 个镜头。每镜支持 prompt、seconds、chain、first、last、refs、seed、cfg、promptNeg、refmod；客户端用 `normalizeStoryboardForm` 归一化草稿。
+- AI：`POST /storyboard/plan` 使用当前 DSH 模型和 `long` 扩写 Skill 一次产出 `{shots:[{prompt,seconds,chain}]}`。每镜 prompt 必须是完整 H3 提示词（FL2VA 三段式 / Ref2VA 六段式、仅 `[Shot 1]`），`storyboard-harness.js` 校验 JSON 与结构，失败最多修复一次；`targetSeconds` 只用于规划镜头数/时长；FL2VA 结果经过 `formatFl2vaTimeline`。规划不向模型发送媒体。
+- 提交：`POST /storyboard/jobs` 校验每镜提示词、时长、CFG/负面提示词和媒体类型；把 `seconds` 吸附到 `17n+5` 帧、媒体转 data URI，再以 multipart 顶层 `shots` JSON 提交 Tela，同时发送 size、frames=73、seed 和 options(audio=...)。Tela 返回一条成片，中间镜头不保存。
+- Tela 的 chain/first_frame/last_frame 语义原样交由渲染器处理；chain 默认 true；设置首帧时以首帧为准。插件不抽尾帧、不逐段提交、不拼接。
+- 任务记录带 `kind: 'storyboard'`、`shotsCount`、`storyboardPipeline`；分镜页按条件筛选 jobs。latent 二采版本被拒绝；DWD 由 Tela 校验；自定义分窗仅存在于单段长片流程。
+- 清空草稿会隐藏两个分镜页中已完成或失败的任务记录；正在执行或排队中的任务保留，已生成文件不会被删除。
+- 分镜需要 Tela 0.6.0 或更高版本；0.5.26 的新多镜 HTTP 接口可能在逐镜渲染时回退到默认预设，该问题已在 Tela 0.6.0 修复。
+- 已移除 `/long-video/plan`、`/long-film/start`、`/long-film/cancel`、`longFilm` 状态、`longfilm-harness.js` 与 `skills/long-video/`。
 
 ## Viggle Remake（人物替换 / 场景替换）
 
@@ -220,23 +211,26 @@ Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会
 
 ## 提示词
 
-- 提示词风格按 `fl` / `ref` / `long` 分组；风格可由用户新建、修改、复制、删除。保存到 `%DSH_PROFILE_DIR%\tela-prompt-profiles.json`；文件不存在时，`/state` 返回可编辑的初始「标准 H3 提示词扩写」（默认 ID 为 `default-{fl,ref,long}-standard`）。`GET /prompt-profiles` 读取，`POST /prompt-profiles/save { profiles[] }` 保存完整列表，每个分组至少一个风格。AI 扩写旁的下拉选择当前风格；管理器可从提示词区域右上方的「提示词管理」或该下拉中的「管理提示词风格…」进入，结构为功能页签 → 风格列表 → 风格详情。当前 `profileId` 存 `localStorage['tela-workbench.prompt-prefs.v1']`（不再保存正文语言）。
-- `/prompt`：`mode=expand` 扩写 / `mode=format` 整理成标准格式；`pipeline=fl2va` 用三段式，`ref2va` 用六段式；当前 DSH 模型能读图时附上参考图/首尾帧图片，否则在 `note` 里说明「只用了文字」。`expand` 接收 `promptProfileId`；`format` 不套用风格。所有视频模式的扩写正文固定为英文，所选风格的要求不能改变正文语言；H3 字段和标签不变。
-- `/long-video/plan`：AI 动态规划端点；接收 `mode`（`text` / `firstframe`）、`idea`、`first`（首帧模式必填）、`language`；使用固定 plan skill 和当前 DSH 对话模型，不调用工具，不检查模型视觉能力；返回计划 JSON 与规划元信息，校验失败最多修复一次
+- 扩写 Skill 按 `fl` / `ref` / `long` 分组；Skill 可由用户新建、修改、复制、删除。保存到 `%DSH_PROFILE_DIR%\tela-prompt-profiles.json`；文件不存在时，`/state` 返回可编辑的初始「标准 H3 提示词扩写」（默认 ID 为 `default-{fl,ref,long}-standard`）。`GET /prompt-profiles` 读取，`POST /prompt-profiles/save { profiles[] }` 保存完整列表，每个分组至少一个 Skill。AI 扩写旁的下拉选择当前 Skill；管理器可从提示词区域右上方的「提示词管理」或该下拉中的「管理扩写 Skill…」进入，结构为功能页签 → Skill 列表 → Skill 详情。当前 `profileId` 存 `localStorage['tela-workbench.prompt-prefs.v1']`（不再保存正文语言）。
+- `/prompt`：`mode=expand` 扩写 / `mode=format` 整理成标准格式；`pipeline=fl2va` 用三段式，`ref2va` 用六段式；当前 DSH 模型能读图时附上参考图/首尾帧图片，否则在 `note` 里说明「只用了文字」。`expand` 接收 `promptProfileId`；`format` 不套用 Skill 内容，但同样按首尾帧固定格式输出。所有视频模式的扩写正文固定为英文，所选 Skill 的要求不能改变正文语言；H3 字段和标签不变。
+- FL2VA 的 AI 扩写和「规范提示词」在 `integrated_multimodal_description` 中每个时间区间单独一行，后续 `[Shot N]` 另起一行；Host 返回前用 `formatFl2vaTimeline` 做纯排版整理（只改变换行与缩进，不改正文）。时长按界面请求值执行，不再套用 15 秒或 60 秒限制；长视频由 Tela 窗口化处理。
+- Ref2VA 的提示词扩写和「规范提示词」同样使用界面请求的完整时长，不再限制 60 秒；提示词保持六段式。
+- `/storyboard/plan`：AI 分镜端点；接收 `pipeline`（`fl2va` / `ref2va`）、`idea`、`targetSeconds?`、`promptProfileId?`、`language?`；使用当前 DSH 对话模型和 `long` 扩写 Skill；返回 `{shots:[{prompt,seconds,chain}]}`；校验 JSON、H3 结构和单 `[Shot 1]`，最多修复一次；规划不发送媒体
+- `/storyboard/jobs`：提交 Tela 分镜任务；客户端传 `page`、`name`、`size`、`audio`、`seed`、`shots[]`；Host 生成 `shots` JSON、将媒体转为 data URI，并以顶层 `shots` 提交到 Tela `/v1/videos`
 - FL2VA 三段式：
   - `integrated_multimodal_description: [Shot 1] ...`；允许一个或多个镜头，后续镜头使用 `[Shot 2] At MM:SS.mmm, ...`
   - `overall_soundscape:`、`non_diegetic_music: N/A`
 - Ref2VA 六段式：`subject_definitions` / `summary` / `retention_analysis` / `detailed_description` / `overall_soundscape` / `non_diegetic_music`
-- 官方 H3 要求（来自 `h3-prompt-writing`）：字段名与顺序、镜头标签和时间记法、参考标签、英文官方正文、保留旁白/对白/歌词/招牌/画面文字的原文、按镜头描述并避免情节概述和时长不匹配。FL2VA 官方指南通常偏好单镜头；用户明确要求，或故事/整体想法中明确描述切镜头/镜头切换时使用多镜头；Ref2VA 可以使用多个镜头。长视频片段标记与续帧是插件约定，单独显示。
-- 提示词风格的安全边界：自定义风格的要求可以改变内容、风格和镜头偏好，但不能改变 H3 字段名、输出结构、结构标签、时间记法、正文语言（所有视频模式固定英文）和原文保留规则。长视频逐段写作会把 extra 中标题明确为输出模式/输出格式/双语交付的 Markdown 章节从该次上下文剔除，不修改风格文件。标准风格不再预置插件旧默认要求。
+- 官方 H3 要求（来自 `h3-prompt-writing`）：字段名与顺序、镜头标签和时间记法、参考标签、英文官方正文、保留旁白/对白/歌词/招牌/画面文字的原文、按镜头描述并避免情节概述和时长不匹配。FL2VA 官方指南通常偏好单镜头；用户明确要求，或故事/整体想法中明确描述切镜头/镜头切换时使用多镜头；Ref2VA 可以使用多个镜头。分镜每个 `shots` 条目只写一个 `[Shot 1]`，镜头间切换由 shots 表示，这是插件/Tela 分镜约定，单独显示。
+- 扩写 Skill 的安全边界：自定义 Skill 的要求可以改变内容、风格和镜头偏好，但不能改变 H3 字段名、输出结构、结构标签、时间记法、正文语言（所有视频模式固定英文）、原文保留规则，以及首尾帧的时间线逐行格式和时长约定。分镜写作会把 extra 中标题明确为输出模式/输出格式/双语交付的 Markdown 章节从该次上下文剔除，不修改 Skill 文件。标准 Skill 不再预置插件旧默认要求。
 - 保存流程：客户端先调 `/model-config/check`；写入前不落盘。检查通过后保存并关闭；失败时弹出自绘确认框，可返回修改或保存为草稿并关闭；当前正在使用的版本失败时会额外提示（`POST /model-config/save` 本身仍直接写盘）
 
 ## 面板 API（前缀 `/api/tela-workbench`）
 
 | 方法 | 路径 | 作用 |
 |---|---|---|
-| GET | `/state` | 全量快照：引擎、任务、成片（带 probe/meta）、`modelPages`、`promptProfiles`、日志、遥测、`longFilm` |
-| GET | `/events` | SSE 长连接，推送引擎/任务/超分/长视频进度 |
+| GET | `/state` | 全量快照：引擎、任务（分镜任务带 `kind` / `shotsCount` / `storyboardPipeline`）、成片（带 probe/meta）、`modelPages`、`promptProfiles`、日志、遥测 |
+| GET | `/events` | SSE 长连接，推送引擎/任务/超分/分镜任务进度 |
 | GET | `/settings` / POST `/settings` | 读取或保存引擎设置；新界面只展示 `exe`，旧字段仅兼容/迁移使用 |
 | GET | `/model-config?page=` | 读取功能版本、默认值和校验结果 |
 | GET / POST | `/image-tools` | 读取或切换 DSH 本地生图 / 改图能力开关 |
@@ -245,13 +239,14 @@ Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会
 | POST | `/scan` | 重新发现 tela 并跑 doctor |
 | POST | `/engine/start`、`/engine/ensure`、`/engine/stop`、`/free` | 启动（可指定功能/版本）、确保目标配置在运行、停止、释放显存 |
 | GET | `/update` | 只读检查 tela 是否有新版本 |
+| GET | `/plugin-update` | 只读检查工作台插件是否有新版本（对比 npm 最新版本） |
 | POST | `/switch` | 旧版预设切换兼容接口（新界面不使用） |
 | POST | `/install-tela`、`/install-tela/cancel` | 一键安装 tela（需传 `dir`）及取消；自动安装 ffmpeg 的阶段也会被同一取消请求中止 |
 | POST | `/install-ffmpeg`、`/install-ffmpeg/cancel` | 自动安装 ffmpeg/ffprobe 及取消 |
 | POST | `/resources` | 显存 / GPU 上限 |
 | POST | `/autosave` | 自动保存开关 |
 | POST | `/jobs`、GET `/job`、POST `/save`、`/discard` | 任务提交、查询、保存、放弃 |
-| POST | `/jobs/clear` | 隐藏已完成/已失败的人物替换结果（`kind: 'remake'`）；正在执行或排队的任务保留 |
+| POST | `/jobs/clear` | 隐藏已完成/已失败的人物替换结果（`kind: 'remake'`）或分镜任务（`kind: 'storyboard'`）；正在执行或排队的任务保留 |
 | GET | `/outputs` | 成片分页（带 probe、meta） |
 | POST | `/delete-file`、`/delete-files`、`/reveal` | 删除成片、在资源管理器中定位 |
 | POST | `/upload` | 上传图片/视频/音频到输入目录 |
@@ -263,18 +258,18 @@ Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会
 | GET | `/upscalers`、POST `/upscale`、`/upscale/cancel` | 旧版超分模型探测兼容接口、提交（使用超分功能当前版本）、取消 |
 | POST | `/prompt` | 提示词扩写/格式化 |
 | POST | `/remake/prompt` | 用当前 DSH 模型做场景规划、按人物替换 skill 写六段式并校验，生成官方 MiniMax-H3 人物替换提示词 |
-| POST | `/long-video/plan` | AI 规划长视频：决定 2–12 段、每段 5–362 帧（`17n+5`）；纯文字或首帧模式；固定 plan skill；最多修复一次 |
-| GET / POST | `/prompt-profiles` / `/prompt-profiles/save` | 读取或保存提示词风格 |
-| POST | `/long-film/start`、`/long-film/cancel` | 开始/请求停止长视频生成（`{ shots, name }`；动态模式另带 `dynamic` 计划对象） |
+| POST | `/storyboard/plan` | AI 生成整份 Tela 分镜 shots（每镜 prompt/seconds/chain）；校验 H3 结构和单 `[Shot 1]`；最多修复一次 |
+| GET / POST | `/prompt-profiles` / `/prompt-profiles/save` | 读取或保存扩写 Skill |
+| POST | `/storyboard/jobs` | 提交整份 Tela 分镜任务；Host 转帧、转 data URI、一次提交 |
 | POST | `/check-paths` | 清理浏览器草稿中已不存在的文件引用 |
 | POST | `/diag` | 客户端把错误写进 Host 日志 |
 
 ## 已知限制
 
-- tela 0.5.26：`/v1/videos` 不接受本地路径，图片/视频/音频必须 multipart 上传；multipart 的 `audio` / `audios` 字段保留给音频素材
-- `DELETE /v1/videos/{id}` 只支持 `queued/completed/failed`，**in_progress 无法取消**；长视频「停止」会在当前段完成后停止
+- Tela 0.6.1：`/v1/videos` 不接受本地路径，图片/视频/音频必须 multipart 上传；multipart 的 `audio` / `audios` 字段保留给音频素材
+- `DELETE /v1/videos/{id}` 只支持 `queued/completed/failed`，**in_progress 无法取消**
 - 已移除 `/file`、`/open-presets` 等旧路由
-- 「AI 扩写」是否能读图取决于当前 DSH 模型是否支持图片输入；不支持时会显示「只用了文字」。新的长视频动态规划与逐段写作不做这个检查：首帧或真实尾帧图片会直接发给当前模型，模型不支持时报错，不自动降级
-- 长视频只支持 FL2VA（首尾帧）版本；要使用参考图流程，请手动逐段「续参考图」+ 合并
+- 「AI 扩写」是否能读图取决于当前 DSH 模型是否支持图片输入；不支持时会显示「只用了文字」。分镜 AI 规划不向模型发送媒体，因此不依赖视觉能力
+- 分镜剧本同时支持 FL2VA / Ref2VA；latent 二采版本不支持，DWD 版本由 Tela 校验；参考图 / 首尾帧的单段长片仍可单独使用自定义分窗
 - 修改功能版本文件/参数后，如果引擎空闲，会在下次生成或手动启动时自动重启；有任务运行时需等任务结束后再切换当前版本
 - 引擎真正切换模型仍需重启并加载权重（通常约 30 秒），插件不会中断正在运行的任务

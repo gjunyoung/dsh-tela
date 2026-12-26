@@ -13,14 +13,14 @@ The UI uniformly calls model configuration pages "features"; internal code, conf
 
 ## 1. What this plugin does
 
-Brings local `tela` (the C++/CUDA inference engine for MiniMax-H3 / H3-Image) into DSH:
-install/detect the engine, manage model versions per feature (explicit absolute paths + LoRA + parameters), start the engine, submit First/Last frame / Reference / Long video / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale jobs, save finished clips and images, and manage the Video library and Image library.
+Brings local `tela` (the C++/CUDA inference engine for MiniMax-H3 / H3-Image / Ideogram 4.6) into DSH:
+install/detect the engine, manage model versions per feature (explicit absolute paths + LoRA + parameters), start the engine, submit First/Last frame / Reference / Tela storyboard / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale jobs, save finished clips and images, and manage the Video library and Image library.
 
 UI entry points: the "Tela" icon in the left sidebar opens the main panel; the "Tela Workbench" button at the top of the conversation opens the same workbench in the right sidebar through `sidebarRight.openTab('tela-workbench')`. Registering the right-side tab type depends on the client plugin injecting `sidebarRightTabs` and `sidebarRight` (see "UI entry points and the right sidebar" in `DETAIL.md`).
 
 The UI supports switching between Chinese and English: the top bar button toggles between `English` / `中文` and affects only the plugin panel, not DSH's language setting (do not call `locale.setLocale`); the left sidebar name is fixed to `Tela`. The language choice is stored in `localStorage['tela-workbench.lang.v1']`, and the English copy dictionary is embedded in `client.js` as `EN_DICT`; Chinese errors/status returned by the Host also go through the same translation pipeline (exact match + dynamic rules + fragment fallback), while filenames and paths are protected from rewriting.
 
-In the English UI, new jobs' default filenames use English prefixes (`first-last-frame-`, `reference-`, `person-replacement-`, `scene-replacement-`, `long-video-`, `last-frame-`), while the Chinese UI uses `首尾帧-` / `参考图-` / `人物替换-` / `场景替换-` / `长视频-` / `尾帧-`; grouping/identifying jobs by name also recognizes the legacy prefixes `person-swap-` / `scene-change-` / `换人-` / `换场景-`. Relevant requests pass the current `lang` or default `name` to the Host, and the Host also names intermediate frames/merged files according to that language.
+In the English UI, new jobs' default filenames use English prefixes (`first-last-frame-`, `reference-`, `storyboard-`, `person-replacement-`, `scene-replacement-`, `long-video-`, `last-frame-`), while the Chinese UI uses `首尾帧-` / `参考图-` / `分镜-` / `人物替换-` / `场景替换-` / `长视频-` / `尾帧-`; grouping/identifying jobs by name also recognizes the legacy prefixes `person-swap-` / `scene-change-` / `换人-` / `换场景-`. Relevant requests pass the current `lang` or default `name` to the Host, and the Host also names intermediate frames/merged files according to that language.
 
 **Can already be done automatically**: downloading and installing tela (mirror-first, automatic retries for stalled chunks, reuse of verified cached archives), automatically installing ffmpeg/ffprobe, downloading cache directories, extracting the last frame, and merging videos.
 **Still requires manual user action**: downloading model weights (the top bar's "Model downloads" and `MODELS.md` provide domestic/international links), and selecting model files for a new version in the feature's "Modify configuration".
@@ -30,7 +30,7 @@ Side effects for the user (consent must be obtained first):
 - One-click installation downloads and writes to the chosen installation folder (an archive of about 500 MB, about 1.5 GB after extraction; ffmpeg is an archive of about 35 MB); both the tela download and the automatic ffmpeg install can be cancelled
 - Writes the profile configuration `%DSH_PROFILE_DIR%\tela-workbench.json`
 - Deleting finished clips really deletes files from disk
-- Long video submits multiple generation jobs serially and may run for a long time
+- Storyboards render 1–64 shots serially on one engine and may run for a long time
 
 ---
 
@@ -47,13 +47,13 @@ Based on the user-selected **`<tela installation folder>`** (default example `D:
 | Cache | `<installation folder>\cache`; spill is `<installation folder>\cache\spill` |
 | Log / index | `<installation folder>\tela-workbench.log` / `library.json` |
 | Model version configuration | `%DSH_PROFILE_DIR%\tela-workbench.json` → `schemaVersion: 2`, `pageConfigs` |
-| Prompt styles | `%DSH_PROFILE_DIR%\tela-prompt-profiles.json` (the full style array after saving) |
+| Expansion Skills | `%DSH_PROFILE_DIR%\tela-prompt-profiles.json` (the full Skill array after saving) |
 | Legacy fixed presets | `<installation folder>\presets\dsh-{fl2va,ref2va,viggle-swap,viggle-edit}.txt` (migration source only) |
 | ffmpeg / ffprobe | `<installation folder>\bin\ffmpeg.exe` / `ffprobe.exe` |
 | Service port | `127.0.0.1:8765` (`TELA_WORKBENCH_PORT` overrides) |
 | Panel API prefix | `/api/tela-workbench` |
 
-The plugin injects the child process environment: `TELA_MODELS=<model directory>`, `COMFYUI_MODELS=<comfyDir>` when a ComfyUI directory is set, `TELA_CACHE=<cache directory>`, and `TELA_SPILL_DIR=<spill directory>`, and prepends `<installation folder>\bin` to `PATH` (tela on Windows finds ffmpeg/ffprobe through PATH; currently tested against 0.5.26).
+The plugin injects the child process environment: `TELA_MODELS=<model directory>`, `COMFYUI_MODELS=<comfyDir>` when a ComfyUI directory is set, `TELA_CACHE=<cache directory>`, and `TELA_SPILL_DIR=<spill directory>`, and prepends `<installation folder>\bin` to `PATH` (tela on Windows finds ffmpeg/ffprobe through PATH; currently targets 0.6.1, with storyboards requiring 0.6.0+).
 
 Without tela, the working directory falls back to `tela-workbench` under the profile; once tela is detected, it automatically switches to the installation folder.
 
@@ -74,12 +74,12 @@ Environment detection is only responsible for finding tela / ffmpeg and reading 
 - Files must use absolute paths, exist, and have readable safetensors headers
 - Clearly wrong roles cannot be bypassed through confirmation; files with unrecognizable roles can be confirmed with a checkbox
 - Migrated versions also carry `migrationPending` and require the user to check a confirmation
-- Currently tested against tela 0.5.26; below 0.5.20 → parameters may not match, so upgrade first
+- Currently targets tela 0.6.1; storyboards require 0.6.0+; below 0.5.20 → parameters may not match, so upgrade first
 
 ### 3.3 Verify the service
 
 - `GET /api/tela-workbench/model-config?page=fl` to see the current version, default parameters, and per-version validation
-- `GET /api/tela-workbench/state` to see `engine.status`, `engine.session`, `modelPages`, `longFilm`
+- `GET /api/tela-workbench/state` to see `engine.status`, `engine.session`, `modelPages`, and `jobs` (storyboard jobs include `kind: 'storyboard'`, `shotsCount`, and `storyboardPipeline`)
 - `POST /api/tela-workbench/engine/ensure { page: "fl" }`, then wait for `engine.status === "ready"`; failed configuration returns `code: "MODEL_CONFIG_INVALID"`
 
 ---
@@ -104,13 +104,16 @@ For complete domestic (`hf-mirror.com`) / international (`huggingface.co`) direc
 | Text to image/Image edit INT8 (H3-Image) | `minimax_h3_image_pruned_int8_convrot.safetensors` | 21 GB | `Comfy-Org/MiniMax-H3-Image` → `diffusion_models/` |
 | Text to image/Image edit INT4 (H3-Image) | `minimax-h3-image-int4.safetensors` | 11.78 GB | `sfumato-ai/MiniMax-H3-INT4` → `dit/` |
 | Text to image/Image edit NVFP4 (H3-Image, Blackwell only) | `minimax-h3-image-nvfp4.safetensors` | 12.83 GB | `sfumato-ai/MiniMax-H3-NVFP4` → `dit/` |
+| Text to image/Image edit INT8 ConvRot (Ideogram 4.6) | `ideogram_4.6_int8_convrot.safetensors` | 9.0 GB | `ideogram-ai/Ideogram-4.6-dev-Comfy` → `diffusion_models/` |
+| Text to image/Image edit BF16 (Ideogram 4.6, 80GB VRAM) | `ideogram_4.6_bf16.safetensors` | 18 GB | `ideogram-ai/Ideogram-4.6-dev-Comfy` → `diffusion_models/` |
 
 ### H3-Image compatibility
 
 - H3-Image main models supported by Tela are defined by `docs/MODELS.md` and Tela's official list: INT8 convrot from `Comfy-Org/MiniMax-H3-Image`, INT4/W4A8 from `sfumato-ai/MiniMax-H3-INT4`, and NVFP4 from `sfumato-ai/MiniMax-H3-NVFP4` (Blackwell only).
 - **Ordinary ComfyUI / Comfy-Org NVFP4 H3-Image main models (such as `Comfy-Org/MiniMax-H3-Image` → `diffusion_models/minimax_h3_image_pruned_nvfp4.safetensors`, or community ComfyUI NVFP4 image-generation packs) cannot be used with Tela.**
 - Tela quantization compatibility cannot be judged by filename role checks alone: the plugin may only confirm the "main model" role, while actual Tela loading still requires matching Tela weights.
-- "Redraw" uses the Ref2VA main model + 2D Image VAE; "Text to image" and "Image edit" are now two independent `image` / `imgedit` model configuration pages, both using the H3-Image main model + 2D Image VAE, with LoRA configured separately; an Image edit version can additionally set a Video VAE to encode reference images. The two cannot be mixed with Redraw.
+- "Redraw" uses the Ref2VA main model + 2D Image VAE; "Text to image" and "Image edit" are now two independent `image` / `imgedit` model configuration pages, and each version's main model type can be **H3-Image** or **Ideogram 4.6**, with LoRA configured separately; an H3-Image Image edit version can additionally set a Video VAE to encode reference images. H3-Image and Ideogram files cannot be mixed, and neither can be mixed with Redraw.
+- Ideogram 4.6 uses `ideogram_4.6_int8_convrot.safetensors` (or BF16) + `qwen3vl_8b_int8_convrot.safetensors` + `flux2-vae.safetensors`; it does not need a Video VAE, and its text encoder is Qwen3-VL 8B (not 32B).
 
 ### Viggle Remake main models
 
@@ -128,8 +131,9 @@ For complete domestic (`hf-mirror.com`) / international (`huggingface.co`) direc
 | INT8 main model | `qwen3vl_32b_minimax_h3_int8_convrot.safetensors` | 27.14 GB | `Comfy-Org/MiniMax-H3` → `text_encoders/` |
 | INT4 main model | `qwen3vl_32b_minimax_h3_int4.safetensors` | 14.73 GB | `sfumato-ai/MiniMax-H3-INT4` → `text_encoders/` |
 | NVFP4 main model (Blackwell only) | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | 15.69 GB | `Comfy-Org/MiniMax-H3` → `text_encoders/` |
+| Ideogram 4.6 (Qwen3-VL 8B) | `qwen3vl_8b_int8_convrot.safetensors` | 8.8 GB | `ideogram-ai/Ideogram-4.6-dev-Comfy` → `text_encoders/` |
 
-Each feature version stores its text encoder path separately. H3 video features need Qwen3-VL 32B; smaller encoders need a Plato Key, which the plugin currently does not support; such encoders should be reported as an error during version validation.
+Each feature version stores its text encoder path separately. H3 video features need Qwen3-VL 32B; smaller encoders need a Plato Key, which the plugin currently does not support; such encoders should be reported as an error during version validation. Ideogram 4.6 always uses Qwen3-VL 8B; that is its dedicated encoder and needs no Plato Key.
 
 ### VAE
 
@@ -139,6 +143,7 @@ Each feature version stores its text encoder path separately. H3 video features 
 | Audio | `minimax_h3_audio_vae_fp32.safetensors` | Same as above |
 | Image (needed only for still frames, recommended) | `ostris_h3_image_vae_fp16.safetensors` | `ostris/ostris_h3_image_vae` |
 | Image (official fallback, 2D) | `minimax_h3_image_vae_fp16.safetensors` | `Comfy-Org/MiniMax-H3-Image` → `vae/` |
+| Ideogram 4.6 | `flux2-vae.safetensors` | `ideogram-ai/Ideogram-4.6-dev-Comfy` → `vae/` |
 
 ### Upscale weights
 
@@ -209,16 +214,21 @@ A fresh installation writes an empty configuration directly (`schemaVersion: 2`,
 
 - Legacy configurations have only one combined `image` page; on first load it is split automatically once. The original `image` page remains for Text to image; `imgedit` (Image edit) gets a copy of the current version, preserving the name and type and copying `checkpoint`, `textEncoder`, `imageVae`, the `videoVae` selected by the old version, parameters, `migrationPending`, and the corresponding confirmations, while clearing `loras` and generating a new version id. It is marked at the top level as `imageEditSplitDone: true`; if `imgedit` already has versions or the old image page is empty, nothing is copied, but the marker is still written. There is no "Copy from Text to image" button
 - `image` (Text to image) no longer has a `videoVae` field; `videoVae` on `imgedit` (Image edit) and `repaint` remains an optional field for encoding reference images/base images
+- `image` and `imgedit` versions support `kind: 'image'` (H3-Image) and `kind: 'ideogram'` (Ideogram 4.6); the Ideogram type validates its DiT, Qwen3-VL 8B, and Flux.2 VAE, and Image edit neither shows nor uses a Video VAE. Tela starts Ideogram versions with `--vae`; H3-Image still uses `--image-vae` / `--video-vae`.
 - The DSH local image generation / editing switch corresponds to the top-level configuration `imageToolsEnabled` and the `GET/POST /image-tools` endpoints. When enabling, `checkImageToolsConfig` checks the current versions of both `image` and `imgedit`; only when both pass are `tela_generate_image` (Text to image) and `tela_edit_image` (Image edit) registered. Changing configuration on either page triggers a recheck, and on failure the `pageId` in the error points to the corresponding page
 
-### Prompt styles (AI expand)
+### Expansion Skills (AI expand)
 
-- `promptProfiles` are feature-level "prompt styles" and are no longer called "presets". They are split into three groups: `fl` / `ref` / `long`; users can create, modify, copy, and delete styles; they are saved to `tela-prompt-profiles.json` in the profile directory. When the file does not exist, an editable initial "Standard H3 prompt expansion" (IDs `default-{fl,ref,long}-standard`) is provided and written on the first save. Each group keeps at least one style.
-- Standard H3 aligns with the official video skill [h3-prompt-writing](https://github.com/MiniMax-AI/MiniMax-H3/blob/main/skills/h3-prompt-writing/SKILL.md): field names/order, `[Shot N]`/time notation, reference tags, original-text retention, official English body rules, and so on. FL2VA usually prefers a single shot; switch to multiple shots and write `[Shot N]` when the user explicitly requests it or the story/overall idea explicitly describes shot cuts or shot changes. The standard style does not preset plugin-defined optional requirements; old plugin default requirements (such as `fl-time-beats`) are cleaned up when the default style is read, while custom styles are preserved.
-- For every video mode, expanded prompt prose is fixed to English (quoted narration, dialogue, signage, and on-screen text stay verbatim); requirement items/extra requirements in custom styles can adjust content, style, and shot preference, but cannot override the prose language, H3 field names, structure, tags, time notation, or original-text retention. When reading, old default optional requirements inside the default style are cleaned up and written back on the next save.
-- The long video's `片段1：` markers and automatic frame continuation are fixed plugin workflow conventions and do not masquerade as official H3 requirements; they are shown separately in the prompt management details.
-- `GET /state` returns `promptProfiles`; `GET /prompt-profiles` can also read them; `POST /prompt-profiles/save { profiles[] }` saves the full style list. Both the main prompt area and the long video area open "Manage prompt styles…" from the bottom of the Prompt style menu; the manager structure is "feature tabs → style list → style details".
-- The current selection is still switched with the prompt style button next to AI expand, and only each group's `profileId` is stored in `localStorage['tela-workbench.prompt-prefs.v1']`. Video-mode expansion prose is fixed to official English and no longer follows the UI language or language requirements in the selected style; quoted narration, dialogue, signage, and on-screen text remain verbatim in their original language; `mode=format` does not apply a style.
+- `promptProfiles` are feature-level "Expansion Skills" and are no longer called "presets". They are split into three groups: `fl` / `ref` / `long`; users can create, modify, copy, and delete Skills; they are saved to `tela-prompt-profiles.json` in the profile directory. When the file does not exist, an editable initial "Standard H3 prompt expansion" (IDs `default-{fl,ref,long}-standard`) is provided and written on the first save. Each group keeps at least one Skill.
+- Standard H3 aligns with the official video skill [h3-prompt-writing](https://github.com/MiniMax-AI/MiniMax-H3/blob/main/skills/h3-prompt-writing/SKILL.md): field names/order, `[Shot N]`/time notation, reference tags, original-text retention, official English body rules, and so on. FL2VA usually prefers a single shot; switch to multiple shots and write `[Shot N]` when the user explicitly requests it or the story/overall idea explicitly describes shot cuts or shot changes. The standard Skill does not preset plugin-defined optional requirements; old plugin default requirements (such as `fl-time-beats`) are cleaned up when the default Skill is read, while custom Skills are preserved.
+- For every video mode, expanded prompt prose is fixed to English (quoted narration, dialogue, signage, and on-screen text stay verbatim); requirement items/extra requirements in custom Skills can adjust content, style, and shot preference, but cannot override the prose language, H3 field names, structure, tags, time notation, or original-text retention. When reading, old default optional requirements inside the default Skill are cleaned up and written back on the next save.
+- For FL2VA, both AI expand and Format prompt must put each time range inside `integrated_multimodal_description` on its own line, with later `[Shot N]` labels starting on new lines; before returning, the Host runs `formatFl2vaTimeline` as a layout-only pass (line breaks and indentation only, no wording changes). Ordinary video duration follows the requested value, with no 15- or 60-second cap; long clips use Tela windowing.
+- The First/Last frame and Reference pages have an optional "Custom long-video windows" toggle, off by default. When off, no window options are sent and Tela uses its default long-video handling (single-pass first, automatic windowing when VRAM is insufficient). When enabled, it pre-fills the official recommended values 124 / 22 / warmup:4:5 / local and exposes window frames, overlap frames, blend mode (auto / average / pin / warmup, with optional official parameters for pin / warmup), and RoPE (local / global).
+- Custom windowing applies only to page=fl and page=ref. The Host's `window-options.js` converts the fields into Tela `options` entries `window-frames=…`, `window-overlap=…`, `window-blend=…`, and `window-rope=…`; window frames must be a positive integer, overlap must be a non-negative integer, and the blend mode is validated against Tela syntax. DWD and two-stage (latent) versions do not support windowing and are rejected by both the client and Host. Reference images, videos, and audio apply to every window (Tela's `:wN` per-window scoping is not implemented).
+- Windowing does not change the prompt shape: FL2VA still emits one timeline and Ref2VA still uses the six-part format, with no per-window `||` segments; `/prompt` no longer clamps either FL2VA or Ref2VA `seconds` to 60.
+- The First/Last frame timeline layout, duration, and windowing convention, the Reference duration and windowing convention, together with the storyboard's Tela shots / single `[Shot 1]` per shot / `chain` continuation convention, are fixed plugin workflow conventions and do not masquerade as official H3 requirements; they are shown separately in the prompt management details.
+- `GET /state` returns `promptProfiles`; `GET /prompt-profiles` can also read them; `POST /prompt-profiles/save { profiles[] }` saves the full Skill list. Both the main prompt area and the storyboard page open "Manage Expansion Skills…" from the bottom of the Expansion Skill menu; the manager structure is "feature tabs → Skill list → Skill details".
+- The current selection is still switched with the Expansion Skill button next to AI expand, and only each group's `profileId` is stored in `localStorage['tela-workbench.prompt-prefs.v1']`. Video-mode expansion prose is fixed to official English and no longer follows the UI language or language requirements in the selected Skill; quoted narration, dialogue, signage, and on-screen text remain verbatim in their original language; `mode=format` does not apply Skill content, but follows the same fixed conventions for the current feature.
 
 ---
 
@@ -240,14 +250,17 @@ A fresh installation writes an empty configuration directly (`schemaVersion: 2`,
 | `seed` | Empty or `-1` → the plugin picks a concrete seed and records it; other values are submitted as-is |
 | `name` | Saved filename; invalid characters are replaced, and a name collision automatically adds `_2` |
 | `source` | ID used by the panel to attribute a job to a specific shot/clip |
+| `windowEnabled` | Optional on the First/Last frame and Reference pages; true enables custom long-video windowing |
+| `windowFrames` / `windowOverlap` | Window frames / overlap frames; required when windowing is enabled, as a positive integer / non-negative integer; Tela snaps and converts them |
+| `windowBlend` / `windowRope` | Tela window blend mode (for example `warmup:4:5`) and window RoPE (`local` / `global`) |
 
 Audio rules for the Reference page (`page=ref`): when there is exactly one reference video, that video has sound, and there is no extra audio, `auto` submits `forced`; otherwise it submits `generate`. If an explicit `forced` does not meet these conditions, the request returns 400 with an explanation. `none` and `generate` are submitted as-is.
 
-Current UI audio defaults: First/Last frame and Long video offer only `generate` / `none`, with `generate` as the default (an `auto` in old First/Last frame drafts loads as `generate`); Reference defaults to `auto`; Person replacement / Scene replacement always submit `forced`. The Host still accepts `auto` from legacy callers: the Reference page resolves it by the rules above, while non-Reference pages treat it as `generate` (including when extra audio is present). All Host submissions for video entry points send the audio mode through `options` and never send a multipart `audio` field.
+Current UI audio defaults: First/Last frame and Storyboards offer only `generate` / `none`, with `generate` as the default (an `auto` in old First/Last frame drafts loads as `generate`); Reference defaults to `auto`; Person replacement / Scene replacement always submit `forced`. The Host still accepts `auto` from legacy callers: the Reference page resolves it by the rules above, while non-Reference pages treat it as `generate` (including when extra audio is present). All Host submissions for video entry points send the audio mode through `options` and never send a multipart `audio` field.
 
 Reference numbering and the prompt manifest: Tela numbers images, videos, and extra audio separately starting from 1; audio built into reference videos occupies `<Audio N>` first, and extra audio follows. UI input slot numbers are not Tela tags; each filled slot displays "Slot N → reference tag". The extra audio section is collapsed by default and is not shown when there is no extra audio; it expands only after clicking "Add extra audio". Once expanded, it states which numbers the reference videos already occupy and the tag of the first extra audio below. Audio built into reference videos and extra audio use different tags, and the transcription rules explicitly require not defaulting the first extra audio below to `<Audio 1>`. `/prompt` accepts `refItems` / `audioItems` (including `slot`, `slotIndex`) and `audioMode`, passes the manifest to the model, and before returning validates nonexistent tags, leftover UI wording, and new dialogue tags misused in `forced` mode; these checks occur only in "Format prompt" / AI expand actions, and prompt syntax is not checked when submitting a job. `/clip-meta` returns the video's `hasAudio`.
 
-`POST /long-film/start` additionally accepts `shots[]` (each with `prompt`, `first`, `last`, `size`, `frames`, `seed`, `audio`, `source`) and an optional `name` (filename prefix for the long video and clips).
+`POST /storyboard/jobs` accepts `page`, `name`, `source`, `size`, `audio`, `seed`, and `shots[]` (each with `prompt`, `seconds`, `chain`, `first`, `last`, `refs[]`, `seed`, `cfg`, `promptNeg`, and `refmod`). The Host snaps `seconds` to `17n+5` frames, turns media into data URIs, and submits the whole job to Tela as a top-level `shots` JSON job; the result is one final video.
 
 ### 7.1 Person replacement / Scene replacement (Viggle Remake)
 
@@ -260,30 +273,24 @@ Reference numbering and the prompt manifest: Tela numbers images, videos, and ex
 
 ---
 
-## 8. Long video (current implementation)
+## 8. Tela storyboards (current implementation)
 
-- Independent feature, not dependent on the First/Last frame queue; the form is stored in `localStorage['tela-workbench.long.v1']` with fields including `mode` (`auto` by default / `manual`), `plan`, `planMode` (`text` / `firstframe`), and manual `segments`. Switching modes does not delete the other mode's content.
-- Fixed harness: `longfilm-harness.js`; fixed skills: `skills/long-video/{plan.md,text-plan.md,first-frame-plan.md,base.md,segment.md}`. The planning and segment-writing stages expose no tools.
-- Planning stage (AI dynamic mode):
-  - `POST /long-video/plan { mode: 'text'|'firstframe', idea, first?, language? }`. `text` sends no first frame; `firstframe` must send an existing image first frame. Uses the current DSH chat model; it does not check whether the model supports image input.
-  - The planner chooses 2–12 clips and each clip's frame count. `frames` must be `5 + 17n` in the 5–362 range (24 fps; 362 frames ≈ 15.08 s). Output JSON `{ characters, setting, lighting, camera, audio, anchors, segments[] }`; each segment has `frames/start/beat/end`, and `anchors` has at least 3 items. Validation failures get at most one automatic repair; if it still fails, the endpoint returns an error.
-  - The planning stage does not use the `long` prompt style; the prompt style applies only when writing segment prompts.
-- Segment writing (runs before each clip is submitted):
-  - Before submitting each clip, `runLongFilm` calls `writeLongVideoSegmentPrompt` with `base.md`, `segment.md`, the global plan and current segment, the original user idea, fixed H3 rules (`promptOfficialRules` / `promptShotRules` / `promptDialogueRule` / `promptSpatialRelationshipRules`), and the current `long` prompt style. Before writing, Markdown sections of the style extra whose headings name output modes, output formats, bilingual delivery, and similar delivery instructions are removed from the long-video writing context only; the user's style file is not modified.
-  - If the current segment has an actual first-frame image (clip 1 in first-frame mode, or the real last frame for later clips), it is sent as authoritative starting-state context. Text-only mode clip 1 sends no image and follows the plan. The plan's clip count and frame counts cannot be changed.
-  - Output JSON: `start_observation` + `integrated_multimodal_description` + `overall_soundscape` + `non_diegetic_music`. The harness validates the fields, `[Shot 1]` and later `[Shot N] At MM:SS.mmm` timestamps, timestamps remaining within the clip duration, absence of `片段N：` markers, absence of `<Picture N>/<Video N>/<Audio N>` references, and continuity anchors. Anchors are checked across the three H3 fields: visual anchors belong in `integrated_multimodal_description`, and audible anchors may be in `overall_soundscape` or `non_diegetic_music`. With an actual image, only anchors that appear in `start_observation` are required; the text-only first segment must keep all anchors. At most one automatic repair; if it still fails, the long video stops and completed clips are kept.
-  - There is no single long-script 6000-token cap: planning calls use `maxTokens: 6000` and segment calls use `maxTokens: 6000`; one call writes only the plan or one segment. `finish` reasons and usage are logged; a repair after invalid JSON does not echo the malformed output and runs at a lower temperature.
-- Modes and the first clip:
-  - `firstframe`: both planning and segment writing send the user's first frame; clip 1 uses it. If it is missing, the front-end button remains clickable and reminds the user; `/long-video/plan` returns 400; starting is also blocked.
-  - `text`: text-only planning does not read the first frame; a dynamic start forcibly clears the clip-1 first frame sent to the server, so clip 1 is written from the plan with no image. Manual mode can still use an uploaded first frame.
-  - The dynamic long-video flow does not check model vision capability; if the model cannot read images, the call fails and no silent downgrade to text-only happens.
-- Dynamic start and background execution:
-  - `POST /long-film/start { shots[], name, lang, dynamic? }`. When `dynamic: { plan, mode, idea, promptProfileId }` is present, the server re-validates the plan and sets each `shot.frames` to the plan's frame count; `shots` length must match the plan. Each shot's `size` is still supplied by the front end.
-  - `longFilm` state adds `prompts`, `currentPrompt`, and boolean `dynamic`; the front end shows the current stage and lets the user expand "Actual prompts for this run".
-  - Execution: first clip uses the user's first frame only in `firstframe` mode; after each clip is saved, `extractLastFrameFile` extracts the true last frame, which is both the next clip's first frame and the image supplied to the next prompt writer. As before, everything is merged with `concatVideos` at the end. Cancel semantics and frame extraction/merge commands are unchanged.
-- Manual storyboard keeps the old script-splitting / segment-editing / optional first-frame flow; the UI clamps per-clip seconds to 0.2–15 (actual frames are rounded to `17n+5`).
-- The legacy single-pass `POST /long-video/prompt` endpoint has been removed; auto mode now plans via `/long-video/plan` and writes each prompt during `/long-film/start`. Manual storyboard keeps only manual editing, splitting, and per-clip prompt generation.
-- Section 4 of the Long video feature shows only the current/most recent long video
+- Two new tabs, **Storyboard · First/Last frame** and **Storyboard · Reference**, use the current FL2VA and Ref2VA model versions respectively. Drafts are stored per pipeline in `localStorage['tela-workbench.storyboard.v1']` under `fl` / `ref`; the old `tela-workbench.long.v1` is no longer read and is removed on first load.
+- A form has shared output settings (name, aspect ratio, MP, audio `generate`/`none`, base seed) and 1–64 shots. Each shot supports `prompt`, `seconds`, `chain`, `first`, `last`, `refs[]`, `seed`, `cfg`, `promptNeg`, and `refmod`. Tela seeds a shot from base seed + shot index unless the shot overrides it; an explicit first frame overrides chain.
+- Storyboard AI:
+  - `POST /storyboard/plan { pipeline: 'fl2va'|'ref2va', idea, targetSeconds?, promptProfileId?, language? }` uses the configured DSH chat model and the `long` Expansion Skill to produce `{shots:[{prompt,seconds,chain}]}` in one pass, up to 64 shots. `targetSeconds` only guides shot count/durations; it is not written to Tela shots.
+  - Each prompt must be a complete H3 prompt. FL2VA requires `integrated_multimodal_description` → `overall_soundscape` → `non_diegetic_music`; Ref2VA requires the six sections `subject_definitions` → `summary` → `retention_analysis` → `detailed_description` → `overall_soundscape` → `non_diegetic_music`. Each shot prompt may contain only `[Shot 1]`, with no `[Shot 2]` or farther internal cuts. `storyboard-harness.js` validates the JSON and this H3 structure and allows one repair; FL2VA results pass through `formatFl2vaTimeline` before they are returned.
+  - AI emits only `prompt`, `seconds`, and `chain`; media, seeds, CFG, negative prompts, windows, and similar fields come from the editor. Planning sends no media to the model. The active `long` Expansion Skill applies, while Skill extra sections headed as output modes, output formats, or bilingual delivery are omitted from that call without modifying the Skill file.
+  - The old fixed planning skills and `longfilm-harness.js` are removed; `skills/long-video/` is no longer shipped.
+- Submission:
+  - `POST /storyboard/jobs { page: 'fl'|'ref', name, source, size, audio, seed, shots[] }`. The Host validates the shots and builds Tela shots with `frames` snapped to 24fps `17n+5`, `chain`, optional `seed`/`cfg`/`prompt_neg`/`refmod`, `ref`, `first_frame`, and `last_frame`; per-shot media is read into data URIs. The whole job is submitted to Tela `/v1/videos` as multipart with the `shots` JSON and top-level `size`, `frames=73`, `seed`, and `options` (audio mode), without a top-level prompt.
+  - Tela renders the shots in order on one engine, chains the previous shot's final frame by default, and concatenates the result. The plugin does not submit clips separately, extract frames, or save intermediate clips. There is no plugin-side 5–362 frame or 15-second limit; Tela's per-shot frame rules apply.
+  - Job records include `kind: 'storyboard'`, `shotsCount`, and `storyboardPipeline`; `/state`, SSE, and `/events` expose them. The Storyboard page filters the shared job panel by kind and pipeline.
+  - Clear draft calls `POST /jobs/clear { kind: 'storyboard' }` to hide completed/failed storyboard records on both Storyboard pages; running or queued storyboard jobs stay, and generated files are not deleted.
+  - Storyboard rendering requires Tela 0.6.0 or newer; Tela 0.5.26's new multi-shot HTTP path could fall back to the default preset between shots, which was fixed in Tela 0.6.0.
+  - Latent two-stage versions do not support storyboards: the UI warns and disables submission, and the Host rejects them. DWD versions are left to Tela validation. Custom windows remain specific to single long clips on the First/Last frame and Reference pages and are not combined with storyboards.
+  - Removed the `/long-video/plan`, `/long-film/start`, and `/long-film/cancel` routes, the `longFilm` state and segment runner, and the old dynamic prompt writer. The generic `/concat` merge remains.
+- Per-shot media accepts PNG/JPEG/WebP, MP4/MOV/WebM, and WAV/MP3/FLAC/OGG. It reaches Tela HTTP as data URIs and does not require `--allow-local-paths`. RefMod is passed through using Tela's own `refmod` syntax; the plugin does not manage RefMod files.
 
 ---
 
@@ -325,8 +332,9 @@ tela render -i <source video> --upscaler <absolute weight path>:x<scale>:vae=<ve
 | Rendering is extremely slow | Insufficient VRAM / model too large | Switch to INT4, or set the VRAM/GPU limits (restart to apply) |
 | Submission returns 409 | The engine is not started/loading, or switching is not allowed while a job is running | The client calls ensure automatically; wait for the current job to finish before switching; do not change the active version while jobs are running |
 | Missing text encoder warning | The current version has no text encoder configured or has a disallowed one | Select a Qwen3-VL 32B file in the version configuration; smaller encoders require a Plato Key |
-| Long video says "The engine hasn't started yet" | The First/Last frame version configuration is invalid/unconfirmed | Open the First/Last frame feature's "Modify configuration"; Long video reuses the current FL2VA version |
-| Long video stutters at the seam | The wrong last frame was extracted | Make sure `-sseof -0.5 -vf reverse` is used (new code); previously finished clips must be regenerated |
+| Storyboard submission says the engine and page model differ | The engine is not using this storyboard page's model version | Return to the storyboard page and click "Start current feature engine"; submit after it is ready |
+| Storyboard job reports checkpoint not found or a missing default preset | Tela 0.5.26's new multi-shot HTTP endpoint could fall back to the default preset between shots | Upgrade Tela to 0.6.0 or newer; storyboards require 0.6.0+ |
+| Storyboard AI prompt fails validation | The model did not output the complete H3 structure | Retry or simplify the idea after the automatic repair; check that the selected storyboard Skill does not demand output outside the H3 structure |
 | No visible change after Continue from last frame / Continue reference | The new shot is at the top of the list, and the view was scrolled down | The new version scrolls to the top automatically; look for the notice at the top |
 | Prompt AI did not read images | The current DSH model does not support image input, or there were no images yet | Check the `note`/`images` returned by the endpoint; if unsupported, describe manually or switch to a model that supports images |
 | Editing the text encoder has no effect | You edited a version other than the current feature version, or the engine is running a job | Save the correct version; when idle, the next generation/start restarts automatically; switching is not possible during jobs |
@@ -336,16 +344,17 @@ tela render -i <source video> --upscaler <absolute weight path>:x<scale>:vae=<ve
 
 ---
 
-## 12. Known limitations (tested on 0.5.26)
+## 12. Known limitations (Tela 0.6.1)
 
 - `tela serve` does not provide upscaling; Upscale must use a separate render
 - `/v1/videos` does not accept local paths; assets must be uploaded as multipart
 - `DELETE /v1/videos/{id}` supports only queued/completed/failed; **in_progress cannot be canceled**
 - In serve mode, finished clips are in the engine temporary directory with an `expires_at` (about 70 minutes) and are not automatically written to disk
 - The Reference and First/Last frame features each use their own current version; the old notice that determined the pipeline by preset name has been removed, and the feature summary shows whether the engine is currently using the same configuration
-- Long video supports only First/Last frame (FL2VA); automatic reference-image long video is not supported
+- Storyboards support both FL2VA and Ref2VA. Latent two-stage versions are unsupported and DWD versions are validated by Tela; custom windows for single long clips remain limited to the First/Last frame and Reference pages.
 - External audio tracks (specifying a piece of music as the video's audio track) are not supported by the HTTP API; reference audio is only used as a voice-timbre reference
 - Upscale can be configured with RelayVSR or SeedVR2; model and VAE scales must match
+- First/Last frame and Reference custom windowing is not supported on DWD or two-stage (latent) versions; `average` / `warmup` also require a 0-history sampler.
 
 ---
 
@@ -356,12 +365,12 @@ tela render -i <source video> --upscaler <absolute weight path>:x<scale>:vae=<ve
 3. While idle, submit a minimal job directly (`size=320x576`, `frames=5`, no images) → the client calls `/engine/ensure` first, and after the job finishes, wait for `engine.status === 'ready'`
 4. `POST /save` → the file appears in `output` and is visible in the Video library `/outputs`
 5. Click "Continue from last frame" in the Video library → a new shot with a first frame appears at the top of the First/Last frame feature
-6. Run the default AI dynamic long-video flow once: write the overall idea → plan from text or the first frame → review the plan → start generation → expand the actual prompts and confirm the merged movie; then switch to Manual storyboard, write or paste a 2-clip long script → split → generate → merge into `长视频-*`
+6. Run a storyboard on each page: enter an idea → generate with AI or add shots manually → check per-shot fields → submit `/storyboard/jobs` → wait for Tela to render the shots in order and confirm there is one final video
 7. Try switching the feature version/deleting while a job is running → returns 409 and the job is unaffected
 8. `POST /engine/stop` → VRAM is released
 
 ## 14. Local testing and release
 
-- Automated tests: `npm test` (equivalent to `node --test test/longfilm-harness.test.mjs`). They cover the long-video frame grid, plan schema, segment fields, shot timestamps, reference tags, anchors (including sound-field anchors), JSON extraction, style output-format section filtering, and fixed-skill / system-prompt assembly.
-- After any code change run at least `node --check index.js client.js longfilm-harness.js` and `npm test`; before a release use `npm pack --dry-run` to confirm `files` includes `longfilm-harness.js`, `skills/long-video`, and `docs`.
+- Automated tests: `npm test` (equivalent to `node --test test/storyboard-harness.test.mjs test/storyboard-style.test.mjs test/prompt-format.test.mjs test/window-options.test.mjs`). They cover storyboard JSON extraction and field validation, H3 structure validation, Skill output-format section filtering, FL2VA timeline line splitting, and window option construction and validation.
+- After any code change run at least `node --check index.js client.js storyboard-harness.js prompt-format.js window-options.js` and `npm test`; before a release use `npm pack --dry-run` to confirm `files` includes `storyboard-harness.js`, `prompt-format.js`, `window-options.js`, `skills`, and `docs`.
 - Release flow: update the version in `package.json`, `CHANGELOG.md`, and the README Latest release / Release package URLs; commit and tag (for example `Release v1.5.0` / `v1.5.0`); push to GitHub; run `npm publish`; run `npm pack` and create the GitHub Release with `gh release create <tag> dsh-tela-<version>.tgz --title "vX.Y.Z — dsh-tela" --notes-file <notes> --verify-tag --latest`. Release notes must list breaking changes and removed APIs.

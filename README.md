@@ -6,7 +6,7 @@ Unofficial Windows plugin for [DeepSeek Harness](https://github.com/deepseek-ai/
 
 English | [中文](#中文)
 
-Repository: <https://github.com/gjunyoung/dsh-tela> · Latest release: [v1.6.0](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.6.0) · npm: [dsh-tela](https://www.npmjs.com/package/dsh-tela)
+Repository: <https://github.com/gjunyoung/dsh-tela> · Latest release: [v1.7.0](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.7.0) · npm: [dsh-tela](https://www.npmjs.com/package/dsh-tela)
 
 ## Features
 
@@ -14,29 +14,33 @@ Repository: <https://github.com/gjunyoung/dsh-tela> · Latest release: [v1.6.0](
 - Configure the engine and per-function model versions with explicit absolute paths, saved LoRAs, and sampling parameters
 - Scan the Tela model folder and an optional ComfyUI models folder; candidate dropdowns and **重新扫描** refresh suggestions without selecting or saving paths automatically, while every path can still be pasted or picked directly
 - Choose the model version beside the active function tab; **修改配置** opens a three-level dialog: function → model version → files and parameters
-- **文生图** and **图生图** use separate model-version lists (both H3-Image) with independent LoRAs; **图生图** can add a video VAE for reference-image encoding. Existing combined image configs migrate automatically without copying LoRAs, and a fresh install starts with no placeholder model versions
+- **文生图** and **图生图** use separate model-version lists (each can use H3-Image or Ideogram 4.6) with independent LoRAs; H3-Image **图生图** can add a video VAE for reference-image encoding. Existing combined image configs migrate automatically without copying LoRAs, and a fresh install starts with no placeholder model versions
 - Generate clips with:
   - first/last-frame conditioning
   - reference images, videos, and audio
-  - AI-planned long videos: a bounded planning stage chooses 2–12 clips and each clip's frame count (5–362, `17n+5`), then every clip prompt is written just before generation from the actual first frame or the previous clip's last frame; clips are chained and merged automatically. First-frame planning uses the uploaded first frame for clip 1; text-only planning uses no starting image for clip 1. Long-video planning and prompt writing do not gate on a model image-input capability
+  - Tela multi-shot storyboards: use the **分镜·首尾帧** and **分镜·参考图** tabs to edit each shot's prompt, duration, chain flag, first/last frames, references, seed, CFG, negative prompt, and RefMod. Submit the whole storyboard as one Tela job; Tela renders the shots in order, chains the previous shot's final frame by default, and concatenates one video. AI can write the entire Tela storyboard from an idea, and all prompts are fixed before rendering. Intermediate shot files are not kept separately. Storyboards require Tela 0.6.0 or newer
   - person replacement (Viggle Remake): a bounded AI prompt harness for the official MiniMax-H3 six-section prompt. Upload 1–4 reference images in any combination (no fixed face close-up / three-view pairing); write which person each image replaces, and the current vision-capable DSH chat model loads the selected fixed person-replacement skill plus your editable experience notes to write the sections, which the harness validates with at most one repair. The generated prompt stays editable; no tools are used; identity references work without pinned frames
   - scene replacement (Viggle Edit): pin target frames to their source frames when composition must be locked; unpinned images are references only, and the model chooses where they land
-- Audio controls: first/last-frame and long-video jobs choose between generating audio and no audio and default to generating audio; reference jobs keep **自动** (reuse the guide video's audio when possible), forced original audio, generate, and no audio; person-replacement and scene-replacement jobs keep the guide video's original audio
-- Text-to-image, reference-image editing, and canvas redraw with MiniMax-H3-Image / Ref2VA; results are saved in the image library
+- Audio controls: first/last-frame and storyboard jobs choose between generating audio and no audio and default to generating audio; reference jobs keep **自动** (reuse the guide video's audio when possible), forced original audio, generate, and no audio; person-replacement and scene-replacement jobs keep the guide video's original audio
+- Text-to-image and reference-image editing with H3-Image or Ideogram 4.6, plus canvas redraw with Ref2VA; results are saved in the image library
 - Enable the **DSH local image generation/editing** switch in the top hardware-status row to expose `tela_generate_image` (using **文生图**) and `tela_edit_image` (using **图生图**); both image pages must pass model validation
 - Viggle reference slots and result task lists use the same image-slot and job-row behavior as the first/last-frame page
 - Upscale existing clips with RelayVSR or SeedVR2; the model version includes the upscaler and its matched VAE, and the task list shows newest jobs first
 - Video library: playback in the shared player (the complete file is loaded before playback and uses browser-native controls for reliable seeking), reveal, delete, merge selected clips, continue from the last frame, auto-save, thumbnails, and run metadata
-- AI prompt expansion and long-video planning / per-segment prompt writing through your configured DSH chat model, with per-function prompt styles; the long-video plan and segment-writing harness are fixed, and the selected prompt style is applied to each segment's prompt; the long-video writer ignores style sections whose headings prescribe output modes, output formats, or bilingual duplicate delivery (for example Mode A–J), without modifying the style file; for every video mode the expanded prompt prose is fixed to English (quoted narration, dialogue, signage, and on-screen text stay verbatim in their original language); the standard H3 style follows the official h3-prompt-writing rules, while custom styles can add their own requirements and shot preferences; format conversion does not apply prompt styles
-- Prompt styles are selected from the prompt-style button beside AI expand; the style menu bottom opens the manager for creating, editing, copying, and deleting per-function styles. H3 structure, labels and original-language preservation are read-only, and no extra optional requirements are preloaded into the standard style
+- AI prompt expansion and Tela storyboard script writing through your configured DSH chat model, with per-function Expansion Skills. The storyboard writer writes all shot prompts before rendering; the selected Expansion Skill is applied to the storyboard, and Skill sections whose headings prescribe output modes, output formats, or bilingual duplicate delivery (for example Mode A–J) are ignored for that call without modifying the Skill file. For every video mode the expanded prompt prose is fixed to English (quoted narration, dialogue, signage, and on-screen text stay verbatim in their original language); the standard H3 Skill follows the official h3-prompt-writing rules, while custom Skills can add their own requirements and shot preferences; format conversion does not apply Skill content; for First/Last frame, both AI expand and format conversion put each time range on its own line and follow the requested duration
+- First/Last frame and Reference long clips can use Tela context windows: an optional **Custom long-video windows** block (off by default; when off, Tela's default long-video handling applies) pre-fills the official recommended 124 / 22 / warmup:4:5 / local and passes window frames, overlap, blend mode, and RoPE to Tela. Prompts keep their existing formats and are not split per window; reference assets apply to all windows. DWD and two-stage versions do not support windowing
+- Expansion Skills are selected from the Expansion Skill button beside AI expand; the Skill menu bottom opens the manager for creating, editing, copying, and deleting per-function Skills. H3 structure, labels and original-language preservation are read-only, and no extra optional requirements are preloaded into the standard Skill
 - Model-config saves check before writing; passing checks save and close, while failures let you return to editing or save a draft and close
 - English / 中文 interface; new generated files use default names in the selected language
+- Two read-only update checks in the top bar: **Check Tela update** compares the engine with the latest GitHub release, and **Check plugin update** compares the Workbench plugin with the latest npm release
+- Clear draft resets the workbench forms and hides completed/failed upscale, Person replacement, and Storyboard records; running or queued jobs and generated files remain untouched
 - Monitor engine logs, VRAM/RAM usage, running jobs, and progress from the panel
 
 ## Changelog
 
-The complete v1.6.0, v1.5.0, v1.4.0, v1.3.1, v1.3.0, v1.2.0, v1.1.0, v1.0.1 and v1.0.0 change list is in [CHANGELOG.md](CHANGELOG.md).
+Full release notes and history are in [CHANGELOG.md](CHANGELOG.md).
 
+- **v1.7.0** — Tela native multi-shot storyboards replace the segmented long-video writer: AI-written or manual 1–64 shot storyboards render in one Tela job, chain frames, and concatenate into one video; per-shot references, first/last frames, seed, CFG, negative prompt, and RefMod are supported. Adds Ideogram 4.6 image models, optional custom long-video windows, floating resource sliders, clearer Clear draft behavior, and a reorganized help/documentation UI. Storyboards require Tela 0.6.0 or newer; Tela 0.6.1 is the documented version.
 - **v1.6.0** — Person replacement (formerly Person swap) now accepts 1–4 independent reference images instead of fixed two-image pairs, maps each picture to a target, and recommends one image for close-ups and two for medium/long shots; Scene replacement (formerly Scene change) is the new label; documentation tested versions were updated to DSH 0.3.0-rc.5 and Tela 0.5.26.
 - **v1.5.0** — Long video now defaults to an AI-planned, dynamic tail-frame workflow: the harness chooses 2–12 clips and each clip's frame count (5–362, `17n+5`), writes every segment prompt from the real start frame just before generation, validates plan/segment output, and shows actual prompts; first-frame warnings, prompt-style output-format isolation, audio-anchor checks, English progress labels, and Node tests are included. Chinese/English user docs and developer docs were refreshed. The old single-pass `/long-video/prompt` route and AI long-text buttons are removed; Manual storyboard remains available.
 - **v1.4.0** — the shared media player now loads the full file first and uses browser-native controls for reliable seeking; Person replacement AI prompt generation is now a bounded, skill-driven harness with fixed two-image reference pairs, explicit target mapping, and one validation repair; running/queued Person replacement jobs are shown separately from completed/failed results, and Clear draft removes only finished Person replacement results.
@@ -52,8 +56,6 @@ The complete v1.6.0, v1.5.0, v1.4.0, v1.3.1, v1.3.0, v1.2.0, v1.1.0, v1.0.1 and 
 English UI:
 
 ![Tela Workbench first/last-frame panel in English](assets/screenshots/01-first-last-frame-en.png)
-
-![Tela Workbench long-video panel in English](assets/screenshots/02-long-video-en.png)
 
 ![Tela Workbench model configuration in English](assets/screenshots/03-model-settings-en.png)
 
@@ -72,14 +74,14 @@ Chinese UI:
 - **Windows only** at the moment. The plugin uses Windows PowerShell and built-in Windows commands.
 - DSH `^0.3.0-rc.2` (tested with DSH 0.3.0-rc.5)
 - A supported NVIDIA GPU and driver; see tela's hardware requirements
-- tela (tested with 0.5.26), ffmpeg/ffprobe, and model files
+- tela 0.6.1 (storyboards require 0.6.0 or newer), ffmpeg/ffprobe, and model files
 - Enough disk space for tela and the MiniMax-H3 / H3-Image model files
 
 ## Model downloads
 
 Open the **模型下载** button beside **说明文档** in the panel top bar, or use [docs/MODELS.md](docs/MODELS.md). Every required model is listed with both a domestic mirror link (`hf-mirror.com`) and a Hugging Face link, grouped by feature. File names must stay unchanged.
 
-**Still images (H3-Image): use only Tela-supported weights.** The ordinary ComfyUI / Comfy-Org NVFP4 H3-Image DiT (`Comfy-Org/MiniMax-H3-Image` → `diffusion_models/minimax_h3_image_pruned_nvfp4.safetensors`, and community ComfyUI NVFP4 image packs) is **not compatible with Tela**. Use the Comfy-Org H3-Image INT8 `convrot` DiT, or the Sfumato INT4/W4A8 or NVFP4 models listed in the download page. Tela NVFP4 requires a Blackwell GPU (RTX 50-series / RTX PRO 6000 / GB10); RTX 30/40 must use INT8 or INT4.
+**Still images (H3-Image / Ideogram 4.6): use only Tela-supported weights.** For H3-Image, the ordinary ComfyUI / Comfy-Org NVFP4 H3-Image DiT (`Comfy-Org/MiniMax-H3-Image` → `diffusion_models/minimax_h3_image_pruned_nvfp4.safetensors`, and community ComfyUI NVFP4 image packs) is **not compatible with Tela**. Use the Comfy-Org H3-Image INT8 `convrot` DiT, or the Sfumato INT4/W4A8 or NVFP4 models listed in the download page. Tela NVFP4 requires a Blackwell GPU (RTX 50-series / RTX PRO 6000 / GB10); RTX 30/40 must use INT8 or INT4. Ideogram 4.6 is a separate image family: use `ideogram_4.6_int8_convrot.safetensors` with `qwen3vl_8b_int8_convrot.safetensors` and `flux2-vae.safetensors`.
 
 ## Install
 
@@ -91,7 +93,7 @@ Open the **模型下载** button beside **说明文档** in the panel top bar, o
    dsh plugin add dsh-tela
 
    # Or prebuilt GitHub Release package
-   dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.6.0/dsh-tela-1.6.0.tgz
+   dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.7.0/dsh-tela-1.7.0.tgz
 
    # Or install directly from the GitHub repository
    dsh plugin add github:gjunyoung/dsh-tela
@@ -102,7 +104,7 @@ Open the **模型下载** button beside **说明文档** in the panel top bar, o
 3. Enable the plugin if it is not enabled yet. Open the **Tela** entry in the left sidebar.
 4. Use **Install engine / 一键下载并安装** in the engine card to install tela and ffmpeg, or point **Engine settings / 引擎设置** at an existing `tela.exe`. The installer downloads tela in parallel chunks, prefers the SHA-256-verified `gh-proxy.com` / `ghproxy.net` mirrors (GitHub is the fallback), retries stalled chunks, reuses a verified cached archive, and can be cancelled during both the tela download and the automatic ffmpeg stage.
 5. Open **模型下载** beside **说明文档** (or [docs/MODELS.md](docs/MODELS.md)) and download the required models. You can place them anywhere you prefer; an existing ComfyUI folder is fine for compatible files.
-6. In a model function, click the version beside the tab (for example **首尾帧 | Pika H3**) or **修改配置**. A fresh installation starts with no model versions: open **修改配置**, click **＋ 新增版本**, and enter its name, type and file paths. At the top of **模型配置**, use **添加 ComfyUI 目录** to add an existing ComfyUI `models` folder and **重新扫描** to refresh candidates from the Tela model folder and that ComfyUI folder. The dialog walks through **function → model version → files and parameters**. Each model file has a path input, a file picker and a candidate dropdown; any path can still be entered manually. Version names are yours to choose, for example Pika H3 / Pi H3. **文生图** and **图生图** now have separate model-version lists (both use H3-Image), so they can have different LoRAs; the **图生图** version can also set a video VAE for reference-image encoding. Existing combined configurations migrate automatically: the **文生图** version is kept and **图生图** receives a copy of its base model files plus the old video VAE selection (if one was set), without any LoRA; no copy button is added.
+6. In a model function, click the version beside the tab (for example **首尾帧 | Pika H3**) or **修改配置**. A fresh installation starts with no model versions: open **修改配置**, click **＋ 新增版本**, and enter its name, type and file paths. At the top of **模型配置**, use **添加 ComfyUI 目录** to add an existing ComfyUI `models` folder and **重新扫描** to refresh candidates from the Tela model folder and that ComfyUI folder. The dialog walks through **function → model version → files and parameters**. Each model file has a path input, a file picker and a candidate dropdown; any path can still be entered manually. Version names are yours to choose, for example Pika H3 / Pi H3. **文生图** and **图生图** now have separate model-version lists (each can use H3-Image or Ideogram 4.6), so they can have different LoRAs; an H3-Image **图生图** version can also set a video VAE for reference-image encoding. Existing combined configurations migrate automatically: the **文生图** version is kept and **图生图** receives a copy of its base model files plus the old video VAE selection (if one was set), without any LoRA; no copy button is added.
 
 Detailed documentation is available in English ([INSTALL](docs/en/INSTALL.md), [MODELS](docs/en/MODELS.md), [DETAIL](docs/en/DETAIL.md), [AGENT](docs/en/AGENT.md)) and Chinese ([INSTALL](docs/INSTALL.md), [MODELS](docs/MODELS.md), [DETAIL](docs/DETAIL.md), [AGENT](docs/AGENT.md)).
 
@@ -120,10 +122,11 @@ Detailed documentation is available in English ([INSTALL](docs/en/INSTALL.md), [
 
 The plugin itself runs on your machine and starts tela/ffmpeg locally. It uses the network for:
 
-- loading tela release information from the GitHub API and downloading tela archives from the `gh-proxy.com` / `ghproxy.net` mirrors or GitHub Releases when you request an install/update; every archive is checked against the SHA-256 digest returned by the GitHub API, stalled chunks are retried, and a verified cached archive is reused
+- loading tela release information from the GitHub API for update checks and downloading tela archives from the `gh-proxy.com` / `ghproxy.net` mirrors or GitHub Releases when you request an install/update; every archive is checked against the SHA-256 digest returned by the GitHub API, stalled chunks are retried, and a verified cached archive is reused
+- checking the Workbench plugin version against the npm registry (`registry.npmjs.org`) when you click **Check plugin update**
 - downloading ffmpeg/ffprobe from their upstream download sources when you request the ffmpeg install
 - opening the model download links you choose (Hugging Face and other upstream pages)
-- prompt expansion and long-video planning / per-segment writing through the chat model configured in DSH; the selected prompt text, overall idea, long-video plan, attached reference frames/images, and real frame images extracted for continuity may be sent to that model provider
+- prompt expansion and storyboard script writing through the chat model configured in DSH; the selected prompt text, overall idea, attached reference frames/images, and storyboard JSON may be sent to that model provider
 
 The plugin implements no separate analytics or telemetry service. Generated videos, logs, input files, and caches are stored in the folders selected in the plugin.
 
@@ -151,7 +154,7 @@ This is an unofficial community integration. If you are unsure whether your use 
 
 > 本项目是社区作品，与 Sfumato AI / ScrapeGraphAI Inc. 没有关联，也未获得其赞助或背书。仓库不包含 tela 源码、tela 二进制或模型权重。
 
-最新发布：[v1.6.0](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.6.0) · npm：[dsh-tela](https://www.npmjs.com/package/dsh-tela)
+最新发布：[v1.7.0](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.7.0) · npm：[dsh-tela](https://www.npmjs.com/package/dsh-tela)
 
 ### 功能
 
@@ -159,25 +162,29 @@ This is an unofficial community integration. If you are unsure whether your use 
 - 配置引擎；每个功能可保存多个模型版本，版本里明确记录所有文件绝对路径、LoRA 和采样参数
 - 在页签旁直接选择和切换模型版本；配置窗口分三级：功能 → 模型版本 → 文件与参数
 - 模型配置页顶部可扫描 Tela 模型目录，并可添加 ComfyUI 的 `models` 目录后「重新扫描」；每个模型文件有候选下拉、路径输入框和「选择文件」按钮，扫描只提供候选，不会自动选中或保存
-- 「文生图」和「图生图」使用各自独立的模型版本页（主模型都是 H3-Image），LoRA 分开配置；图生图可以另配视频 VAE 来编码参考图。旧的合并图片配置会自动一次性拆分，不提供「从文生图复制」按钮；全新安装不会预建空的模型版本
-- 生成首尾帧、参考图、长视频、人物替换和场景替换视频；人物替换支持由 harness 驱动的 AI 读图：放 1–4 张参考图（不要求固定分组或脸部特写/三视图配对），在「目标与参考图映射」中写清每张参考图对应哪个人，模型读取固定 skill 和可编辑补充经验后自己写官方 MiniMax-H3 六段式，harness 校验并最多修复一次（模型不调用工具，需要支持图片输入的模型）；人物替换参考图可不钉帧，场景替换目标帧建议钉帧
-- 长视频：默认使用 AI 动态规划（AI 自行决定 2–12 段和每段 5–362 帧，帧数必须符合 `17n+5`）；开始后逐段按实际首帧/上一段真实尾帧写提示词，再自动串行生成并合并；首帧模式第 1 段使用上传首帧，纯文字规划第 1 段不使用首帧；长视频规划与逐段提示词写作不按模型是否支持图片输入做降级；需要手写片段提示词时可切到「手动分镜」
-- 文生图、参考图改图和底图重绘：结果保存到图片库；参考图改图最多支持 16 张参考图
+- 「文生图」和「图生图」使用各自独立的模型版本页（主模型可选 H3-Image 或 Ideogram 4.6），LoRA 分开配置；H3-Image 图生图可以另配视频 VAE 来编码参考图。旧的合并图片配置会自动一次性拆分，不提供「从文生图复制」按钮；全新安装不会预建空的模型版本
+- 生成首尾帧、参考图、Tela 分镜剧本、人物替换和场景替换视频；人物替换支持由 harness 驱动的 AI 读图：放 1–4 张参考图（不要求固定分组或脸部特写/三视图配对），在「目标与参考图映射」中写清每张参考图对应哪个人，模型读取固定 skill 和可编辑补充经验后自己写官方 MiniMax-H3 六段式，harness 校验并最多修复一次（模型不调用工具，需要支持图片输入的模型）；人物替换参考图可不钉帧，场景替换目标帧建议钉帧
+- 分镜剧本：新增「分镜·首尾帧」和「分镜·参考图」两个页签，按 Tela Multi-Shot Storyboard 编辑整份 `shots`（每镜提示词、时长、chain、首帧/尾帧、参考素材、种子、CFG、负面提示词、RefMod）；一次提交，由 Tela 在同一个引擎上顺序渲染并自动接帧拼接成一条成片，中间镜头不单独保存。AI 可在提交前按 Tela 分镜和 H3 提示词要求写好整份分镜；AI 生成会替换当前镜头，并先确认。分镜需要 Tela 0.6.0 或更高版本
+- 文生图、参考图改图（H3-Image / Ideogram 4.6）和底图重绘：结果保存到图片库；参考图改图最多支持 16 张参考图
 - 顶部硬件状态行的「DSH 本地生图 / 改图能力」开关打开后，DSH 对话中提供 `tela_generate_image`（使用文生图）和 `tela_edit_image`（使用图生图）；两个图片模型页都必须通过配置检查
 - 参考图页音频可选“自动 / 沿用参考视频原声 / 生成 / 无音频”；自动在只有一个带原声的参考视频且没有额外音频时沿用原声。参考图、参考视频画面、参考原声、额外音频都会显示引用标签；额外音频区默认收起，需要时再点“添加额外音频”。参考视频自带的声音和额外音频的编号关系会明确显示；写完提示词后可用“规范提示词”把口语化的素材引用改成正确标签，AI 扩写也使用同一份标签清单
-- 首尾帧的音频只有“生成音频 / 无音频”两个显式选项，默认生成音频（不再提供“自动”）；长视频也只提供“生成音频 / 无音频”，人物替换 / 场景替换固定沿用引导视频原声
+- 首尾帧的音频只有“生成音频 / 无音频”两个显式选项，默认生成音频（不再提供“自动”）；分镜剧本也只提供“生成音频 / 无音频”，人物替换 / 场景替换固定沿用引导视频原声
 - 人物替换 / 场景替换的参考图槽与首尾帧共用拖动、粘贴、上传、更换和放大逻辑；下方任务结果也与首尾帧使用同一套任务行
 - 超分：支持 **RelayVSR** 和 **SeedVR2**，超分模型和配套 VAE 都保存在超分功能的模型版本里；超分任务列表按创建时间倒序显示，新任务在上
 - 视频库：共用播放器完整载入后使用浏览器原生控制条播放（可靠拖动和点击跳转）、打开文件夹、删除、合并所选、续首帧/续参考图、自动保存、缩略图和运行信息
-- 用 DSH 已配置的对话模型做 AI 扩写和长视频动态规划/逐段提示词写作：按功能选择提示词风格；长视频的规划与逐段写作使用固定 skill，所选提示词风格用于逐段提示词正文（风格 extra 中标题写明输出模式、输出格式或双语交付的章节，例如 Mode A–J 路由，在长视频写作时会被忽略，不修改风格文件）；所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），自定义风格可以追加自己的要求并调整内容、风格和镜头偏好，但不能改变正文语言；标准 H3 按官方 h3-prompt-writing，标准风格不预置额外的可选要求；「规范提示词」不套用风格
-- 主提示词区和长视频区都从提示词风格菜单底部进入“管理提示词风格…”；按功能列出提示词风格，可以新建、复制、删除并进入详情编辑。H3 字段、结构、标签和原文保留规则固定，其余要求由用户添加
+- 用 DSH 已配置的对话模型做 AI 扩写和 Tela 分镜剧本写作：按功能选择扩写 Skill；分镜写作一次写出整份 Tela 分镜，在渲染前固定所有镜头提示词；所选分镜扩写 Skill 的正文需求会用于该次生成（Skill extra 中标题写明输出模式、输出格式或双语交付的章节，例如 Mode A–J 路由，在分镜写作时会被忽略，不修改 Skill 文件）；所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），自定义 Skill 可以追加自己的要求并调整内容、风格和镜头偏好，但不能改变正文语言；标准 H3 按官方 h3-prompt-writing，标准 Skill 不预置额外的可选要求；「规范提示词」不套用 Skill 内容；首尾帧的 AI 扩写和规范提示词把每个时间区间单独成行，时长按界面请求值执行
+- 首尾帧和参考图长视频可使用 Tela 上下文窗口：**自定义长视频分窗**（默认不开启；不开启时由 Tela 按默认方式处理长视频）预填官方推荐值 124 / 22 / warmup:4:5 / local，可设置窗口帧数、重叠帧数、融合方式和 RoPE。提示词保持原格式，不按窗口拆分；参考素材作用于所有窗口；DWD 和二采版本不支持
+- 主提示词区和分镜页都从扩写 Skill 菜单底部进入“管理扩写 Skill…”；按功能列出 Skill，可以新建、复制、删除并进入详情编辑。H3 字段、结构、标签和原文保留规则固定，其余要求由用户添加
 - 模型配置保存先检查再决定是否写盘；检查通过后保存并关闭，发现问题可返回修改，或保存为草稿并关闭
 - 中英文界面切换；新生成文件的默认文件名跟随当前界面语言
+- 顶栏提供两个只读更新检查：「检查 Tela 更新」对比本机引擎和 GitHub 最新 Release，「检查插件更新」对比当前工作台插件和 npm 最新版本
+- 清空草稿会重置工作台表单，并隐藏已完成/已失败的超分、人物替换和分镜生成记录；运行中或排队中的任务及已生成文件保持不变
 
 ### 更新记录
 
 完整列表见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **v1.7.0** — Tela 原生多镜分镜剧本替换旧的分段长视频：支持 AI 一次写出或手动编辑 1–64 个镜头，一次提交由 Tela 顺序渲染、接帧并拼接成一条视频；每镜支持参考素材、首尾帧、种子、CFG、负面提示词和 RefMod。新增 Ideogram 4.6 图片模型、可选的自定义长视频分窗、浮动资源滑块、更清晰的分镜草稿清理行为和整理后的帮助/文档界面。分镜需要 Tela 0.6.0 或更高版本；文档适配 Tela 0.6.1。
 - **v1.6.0** — 人物替换（原换人）改为支持 1–4 张独立参考图，不再固定两张一组；新增逐张目标映射，并在目标映射标签中建议近景用一张、中远景用两张；场景替换（原换场景）同步改名；文档测试版本同步为 DSH 0.3.0-rc.5 / Tela 0.5.26。
 - **v1.5.0** — 长视频默认改为 AI 规划、动态尾帧续写：harness 决定 2–12 段和每段帧数（5–362，`17n+5`），在每段生成前按真实起始帧写该段提示词，校验计划/分段结果并显示实际提示词；包含首帧缺图提醒、提示词风格输出格式隔离、声音锚点校验、英文进度提示、Node 测试以及中英文和开发文档更新。旧的单次 `/long-video/prompt` 路由和 AI 写长文按钮已移除；保留手动分镜。
 - **v1.4.0** — 共用播放器改为先完整载入文件再使用浏览器原生控制条，拖动与跳转更可靠；人物替换 AI 读图改为 skill 驱动的有边界 harness，固定每组两张参考图、要求用户明确映射，并在校验后最多修复一次；正在执行或排队的人物替换任务与已完成/已失败的生成结果分开展示，清空草稿只清空已完成/已失败的人物替换结果。
@@ -193,13 +200,13 @@ This is an unofficial community integration. If you are unsure whether your use 
 - 目前**仅支持 Windows**
 - DSH `^0.3.0-rc.2`（已在 DSH 0.3.0-rc.5 上测试）
 - 支持 tela 的 NVIDIA 显卡和驱动
-- tela（测试版本 0.5.26）、ffmpeg/ffprobe 和 MiniMax-H3 / H3-Image 模型文件
+- tela 0.6.1（分镜需要 0.6.0 或更高版本）、ffmpeg/ffprobe 和 MiniMax-H3 / H3-Image 模型文件
 
 ### 模型下载
 
 点顶栏 **说明文档** 旁边的 **模型下载**，或直接看 [docs/MODELS.md](docs/MODELS.md)。每个模型都列出国内（`hf-mirror.com` 镜像）和国外（Hugging Face）两个直链，按功能分组。**文件名不要改。**
 
-**生图模型（H3-Image）特别说明：** 文生图/图生图必须使用 Tela 支持的 H3-Image 主模型。**普通的 ComfyUI / Comfy-Org NVFP4 H3-Image 主模型不能用于 Tela**，例如 `Comfy-Org/MiniMax-H3-Image` 里的 `diffusion_models/minimax_h3_image_pruned_nvfp4.safetensors` 和社区 ComfyUI NVFP4 生图包；它们即使文件名里有 `nvfp4` 也不能填进 Tela。请使用下载页列出的 Comfy-Org H3-Image INT8 convrot、Sfumato INT4/W4A8 或 Sfumato NVFP4（仅 Blackwell）模型。NVFP4 只支持 Blackwell（RTX 50 系 / RTX PRO 6000 / GB10）；RTX 30/40 请用 INT8 或 INT4。
+**生图模型特别说明：** H3-Image 与 Ideogram 4.6 是两套模型，不能混用文件。H3-Image 文生图/图生图必须使用 Tela 支持的 H3-Image 主模型。**普通的 ComfyUI / Comfy-Org NVFP4 H3-Image 主模型不能用于 Tela**，例如 `Comfy-Org/MiniMax-H3-Image` 里的 `diffusion_models/minimax_h3_image_pruned_nvfp4.safetensors` 和社区 ComfyUI NVFP4 生图包；它们即使文件名里有 `nvfp4` 也不能填进 Tela。请使用下载页列出的 Comfy-Org H3-Image INT8 convrot、Sfumato INT4/W4A8 或 Sfumato NVFP4（仅 Blackwell）模型。NVFP4 只支持 Blackwell（RTX 50 系 / RTX PRO 6000 / GB10）；RTX 30/40 请用 INT8 或 INT4。Ideogram 4.6 固定使用 `ideogram_4.6_int8_convrot.safetensors`（或 BF16 大显存版）+ `qwen3vl_8b_int8_convrot.safetensors` + `flux2-vae.safetensors`。
 
 ### 安装
 
@@ -214,7 +221,7 @@ This is an unofficial community integration. If you are unsure whether your use 
    - GitHub Release 安装包：
 
      ```powershell
-     dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.6.0/dsh-tela-1.6.0.tgz
+     dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.7.0/dsh-tela-1.7.0.tgz
      ```
 
    - 或直接安装 GitHub 仓库：
@@ -228,7 +235,7 @@ This is an unofficial community integration. If you are unsure whether your use 
 3. 启用插件，点击左侧边栏的 **Tela**。
 4. 用「一键下载并安装」安装 tela 和 ffmpeg，或在「引擎设置」里指定已有的 `tela.exe`。安装器会分 24 段并发下载 tela，优先走经 SHA-256 校验的 `gh-proxy.com` / `ghproxy.net` 镜像（GitHub 作为回退），卡住的分块会自动重试，校验通过的缓存包会复用；在下载 tela 或自动安装 ffmpeg 的阶段都可以点击「取消安装」中止。
 5. 点顶栏 **说明文档旁边的“模型下载”**（或看 [docs/MODELS.md](docs/MODELS.md)），按自己的显存档位下载模型，放到任意目录；已经在 ComfyUI 里且 Tela 兼容的文件也可以直接用。
-6. 在模型功能里，点页签旁的模型版本（如「首尾帧 | Pika H3」），或点「修改配置」。全新安装还没有模型版本：打开「修改配置」，点「＋ 新增版本」，填写名称、类型和文件路径。模型配置顶部会自动扫出 Tela 模型目录；如果模型在 ComfyUI 里，先点「添加 ComfyUI 目录」选择 ComfyUI 的 `models` 文件夹，再点「重新扫描」。配置窗口按「功能 → 模型版本 → 文件与参数」三级操作：每个模型文件有地址输入框、「选择文件」按钮和候选下拉，可以从扫描结果里选，也可以直接填写或选择任意路径。版本名称自己填写，例如 Pika H3、Pi H3。「文生图」和「图生图」现在是两个独立的模型版本页（主模型都是 H3-Image），可以分别设置 LoRA；图生图版本还可以单独选择视频 VAE 来编码参考图。旧的合并配置会自动迁移：原图片版本保留给文生图，图生图自动获得一份基础模型文件副本和旧版本选过的视频 VAE（如有），但不会复制 LoRA，也不提供「从文生图复制」按钮。
+6. 在模型功能里，点页签旁的模型版本（如「首尾帧 | Pika H3」），或点「修改配置」。全新安装还没有模型版本：打开「修改配置」，点「＋ 新增版本」，填写名称、类型和文件路径。模型配置顶部会自动扫出 Tela 模型目录；如果模型在 ComfyUI 里，先点「添加 ComfyUI 目录」选择 ComfyUI 的 `models` 文件夹，再点「重新扫描」。配置窗口按「功能 → 模型版本 → 文件与参数」三级操作：每个模型文件有地址输入框、「选择文件」按钮和候选下拉，可以从扫描结果里选，也可以直接填写或选择任意路径。版本名称自己填写，例如 Pika H3、Pi H3。「文生图」和「图生图」现在是两个独立的模型版本页（主模型可选 H3-Image 或 Ideogram 4.6），可以分别设置 LoRA；H3-Image 图生图版本还可以单独选择视频 VAE 来编码参考图。旧的合并配置会自动迁移：原图片版本保留给文生图，图生图自动获得一份基础模型文件副本和旧版本选过的视频 VAE（如有），但不会复制 LoRA，也不提供「从文生图复制」按钮。
 
 升级说明：旧版本的模型预设会在插件首次加载时迁移为每个功能的版本，并自动备份为 `tela-workbench.v1-backup-*.json`。迁移出的版本带「请确认」标记，需要打开「修改配置」，核对文件并勾选迁移确认后才能启动引擎。所有模型都按绝对路径使用；VAE 可以留在 ComfyUI 的嵌套子文件夹里，不再需要复制到平铺目录。文生图 / 图生图拆分配置是自动的一次性迁移：原图片版本留给文生图，图生图得到基础文件副本和旧版本选过的视频 VAE（如有）；LoRA 不会复制，也没有复制按钮。
 
@@ -246,6 +253,9 @@ The plugin source is plain JavaScript for the DSH Host and Client:
 
 - `index.js` — Host plugin (engine setup, local HTTP routes, jobs, files, tela integration)
 - `client.js` — Client plugin (DSH panel, slots, forms, video library)
+- `storyboard-harness.js` — Tela storyboard JSON parsing and validation plus Expansion-Skill section filtering
+- `prompt-format.js` — layout-only First/Last frame timeline formatting
+- `window-options.js` — Tela window-option builder for First/Last frame and Reference long clips
 - `locale/` — DSH plugin-manager metadata
 - `docs/` — detailed documentation (English in `docs/en/`, Chinese in `docs/`)
 
@@ -254,4 +264,8 @@ The plugin has no npm runtime dependencies and no install-time build scripts. Ch
 ```bash
 node --check index.js
 node --check client.js
+node --check storyboard-harness.js
+node --check prompt-format.js
+node --check window-options.js
+node --test test/storyboard-harness.test.mjs test/storyboard-style.test.mjs test/prompt-format.test.mjs test/window-options.test.mjs
 ```

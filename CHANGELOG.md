@@ -2,6 +2,201 @@
 
 Notable user-visible changes to Tela Workbench. English and Chinese sections are provided for each release.
 
+## v1.7.0 — 2026-12-26
+
+### English
+
+#### Ideogram 4.6 image models
+
+- Text to image and Image edit model versions can now use **Ideogram 4.6** as a main-model type. The image pages validate and start Ideogram's DiT, Qwen3-VL 8B text encoder, and Flux.2 VAE; Image edit does not require an H3 video VAE.
+- H3-Image versions remain on the 32B text encoder / H3 image VAE path, and the two model families cannot be mixed in one version.
+- The model download list now includes the Ideogram 4.6 INT8/BF16 DiT, Qwen3-VL 8B text encoder, and Flux.2 VAE.
+
+#### Workbench header and language switch
+
+- Removed the "MiniMax-H3 local engine" subtitle from the workbench header.
+- The language switch now keeps the native label `中文` in the English UI instead of translating it to "Chinese".
+
+#### In-app documentation cleanup
+
+- Reorganized the Documentation dialog into compact tables for quick start, model selection, existing models/Tela setups, feature usage, prompts, and links.
+- Removed redundant prose and the panel-opening instructions; kept the key warnings, model combinations, and refresh/clear-draft behavior.
+- Removed the obsolete long-video screenshot from the packaged screenshot manifest and deleted its asset.
+
+#### Model downloads page cleanup
+
+- Replaced the VRAM choice cards and long compatibility paragraphs with tables for VRAM tiers, matching rules, and configuration warnings.
+- Grouped model files under category headings and combined the mirror and Hugging Face links into one download column; removed repeated category badges and redundant notes.
+- Added English translations for the Ideogram 4.6 model rows.
+
+#### Top bar action buttons
+
+- Gave **Refresh** and **Clear draft** the same solid blue accent fill so both stand out from the neutral utility buttons; removed the ellipsis from the Clear draft label.
+
+#### Separate Tela and plugin update checks
+
+- Replaced the Engine card's ambiguous "Check for updates" button with two top-bar buttons left of the language switch: **Check Tela update** (engine version vs. the latest GitHub release) and **Check plugin update** (Workbench plugin version vs. the latest npm release).
+- Results now name the checked component; both checks are read-only and do not install updates.
+- Removed the old "tela version v…" label and link from the Engine card header.
+
+#### Engine settings cleanup
+
+- The **Engine settings** and **Free VRAM** buttons now use the same height as the neighboring start/stop engine buttons.
+- Reduced the Engine settings modal note to a short pointer to Edit model configuration, and removed the redundant helper text below the tela.exe input.
+
+#### Library copy
+
+- Replaced the log-like "Saving to output\video…" line with a standard **Save location:** label followed by the actual directory.
+- Rewrote the empty state as "No saved videos yet. After generation finishes, click Save to see it here." and removed the outdated "素材队列" reference.
+- Applied the same **Save location:** label to the Image library and rewrote its empty state to say that generated images are saved here automatically.
+
+#### Feature tab hints
+
+- Rewrote the small hints under all feature tabs in a consistent, formal style, removing implementation details such as output folders and pipeline names; added clearer descriptions for Reference, Image and Image edit, Redraw, Person replacement, Scene replacement, Upscale, and the library/log tabs.
+
+#### First/Last frame labels
+
+- Removed the redundant "首尾帧（FL2VA）" heading from the First/Last frame shot card and dropped "（可选）" from the 首帧 / 尾帧 field labels.
+
+#### Reference slot label
+
+- Removed the redundant "（可选）" suffix from empty reference image/video slots; the label now reads "参考图 / 视频".
+
+#### Image prompt cleanup
+
+- Removed the redundant output-folder suffix from the Text to image, Image edit, and Redraw headers.
+- Removed the Fixed base feature (selector, template marking, and automatic prompt prefix). The prompt template library and per-mode prompt settings remain; Fixed base will be redesigned later.
+- Removed the duplicate "参考图改图" suffix from the Image edit header, leaving just the model name like Text to image.
+
+#### Expansion Skills and First/Last frame prompt layout
+
+- Upgraded the existing per-function prompt styles to **Expansion Skills** across the UI, menus, error messages, help text, and documentation. Stored `promptProfiles` data, API routes, and the standard profile IDs stay compatible.
+- The model-facing user requirements block is now labelled "User expansion skill".
+- For First/Last frame, both **AI expand** and **Format prompt** now write each time range in `integrated_multimodal_description` on its own line, with later `[Shot N]` labels starting on a new line. A layout-only Host pass adds the line breaks and indentation without changing wording.
+- First/Last frame duration follows the requested value, with no 15- or 60-second cap; long clips use Tela windowing. The manager shows the timeline layout and duration rules as fixed workbench conventions.
+
+#### First/Last frame and Reference custom long-video windows
+
+- Added an optional **Custom long-video windows** control to the First/Last frame and Reference pages. It is off by default; when off, Tela's default long-video handling is used. When enabled, it pre-fills the official recommended values 124 frames / 22 overlap / `warmup:4:5` / `local`, and lets users edit window frames, overlap frames, blend mode and its optional parameters, and RoPE.
+- Window settings are sent to Tela through its existing `options` field as `window-frames`, `window-overlap`, `window-blend`, and `window-rope`; prompts keep their existing formats (FL2VA single timeline, Ref2VA six-part prompt) without per-window `||` splitting. Reference images, videos, and audio apply to every window.
+- Prompt expansion for First/Last frame and Reference no longer caps the requested duration at 60 seconds, so long clips get a full-duration prompt. DWD and two-stage versions do not support windowing and are blocked in the UI and Host.
+- The unsupported custom-window message now names DWD / two-stage model versions consistently.
+
+#### Floating resource sliders
+
+- The Engine card keeps compact VRAM/GPU inputs inline in its header, replacing the dropdown presets and custom mode. Focusing an input opens a floating slider overlay above the page without reflowing the card; dragging it fills the input live.
+- VRAM is entered in GB (1–installed VRAM) with the **Auto** button inside the slider popover; GPU is 10–100%. Manual edits are committed only by Done or Enter. Any other way of closing the popover (clicking outside, focus leaving) cancels the edit and restores the saved value; invalid values get a red outline and are not saved.
+- The VRAM and GPU inputs are slightly wider so decimal values such as `15.5` remain fully legible.
+
+#### Tela multi-shot storyboards replace the long-video writer
+
+- Replaced the old AI-planned, segment-by-segment long-video feature with Tela native **Multi-Shot Storyboard** support. The two new tabs **Storyboard · First/Last frame** and **Storyboard · Reference** submit one `shots` job containing 1–64 shots; Tela renders the shots in order on one loaded engine, chains the previous shot's actual final frame by default, and concatenates one final video. Intermediate shot files are not saved separately.
+- Every shot supports prompt, duration, Tela `chain`, first/last frames, image/video/audio references, seed, CFG, negative prompt, and RefMod. Per-shot media is sent over the Tela HTTP API as data URIs, so no `--allow-local-paths` server flag is needed. The old 2–12 clip / 5–362 frame / 15-second limits and custom segment concatenation were removed.
+- Added `POST /storyboard/plan`: the configured DSH chat model writes a complete Tela storyboard in one pass (per-shot prompt, seconds, and chain) before any render. Only the `prompt`, `seconds`, and `chain` fields are generated; media and advanced fields are added in the editor. The selected Storyboard Expansion Skill is applied, with delivery-mode sections ignored. The configured model can write FL2VA or Ref2VA storyboards, and each shot prompt follows the official H3 prompt structure for that pipeline.
+- Added `POST /storyboard/jobs`: the whole shots array is submitted once. New job records carry `kind: "storyboard"`, shot count, and pipeline, and the Storyboard page shows its own progress/result list through the shared job panel.
+- Removed the old `/long-video/plan`, `/long-film/start`, and `/long-film/cancel` routes, the `longFilm` runtime state and segment runner, `longfilm-harness.js`, and the bundled `skills/long-video/` planning skills. First/Last frame and Reference prompt expansion, custom windows for single long clips, and the existing libraries remain unchanged.
+- Replaced `test/longfilm-harness.test.mjs` with `test/storyboard-harness.test.mjs` and `test/storyboard-style.test.mjs`; updated package metadata, in-app help, README, and documentation.
+- Simplified the Storyboard UI: removed duplicate technical subtitles, starts with no shots, hides the total duration until all shot durations are filled, explains CFG / RefMod / first and last frame in plain language, aligns the AI expand and Expansion Skill buttons, and shortens the name field.
+- Clear draft now also hides completed/failed storyboard job records on both Storyboard pages; running or queued jobs and generated files remain untouched.
+- Storyboard rendering requires Tela 0.6.0 or newer. Tela 0.5.26's new multi-shot HTTP path could reset the checkpoint between shots and fall back to the default preset; the upstream fix shipped in Tela 0.6.0. The documented Tela version is now 0.6.1.
+
+### 中文
+
+#### Tela 分镜剧本替换旧长视频
+
+- 旧版 AI 规划、逐段生成的长视频功能已替换为 Tela 原生 **Multi-Shot Storyboard**。新增「分镜·首尾帧」「分镜·参考图」两个页签，整份 `shots`（1–64 镜）一次提交；Tela 在一个已加载的引擎上按顺序渲染，默认用上一镜的实际最后一帧接下一镜，并把所有镜头拼成一条成片。中间镜头文件不单独保存。
+- 每镜支持 prompt、时长、Tela `chain`、首帧/尾帧、图片/视频/音频参考素材、种子、CFG、负面提示词和 RefMod。每镜媒体通过 Tela HTTP API 以 data URI 发送，不需要 `--allow-local-paths` 启动参数。旧的 2–12 段 / 5–362 帧 / 15 秒上限以及自定义逐段拼接逻辑已移除。
+- 新增 `POST /storyboard/plan`：由 DSH 当前配置的对话模型一次写出完整的 Tela 分镜（每镜 prompt、seconds、chain），渲染前固定；只生成 `prompt` / `seconds` / `chain`，首帧/尾帧、参考素材和其他高级字段在分镜编辑器里补。所选分镜扩写 Skill 会生效，输出模式类章节会被忽略。支持 FL2VA / Ref2VA 分镜，每镜提示词按该管线对应的 H3 官方结构书写。
+- 新增 `POST /storyboard/jobs`：整份 `shots` 一次提交。新任务记录带 `kind: "storyboard"`、镜头数和管线标记，分镜页通过共用任务面板单独显示进度和结果。
+- 移除 `/long-video/plan`、`/long-film/start`、`/long-film/cancel` 路由、`longFilm` 运行状态和逐段执行器、`longfilm-harness.js` 以及自带的 `skills/long-video/` 规划 skill。首尾帧 / 参考图的提示词扩写、单段长视频的自定义分窗和现有素材库保持不变。
+- 用 `test/storyboard-harness.test.mjs` 与 `test/storyboard-style.test.mjs` 替换 `test/longfilm-harness.test.mjs`；同步更新包元数据、说明文档、README 和开发文档。
+- 简化分镜页界面：去掉重复的技术性副标题，初始不预建镜头；所有镜头都填写时长后才显示总时长；用易懂的中文说明 CFG / RefMod / 首帧 / 尾帧；统一 AI 扩写与扩写 Skill 按钮大小；缩短名称输入框。
+- 清空草稿现在也会隐藏两个分镜页中已完成/已失败的任务记录；正在执行或排队中的任务及已生成的文件保持不变。
+- 分镜渲染现在要求 Tela 0.6.0 或更高版本：Tela 0.5.26 的新多镜 HTTP 接口可能在逐镜渲染时重置并回退到默认预设，该问题已在 Tela 0.6.0 修复。文档适配版本更新为 Tela 0.6.1。
+
+
+#### Ideogram 4.6 图片模型
+
+- 「文生图 / 图生图」的模型版本新增 **Ideogram 4.6** 主模型类型；插件会校验并启动 Ideogram 的 DiT、Qwen3-VL 8B 文本编码器和 Flux.2 VAE，图生图不需要 H3 视频 VAE。
+- H3-Image 版本仍然使用 32B 文本编码器和 H3 图片 VAE，两套模型文件不能混用。
+- 模型下载列表新增 Ideogram 4.6 的 INT8/BF16 主模型、Qwen3-VL 8B 文本编码器和 Flux.2 VAE。
+
+#### 顶部栏与语言切换
+
+- 移除工作台标题旁的「MiniMax-H3 本地引擎」副标题。
+- 英文界面下的语言切换按钮保留原文「中文」，不再翻译成 "Chinese"。
+
+#### 说明文档整理
+
+- 「说明文档」改成表格：快速开始、模型选型、已有模型或 Tela、功能速查、提示词与 AI、相关链接。
+- 删除重复的长段落和打开面板说明，只保留关键警告、模型组合和刷新 / 清空草稿行为。
+- 从打包截图清单中移除旧长视频截图并删除对应资源。
+
+#### 模型下载页整理
+
+- 把显存档位卡片和长段兼容性说明改成表格：显存档位、配套规则、配置提醒。
+- 模型文件按类别标题分组，把国内 / 国外链接合并到「下载」一列；去掉重复的分类徽标和多余说明。
+- 补齐 Ideogram 4.6 模型行的英文翻译。
+
+#### 顶栏操作按钮
+
+- 「刷新」和「清空草稿」统一改用同一个实心蓝色强调底色，和其余灰色工具按钮区分开；去掉按钮文字后的省略号。
+
+#### 区分 Tela 与插件更新检查
+
+- 移除引擎卡里含义模糊的「检查更新」按钮；顶栏语言切换按钮左侧新增「检查 Tela 更新」和「检查插件更新」。
+- 前者只读比对本地 Tela 引擎与 GitHub 最新 Release，后者只读比对本地工作台插件与 npm 最新版本；结果会明确写出检查对象，暂不自动安装更新。
+- 移除引擎卡顶部的「tela 版本 v…」文字和链接。
+
+#### 引擎设置整理
+
+- 「引擎设置」和「释放显存」按钮改为与旁边的启动 / 停止按钮同高。
+- 引擎设置弹窗里的说明精简为一句「这里只保存 tela.exe」和一句模型配置指向，并删除 tela.exe 输入框下方重复的提示文字。
+
+#### 图库文案
+
+- 把「输出到 tela 安装文件夹下的 output\video」这种日志式说法改成「保存位置：」加实际目录。
+- 空状态改成「还没有保存的视频。生成完成后点击「保存」，即可在这里查看。」，去掉已经不一致的「素材队列」称呼。
+- 图片库也改用「保存位置：」加实际目录，并把空状态改成「还没有图片。生成后会自动保存到这里。」
+
+#### 功能页签提示文案
+
+- 统一改写首尾帧及其他功能页签的小字提示，改为更正式的表述，并去掉输出目录、管线名称等实现细节；补充了参考图、文生图、图生图、重绘、人物替换、场景替换、超分以及图库 / 日志页签的说明。
+
+#### 首尾帧标签
+
+- 去掉首尾帧卡片里重复的「首尾帧（FL2VA）」标题，以及首帧、尾帧标签里的「（可选）」。
+
+#### 参考图槽标签
+
+- 参考图页的空槽标签从「参考图 / 视频（可选）」改为「参考图 / 视频」。
+
+#### 文生图提示清理
+
+- 去掉文生图、图生图和重绘标题后面的输出目录说明。
+- 移除固定底稿功能（界面选择、模板标记和生成时自动拼接）；提示词模板库和按模式的提示词设置保留，固定底稿之后重做。
+- 图生图标题后面重复的「参考图改图」也去掉了，和文生图一样只保留模型名。
+
+#### 扩写 Skill 与首尾帧提示词排版
+
+- 将现有的按功能「提示词风格」统一升级为 **扩写 Skill**，覆盖界面、菜单、报错、帮助和文档。底层 `promptProfiles` 数据、接口路由和标准配置 ID 保持兼容。
+- 发给模型的用户要求块改名为「User expansion skill」。
+- 首尾帧的 **AI 扩写** 和 **规范提示词** 都会把 `integrated_multimodal_description` 中的每个时间区间写成单独一行，后续 `[Shot N]` 另起一行。Host 返回前只做换行和缩进整理，不改正文。
+- 首尾帧时长按界面请求值执行，不再套用 15 秒或 60 秒上限；长视频由 Tela 窗口化生成。管理窗口会将时间线排版和时长规则列为工作台固定约定。
+
+#### 首尾帧和参考图自定义长视频分窗
+
+- 首尾帧和参考图页新增可选的 **自定义长视频分窗**，默认不开启；不开启时由 Tela 按默认方式处理长视频。开启时预填官方推荐值 124 帧 / 22 重叠 / `warmup:4:5` / `local`，可修改窗口帧数、重叠帧数、融合方式及其可选参数，以及 RoPE。
+- 窗口参数通过 Tela 已有的 `options` 字段发送为 `window-frames`、`window-overlap`、`window-blend`、`window-rope`；提示词保持原格式（首尾帧一条时间线、参考图六段式），不按窗口生成 `||` 分段；参考图、参考视频和音频会作用于所有窗口。
+- 首尾帧和参考图的提示词扩写都不再把请求时长截在 60 秒，长片段也能得到完整时长的提示词；DWD 和二采版本不支持窗口化，界面和 Host 都会拒绝。
+- 统一不支持自定义长视频分窗的提示文案，明确指出 DWD / 二采模型版本不支持。
+
+#### 显存 / GPU 滑杆浮层
+
+- 引擎卡顶部保留紧凑的显存 / GPU 输入框，位置不展开；聚焦输入框时才在页面上层弹出滑杆浮层，不改变页面布局；拖动时实时回填输入框。
+- 显存按 GB 输入（范围 1–本机显存），「自动」按钮放在滑杆浮层里；GPU 范围 10–100%。手动修改的值只有点确定或回车才提交；其他方式关闭浮层（点击外部、焦点离开）都视为取消，输入框恢复为原来的值。无效值标红且不保存。
+- 显存和 GPU 输入框略微加宽，`15.5` 这类带小数点的数值也能完整显示。
+
 ## v1.6.0 — 2026-12-24
 
 ### English

@@ -33,11 +33,11 @@ window.__ModuleLoader__.load({
     const brandTitle = () => (uiLang === 'en' ? 'Tela Workbench' : 'Tela 工作台')
     const brandDescription = () => (uiLang === 'en'
       ? 'Install and configure the engine; generate long videos / first-last frame / reference / remake / upscale and manage clips'
-      : '安装、配置引擎，生成长视频 / 首尾帧 / 参考图 / 人物替换 / 超分并管理成片')
+      : '安装、配置引擎，生成 Tela 分镜剧本 / 首尾帧 / 参考图 / 人物替换 / 超分并管理成片')
 
     const PROMPT_PREF_KEY = 'tela-workbench.prompt-prefs.v1'
     const PROMPT_GROUP_IDS = ['fl', 'ref', 'long']
-    const PROMPT_GROUP_LABELS = { fl: '首尾帧', ref: '参考图', long: '长视频' }
+    const PROMPT_GROUP_LABELS = { fl: '首尾帧', ref: '参考图', long: '分镜剧本' }
     const PROMPT_DEFAULT_IDS = {
       fl: 'default-fl-standard',
       ref: 'default-ref-standard',
@@ -62,20 +62,28 @@ window.__ModuleLoader__.load({
         '总时长必须匹配请求的片长；参考标签保持一致；优先具体视觉和声音细节。',
       ],
       long: [
-        '每个片段使用 H3 三段式字段名与顺序：integrated_multimodal_description → overall_soundscape → non_diegetic_music。',
-        'FL2VA 官方指南一般偏好单镜头；用户明确要求，或故事/整体想法明确写了切镜头、镜头切换时，会使用多镜头并写 [Shot N]。若提供尾帧，尾帧必须在最后一个 [Shot N] 的结尾到达。',
-        '每个片段的镜头标签和时间记法固定：[Shot 1] 无时间戳；后续用 [Shot N] At MM:SS.mmm, ...；切点严格递增并留在当前片段时长内。',
-        '标准 H3 的 rewrite sections 用英文；对白、歌词、画面可见文字保留原文，不翻译；对白使用 (S1) says <d>[语言] ...</d> 形式。',
+        '按当前模型执行 H3 官方固定结构：首尾帧使用 integrated_multimodal_description → overall_soundscape → non_diegetic_music；参考图使用 subject_definitions → summary → retention_analysis → detailed_description → overall_soundscape → non_diegetic_music。',
+        '每个分镜镜头只写一个连续 H3 镜头：[Shot 1]，不写 [Shot 2] 或内部切镜；镜头切换由 Tela Storyboard 的 shots 条目表示。',
+        'FL2VA 的每个时间区间单独一行，从 0.00 开始、覆盖该镜 seconds、无缺口无重叠，使用 2–3 个节拍段。',
+        '标准 H3 的描述用英文；对白、歌词、画面可见文字保留原文，不翻译；对白使用 (S1) says <d>[语言] ...</d> 形式。',
         '每个镜头写清构图、主体、环境、动作、摄影机、声音和参考内容出现位置；避免情节概述、未定义参考标签和时长不匹配。',
-        '每段总时长必须匹配该段时长；参考标签保持一致；优先具体视觉和声音细节；使用关键帧时说明衔接。',
+        '每镜总时长必须匹配该镜 seconds；参考标签保持一致；优先具体视觉和声音细节。',
       ],
     }
     const PROMPT_PLUGIN_REQUIREMENTS = {
-      fl: [],
-      ref: [],
+      fl: [
+      '每个时间区间单独一行，下一段换行；后续 [Shot N] 也另起一行，不要挤在同一行。',
+      '时长按界面请求的片长执行，不套用 15 秒或 60 秒上限；长视频由 Tela 窗口化生成，时间线必须覆盖完整片长。',
+      ],
+      ref: [
+      '时长按界面请求的片长执行，不套用 15 秒或 60 秒上限；长视频由 Tela 窗口化生成，时间线必须覆盖完整片长。',
+      ],
       long: [
-        '长视频片段数量与每段时长由界面字段决定；输出使用 片段1：、片段2：… 标记。',
-        '后续片段自动接上一段最后一帧，保持人物、场景、光线和动作连续。',
+        '使用 Tela Multi-Shot Storyboard 的 shots 数组：1–64 镜，每镜一次独立渲染，Tela 负责按顺序接帧、拼接和输出。',
+        '所有镜头提示词在提交渲染前写好；不再生成计划元数据，也不在生成过程中改写提示词。',
+        '后续镜头默认接上一镜实际最后帧（chain=true）；硬切使用 chain=false；设置首帧时以首帧为准。',
+        '每镜只输出 prompt、seconds、chain；首帧/尾帧、参考素材、种子、CFG、负面提示词、RefMod 由分镜编辑器设置。',
+        '目标总时长只用于指导 AI 选择镜头数量和各镜 seconds，不写入 shots。',
       ],
     }
     function defaultPromptPrefs() {
@@ -108,15 +116,22 @@ window.__ModuleLoader__.load({
       }
       return out
     }
-    const PROMPT_TAB_GROUP = { fl: 'fl', ref: 'ref', feature: 'long' }
+    const PROMPT_TAB_GROUP = { fl: 'fl', ref: 'ref', feature: 'long', feature_ref: 'long' }
     function promptGroupForTab(tab) {
       return PROMPT_TAB_GROUP[tab] || 'fl'
     }
 
     // Filled in below by the translation build; kept as one flat exact-match
     // dictionary, with a phrase fallback for runtime-composed messages.
-    const EN_DICT = {"ComfyUI 用户：打开 ComfyUI 的 vae 文件夹，把里面的 minimax_h3_video_vae_*.safetensors 和 minimax_h3_audio_vae_fp32.safetensors 复制到 tela 安装文件夹下的 model\\vae 里。":"ComfyUI users: open ComfyUI's vae folder and copy minimax_h3_video_vae_*.safetensors and minimax_h3_audio_vae_fp32.safetensors into model\\vae in the tela installation folder.","ComfyUI 用户填好 ComfyUI 模型目录后会自动使用那边的，不用下载；找不到的话，也可以把文本编码器文件复制到 tela 安装文件夹下的 model\\text_encoders 里。":"Once ComfyUI users set the ComfyUI model directory, those models are used automatically and don't need to be downloaded; if you can't find them there, you can also copy the text encoder files into model\\text_encoders in the tela installation folder."," 开发了本地 MiniMax-H3 视频生成引擎。Tela 工作台只是把它包装成 DSH 里更易用的面板；真正的推理、模型、预设和视频生成能力都来自 tela。":" developed the local MiniMax-H3 video generation engine. Tela Workbench just wraps it as an easier-to-use panel in DSH; the actual inference, models, presets, and video generation all come from tela."," 放参考图（最多 9 张）、参考视频、参考音频，写六段式提示词；参考图会按顺序对应 <Picture 1>、<Picture 2> 等标签。":" add reference images (up to 9), reference videos, and reference audio, then write a six-part prompt; reference images correspond in order to <Picture 1>, <Picture 2>, etc.","· INT8 主模型：qwen3vl_32b_minimax_h3_int8_convrot.safetensors（约 27 GB）":"· INT8 main model: qwen3vl_32b_minimax_h3_int8_convrot.safetensors (about 27 GB)","模型放在别的位置（既不在 tela 安装文件夹下的 model 里，也不在 ComfyUI 里）？那就填「模型目录」那一格。":"Models stored elsewhere (neither in model under the tela installation folder nor in ComfyUI)? Then fill in the \"Model directory\" field.","1. 打开「路径设置」，在「ComfyUI 模型目录」填 ComfyUI 的 models 文件夹，保存后会自动扫描。":"1. Open \"Path settings\" and enter ComfyUI's models folder in \"ComfyUI model directory\"; it will scan automatically after saving.","1. 在引擎区点「一键下载并安装」，选一个安装文件夹（建议 D 盘）。插件会自动装 tela 和 ffmpeg。":"1. In the engine section, click \"One-click download and install\" and choose an installation folder (drive D recommended). The plugin will automatically install tela and ffmpeg."," 里 agent-default-model 的 provider / model 两行，然后重启 DSH。":" and set the agent-default-model provider / model lines, then restart DSH."," 把本地 tela（MiniMax-H3 的本地视频生成引擎）接进 DSH。装好后可以在面板里点鼠标完成":" connects the local tela (the local video generation engine for MiniMax-H3) to DSH. After installation, you can do the following in the panel with just mouse clicks: ","· 音频 VAE：如 minimax_h3_audio_vae_fp32.safetensors":"· Audio VAE: e.g. minimax_h3_audio_vae_fp32.safetensors","采样步数表（默认用 pika 版 H3 的 6 步采样，留空用默认；要改必须递减并以 0 结尾）":"Sampling steps table (defaults to 6-step sampling for the pika H3 build; leave empty to use the default; any custom values must decrease and end with 0)","画面比例 / 清晰度 / 音频 是全片共用的；每一段的时长在下面的片段卡片里单独设置。":"Aspect ratio / resolution / audio are shared across the whole video; each segment's duration is set separately in the segment cards below.","「钉帧」把这张固定到某一帧；留空表示不固定。参考帧必须是画过的角色，不是原视频的截图。":"\"Pin frame\" holds this image at a specific frame; leave empty for no pin. Reference frames must be drawn characters, not screenshots from the original video.","2. 主模型、LoRA、文本编码器可以直接复用 ComfyUI 里的；不需要复制。":"2. The main model, LoRA, and text encoder can be reused directly from ComfyUI; no need to copy them.","（宽高取最近 32 倍数，同 ComfyUI；帧数取 17n+5，H3 模型要求）":"(Width and height are rounded to the nearest multiple of 32, same as ComfyUI; frame count follows 17n+5 as required by the H3 model)","提示词里用 <Audio 1> 指定说话人；有音频时提交会自动切到「生成音频」":"Use <Audio 1> in the prompt to specify the speaker; when audio is present, submitting automatically switches to \"Generate audio\"","tela 是底层的视频/音频生成引擎，需要先单独安装（约 500 MB）。":"tela is the underlying video/audio generation engine and must be installed separately first (about 500 MB).","4. 点「启动引擎」，等它显示就绪，去首尾帧页或参考图页提交第一条视频。":"4. Click \"Start engine\", wait until it shows ready, then go to the First/Last Frames tab or Reference Images tab to submit your first video.","新用户（没用过 ComfyUI，本机也没安装 MiniMax 相关模型）":"New users (never used ComfyUI and no MiniMax models installed locally)","后面还有填了提示词的片段；先在片段列表里清空或删除，再减少片段数量":"Later segments still have prompts; clear or delete them in the segment list first, then reduce the number of segments","重新查找 tela.exe 并读取 tela doctor 报告":"Find tela.exe again and read the tela doctor report","六段式提示词：说明人物保留、背景按 <Picture 1> 替换":"Six-part prompt: explain that the person is kept and the background is replaced with <Picture 1>","需要 MiniMax H3 的视频 VAE 和音频 VAE：":"Requires the MiniMax H3 video VAE and audio VAE:","上次会话遗留的超分进程，仍在运行（结束后文件会出现在视频库）":"An upscale process left over from the previous session is still running (the file will appear in the video library when it finishes)","显存上限：限制引擎占用，给别的程序留空间（重启引擎生效）":"VRAM limit: cap engine usage to leave room for other programs (takes effect after restarting the engine)","取一段做新的引导视频（Viggle 建议 3–12 秒）":"Take a segment as the new guide video (Viggle recommends 3–12 s)","2. 如果模型放在别处，把实际路径填进「模型目录」。":"2. If the models are stored elsewhere, enter the actual path in \"Model directory\".","$d.Description = '选择安装文件夹'":"$d.Description = 'Select installation folder'","清空页面里填写的草稿（不会动配置和已生成的文件）":"Clear the draft entered on this page (configuration and generated files are not affected)","很慢或卡住可以取消，改用「打开发布页」手动下载":"If it's very slow or stuck, you can cancel and use \"Open release page\" to download manually","分段长文（每段以「片段1：」「片段2：」开头）":"Segmented script (each clip starts with 片段1： or 片段2：)","_fp32.safetensors）：请放到 ":"_fp32.safetensors): please place it in ","还没有安装 tela：先点「一键下载并安装」":"tela isn't installed yet: click \"One-click download and install\" first","把长文拆成片段，检查后一次性生成整条长视频":"Split the script into segments, review them, then generate the whole long video in one go","关闭之后这些修改（包括文本编码器）会丢掉。":"Closing will discard these changes (including the text encoder).","点一下，自动拆成片段并填到下面的提示词框":"Click to automatically split into segments and fill them into the prompt boxes below","第 0 步：先切到「场景替换」并启动引擎":"Step 0: first switch to \"Scene replacement\" and start the engine","模型（INT4，16G 显存推荐）：":"Models (INT4, recommended for 16G VRAM):","第 0 步：先切到「人物替换」并启动引擎":"Step 0: first switch to \"Person replacement\" and start the engine","# 由插件的预设配置生成，可直接修改":"# Generated from the plugin's preset configuration; you can edit it directly"," · 已请求停止（当前段跑完后停）":" · Stop requested (will stop after the current segment finishes)","还没有配置模型，先去点「配置模型」":"No models configured yet; click \"Configure models\" first"," 帧），请在第 ② 步点「裁到 ":" frames); in Step ②, click \"Trim to ","还没选择（列表里能找到就不用选）":"Not selected yet (no need if you can find it in the list)","整体想法（你写一句或一段故事）":"Overall idea (write a sentence or a short story)","视频库是空的，先出片或拖入文件":"The video library is empty; generate a video or drag files in first","当前模型不支持读图，只用了文字":"The current model doesn't support image input, so only text was used","打开 tela 官方项目主页":"Open the official tela project page","根据第 1 段首帧画面，写 ":"Using the first frame of segment 1, write "," 秒；提示词时间范围要写到 ":" s; the prompt's time range must reach ","所有文件 (*.*)|*.*":"All files (*.*)|*.*","原来就用 tela 的用户":"Existing tela users","长视频至少需要 2 个片段":"Long videos need at least 2 segments","正在生成 / 已完成的视频":"Videos generating / completed","下载 ffmpeg 失败：":"Failed to download ffmpeg: ","至少需要 2 个存在的视频":"At least 2 existing videos are required","INT4 VAE 下载页":"INT4 VAE download page","首帧：不用（纯文字开头）":"First frame: none (text-only start)","· 视频库：勾选状态\n\n":"· Video library: selection state\n\n","没有附件服务，只用了文字":"No attachment service available; only text was used","结束时间必须大于开始时间":"End time must be later than start time","至少要拆出 2 个片段":"Must split into at least 2 segments","第 1 段首帧（可选）":"Segment 1 first frame (optional)","只能拖入 mp4 文件":"Only mp4 files can be dropped here","先做第 ④ 步的提示词":"Complete the prompt in Step ④ first","加速开关（spark）":"Acceleration switch (spark)","只能合并视频库里的视频":"Only videos from the video library can be merged","INT4 模型下载页":"INT4 model download page","已上传第 1 段首帧":"Segment 1 first frame uploaded","环境就绪：tela ":"Environment ready: tela ","纯文字 AI 写长文":"Text-only AI long script","拖入 mp4 也可以":"You can also drop an mp4 here"," 秒（跟随引导视频）":" s (follows guide video)","cfg（一般不用改）":"cfg (usually no need to change)","GitHub 返回 ":"GitHub returned ","引擎没有返回这个视频":"The engine did not return this video","tela 项目地址":"tela project URL","（已读取首帧图片）":" (first frame image read)","。更换方法：编辑 ":". To change this, edit ","已转成 24fps":"Converted to 24fps","（dsh 工作台）":" (dsh Workbench)","现在没有在跑长视频":"No long video is running right now","怎么打开这个面板":"How to open this panel","INT4 下载页":"INT4 download page","没有找到放大模型":"No upscale models found","源文件（视频库）":"Source file (video library)","已保存到视频库：":"Saved to video library: ","或把视频拖到这里":"or drag a video here","不支持的显存上限":"Unsupported VRAM limit","上传图片/视频":"Upload image/video","已粘贴为目标帧":"Pasted as target frame","已刷新当前数据":"Current data refreshed","拆分长文到片段":"Split script into clips","已完成的长视频":"Completed long videos","⚠ 这块显卡（":"⚠ This GPU (","先做第 ① 步":"Complete Step ① first"," 页 · 共 ":" page · total ","（引擎未启动）":" (engine not started)","引擎没有在运行":"The engine is not running","收到 0 字节":"Received 0 bytes","正在验证版本":"Verifying version","选择文件夹…":"Choose folder…","，点右边按钮":", click the button on the right","名称（可选）":"Name (optional)","跟随引导视频":"Match guide video","先选引导视频":"Select a guide video first","没有种子记录":"No seed recorded","不保存，关闭":"Close without saving","太大（上限 ":" too large (limit ","路径不存在：":"Path does not exist: "," 版本 v":" version v","草稿里有 ":"The draft has ","时长（秒）":"Duration (s)","停止长视频":"Stop long video"," 帧 · ":" frames · ","可以提交了":"Ready to submit","打开文件夹":"Open folder","下一页 ›":"Next page ›","文本编码器":"Text encoder","合并失败：":"Merge failed: ","文件不存在":"File not found","上传超时":"Upload timed out","放大查看":"View larger","启动中…":"Starting…","环境就绪":"Environment ready","取消安装":"Cancel installation","扫描中…":"Scanning…","未知类型":"unknown type","，但缺 ":", but missing ","已完成 ":"Completed ","参考图-":"Reference image-","引擎日志":"Engine logs","已加入 ":"Added "," 帧）：":"):","参考帧 ":"Reference frame ","已生成：":"Generated: ","场景替换-":"scene-replacement-","取消选中":"Deselect","保存时间":"Saved at","长视频-":"Long video-","  片段":"  片段","未检测":"Not detected","显存 ":"VRAM ","缺少：":"Missing: ","渲染中":"Rendering","失败：":"Failed: ","文件夹":"Folder","已选 ":"Selected ","预计 ":"Est. ","（第 ":" (frame "," 帧）":")","清除":"Clear","移除":"Remove","下移":"Move down","停止":"Stop","失败":"Failed","播放":"Play","图片":"Image","准备":"Preparing","人物替换":"Person replacement","钉帧":"Pin frame","帧数":"Frames","像素":"px","可选":"Optional","温度":"Temp","强度":"Strength","从":"From","Return ONLY the segmented text, no preamble and no markdown fences. Start each clip with a line exactly like \"片段1：\" (Chinese label + full-width colon).":"Return ONLY the segmented text, no preamble and no markdown fences. Start each clip with a line exactly like \"片段1：\" (Chinese label + full-width colon).","把 VAE（relayvsr_flash_vae_x2_fp32.safetensors）放到 tela 安装文件夹下的 model\\vae 里（直接放进去，不要子文件夹），然后重新扫描。":"Put the VAE (relayvsr_flash_vae_x2_fp32.safetensors) into model\\vae under the tela installation folder (place it directly there, not in a subfolder), then rescan.","[reference generation] 把 <Video 1> 的背景和场景替换成 <Picture 1> 里的样子，人物、动作、镜头和原声保持不变。":"[reference generation] Replace the background and setting of <Video 1> with those in <Picture 1>, keeping the people, motion, camera, and original audio unchanged."," 播放、在文件夹中打开、删除；勾选多条后可以「合并所选」并调整拼接顺序；每行的「续首尾帧」「续参考图」会把这条视频的最后一帧放进新镜头。":" Play, open in folder, delete; select multiple to \"Merge selected\" and adjust the order; each row's \"Continue from first/last frame\" and \"Continue with reference image\" puts this video's last frame into a new shot.","[reference generation] 把 <Video 1> 里的人换成 <Subject 1>，动作、镜头和节奏原样保留。":"[reference generation] Replace the person in <Video 1> with <Subject 1>, keeping the motion, camera, and timing unchanged.","· INT4 主模型：qwen3vl_32b_minimax_h3_int4.safetensors（约 14.7 GB）":"· INT4 main model: qwen3vl_32b_minimax_h3_int4.safetensors (approx. 14.7 GB)","在下面「ComfyUI 模型目录」填 ComfyUI 的 models 文件夹，其他都不用填，点保存；模型不用复制。":"Under \"ComfyUI model directory\" below, enter ComfyUI's models folder; nothing else needs to be filled in. Click Save; you don't need to copy the models."," 秒；每段 0.2–60 秒（建议 5–15 秒）；AI 会按这里的段数和时长写，整体想法里不用再写段数或总时长":" s; each clip 0.2–60 s (5–15 s recommended); the AI writes according to the number of clips and durations set here, so don't repeat the clip count or total duration in the overall idea","做法：从视频里抽一帧 → 把背景 PS 成目标场景（人保持原样）→ 上传；钉帧填这张图取自第几帧，留空也行。":"How to: extract a frame from the video → Photoshop the background into the target setting (keep the people as they are) → upload; for the pinned frame, enter which frame this image was taken from, or leave it blank.","可选：不传图就是纯文字生成。拖入、点击上传、Ctrl+V 粘贴都可以；后面的片段自动接上一段最后一帧。":"Optional: no image means text-only generation. Drag and drop, click to upload, or paste with Ctrl+V; later clips automatically continue from the previous clip's last frame.","<Video 1> (throughout [Shot 1]): 表演、运镜、剪辑与音轨逐帧保留。":"<Video 1> (throughout [Shot 1]): preserve the performance, camera movement, editing, and audio track frame by frame.","模型 (*.safetensors)|*.safetensors|所有文件 (*.*)|*.*":"Models (*.safetensors)|*.safetensors|All Files (*.*)|*.*","· 右侧边栏的引导页里也有「Tela 工作台」卡片；已经打开的页签可以关掉再重新打开。":"· The guide page in the right sidebar also has a \"Tela Workbench\" card; close and reopen the tab if it's already open.","· 提示词辅助：转 H3 格式、AI 扩写（能否读参考图取决于当前 DSH 模型）。":"· Prompt helpers: convert to H3 format and AI expand (whether reference images can be read depends on the current DSH model).","新用户：不用填。ComfyUI 用户：填 ComfyUI 的 models 文件夹。":"New users: leave blank. ComfyUI users: enter ComfyUI's models folder.","留空 = 自动在模型目录和 ComfyUI 的 text_encoders 里查找":"Leave blank = search the model directory and ComfyUI's text_encoders automatically","第 1 段可以只用文字，也可以用一张图当开头；后面的片段自动接上一段的最后一帧":"Clip 1 can be text only or start from an image; later clips automatically continue from the previous clip's last frame","标准 H3 三段式提示词；可用上面的 AI 写成长文再拆分，也可以直接粘贴":"Standard H3 three-part prompt; use the AI above to write a long version and split it, or paste it directly","· 自动管理：tela、ffmpeg、工作目录和缓存都放在你选的安装盘。":"· Managed automatically: tela, ffmpeg, the working directory, and cache are all stored on the drive you choose for installation.","tela 读取视频、抽帧、转码需要 ffmpeg 和 ffprobe。":"tela needs ffmpeg and ffprobe to read videos, extract frames, and transcode.","GPU 上限：降低占用可以边跑边用电脑，代价是变慢（重启引擎生效）":"GPU limit: lowering usage lets you use the computer while jobs run, at the cost of speed (takes effect after restarting the engine)","下载包里没有找到 ffmpeg.exe / ffprobe.exe":"ffmpeg.exe / ffprobe.exe not found in the download package","比如：一个女生在雨夜街头等人，看到男生走来，两人一起转身离开。":"For example: a girl waits on a rainy street at night, sees a boy walk toward her, and the two turn and walk away together.","没找到人物替换的模型配置，去启动引擎下方选择功能和模型，并启动引擎":"No face-swap model configuration found. Choose a feature and model under Start Engine, then start the engine","种子（留空或 -1 = 每次随机；填数字 = 固定可复现）":"Seed (blank or -1 = random each time; enter a number = fixed and reproducible)","六段式，用 <Picture 1> / <Video 1>":"Six-part format, using <Picture 1> / <Video 1>","新用户留空；ComfyUI 用户填 models 文件夹":"New users leave blank; ComfyUI users enter the models folder","重新读取引擎状态、视频库和超分列表（不会离开当前页签）":"Reload engine status, video library, and upscaling list (without leaving the current tab)","开启后，任务完成会自动下载到视频库，不用手动点保存":"When on, finished jobs are automatically downloaded to the video library; no need to click Save manually","超分需要先关闭生成模型（引擎正在运行，占着显存）":"Upscaling requires stopping the generation model first (the engine is running and using VRAM)"," 个文件已不在（目录变了或被删了），已自动去掉":" files are no longer there (the folder changed or they were deleted) and have been removed automatically","没有找到 tela.exe，请先安装 tela":"tela.exe not found. Please install tela first.","请选择安装目录（必须选；建议放在空间大的盘）":"Choose an install directory (required; a drive with plenty of free space is recommended)","重新编码成更小的文件；高度留空则保持原分辨率":"Re-encode to a smaller file; leave height blank to keep the original resolution","knots 格式不对：必须递减并以 0 结尾":"Invalid knots format: must be decreasing and end with 0","· 人物替换：引导视频、参考帧、底图、提示词\n":"· Face swap: guide video, reference frames, base image, prompt\n","。第一次用的话，先点上面的「配置模型」。":". First time? Click \"Configure Models\" above first.","硬性要求：24 fps、17n+5 帧":"Requirements: 24 fps, 17n+5 frames","至少需要 2 个片段，每段都要有提示词":"At least 2 clips are required, each with a prompt","目标帧（painted frame）":"Target frame (painted frame)","tela 本身不带模型。至少需要：":"tela doesn't include models. You need at least:","先在「整体想法」里写一句或一段故事":"Write a sentence or paragraph in \"Overall idea\" first","这个 DSH 里没有可用的对话模型":"No chat model is available in this DSH","$d.Title = '选择文件'":"$d.Title = 'Select File'","超分模型（RelayVSR）：":"Upscaling model (RelayVSR):","在右侧栏打开 Tela 工作台":"Open Tela Workbench in the right sidebar","MiniMax-H3 本地引擎":"MiniMax-H3 local engine","· 超分：勾选和拖入的源文件\n":"· Upscaling: checked and dragged-in source files\n","放完以后点下面「重新扫描」。":"After placing them, click \"Rescan\" below.","：把对应文件放到模型目录的 ":": put the corresponding file in the model directory's ","引擎已停止，现在可以开始超分":"Engine stopped. You can start upscaling now.","把 mp4 拖到这里加入列表":"Drag mp4 files here to add them to the list","请选择要启动的功能和模型：":"Choose the feature and model to start:","· 视频 / 音频 VAE":"· Video / Audio VAE","要人物替换的那段，3–12 秒":"The segment to face-swap, 3–12 s","至少 1 张，最多 4 张":"At least 1, up to 4 images","这个功能还没有配置过模型":"No models have been configured for this feature yet","正在解压（可能要几十秒）":"Extracting (this may take several dozen seconds)","已转成 H3 格式 · ":"Converted to H3 format · ","：要用场景替换，点右边按钮":": to use scene replacement, click the button on the right","下载并安装 ffmpeg":"Download and install ffmpeg"," 要填文件夹，不是文件：":" must be a folder, not a file: ","已粘贴为第 1 段首帧":"Pasted as the first frame of clip 1","没有可以放置图片的位置":"No place to put the image","提示词（H3 三段式）":"Prompt (H3 three-part)","超分（把已有片子放大）":"Upscale (enlarge an existing video)","已保存，重启引擎后生效":"Saved. Takes effect after restarting the engine.","首帧图片没能发给模型：":"Could not send the first-frame image to the model: ","INT8 模型下载页":"INT8 model download page","VAE（视频/音频）":"VAE (video/audio)"," · 未读取任何图片":" · No images read","至少需要 2 个片段":"At least 2 clips are required","开始超分（先停引擎）":"Start upscaling (stop engine first)","已转成 24fps：":"Converted to 24 fps: ","启动或重启引擎后生效":"Takes effect after starting or restarting the engine","只有模型放在别处才填":"Only fill in if the models are kept elsewhere"," 指向的路径不存在：":" path does not exist: ","上传失败：网络错误":"Upload failed: network error","没有需要保存的改动":"No changes to save","只支持图片或视频：":"Only images or videos are supported: ","超分模型和 VAE":"Upscaling model and VAE","引擎正在用别的模型":"Engine is using a different model"," 段缺少尺寸或帧数":" clip is missing size or frame count","这个预设文件不存在":"This preset file does not exist"," 段还没有提示词":" clip has no prompt yet","找到 tela ":"Found tela ","至少放一张参考帧":"Add at least one reference frame","转成 24fps":"Convert to 24 fps","找不到模型文件：":"Model file not found: ","第 1 段首帧：":"Clip 1 first frame: ","模型配置文件：":"Model config file: "," · 主模型 ":" · Main model ","发现新版本 v":"New version v","AI 正在写…":"AI is writing…","转 H3 格式":"Convert to H3 format","打开输出文件夹":"Open output folder","已保存到视频库":"Saved to video library","目标帧（必填）":"Target frame (required)","找不到视频文件":"Video file not found","等待前面的任务":"Waiting for previous jobs","不认识的操作：":"Unknown action: ","一些下载地址":"Download links","（无损拼接）":" (lossless join)"," · 读取 ":" · Read ","尾帧（可选）":"Last frame (optional)"," · 约需 ":" · needs about ","抽一帧当底图":"Extract a frame as base image","保存到视频库":"Save to video library","任务已被移除":"The job was removed","下载大小不对":"Download size mismatch","路径读不到":"Cannot read path","版本发布：":"Releases: ","安装失败：":"Installation failed: ","检查失败：":"Check failed: ","先启动引擎":"Start the engine first","点击或拖入":"Click or drop files","分辨率未知":"Resolution unknown","正在上传 ":"Uploading ","先上传视频":"Upload a video first","」的模型。":"\" model.","\n…还有 ":"\n…and ","请选择模型":"Please select a model","抽帧失败：":"Frame extraction failed: ","更换素材":"Change media","长视频：":"Long video: ","检查更新":"Check for updates","模型目录":"Model directory","超分模型":"Upscaling model","已合并：":"Merged: ","切换中…":"Switching…","添加片段":"Add clip","参考图 ":"Reference image ","手动指定":"Specify manually","读取中…":"Loading…","已截取：":"Trimmed: ","截取片段":"Trim clip","渲染中…":"Rendering…","跟随视频":"Follow video","视频库（":"Video library (","采样方式":"Sampling method","生成第 ":"Generating ","> 第 ":"> #","感谢 ":"Thanks to ","未设置":"Not set","安装到":"Install to","种子 ":"Seed ","片段 ":"Clip ","实际：":"Actual: ","已选择":"Selected ","超分中":"Upscaling","裁到 ":"Trim to ","秒 到":"s to ","尾帧-":"last-frame-","关闭":"Close","缺 ":"Missing ","环境":"Environment","保存":"Save"," 秒":" s","音频":"Audio"," 张":" images","倍率":"Scale","帧率":"Frame rate","底图":"Base image","保持":"Keep","刷新":"Refresh","种子":"Seed","尾帧":"Last frame","把 RelayVSR 2x 模型放到 tela 安装文件夹下的 model\\upscale_models 里（或 ComfyUI 的 upscale_models 里，如果你填了 ComfyUI 目录）；也可以点「选择模型文件」指定。":"Put the RelayVSR 2x model in model\\upscale_models under the tela install folder (or ComfyUI's upscale_models if you set a ComfyUI folder); you can also click “Select model file” to choose it.","· 视频 VAE：如 minimax_h3_video_vae_int8_convrot.safetensors（或 minimax_h3_video_vae_fp16.safetensors）":"· Video VAE: e.g. minimax_h3_video_vae_int8_convrot.safetensors (or minimax_h3_video_vae_fp16.safetensors)","把 seedvr2 / relayvsr 权重放进 tela 模型根的 upscale_models\\ 目录，或 ComfyUI 的 models\\upscale_models\\ 下":"Put seedvr2 / relayvsr weights in the upscale_models\\ folder under tela's model root, or under ComfyUI's models\\upscale_models\\","只有模型放在别的位置时才需要填（既不在 tela 安装文件夹下的 model 里，也不在 ComfyUI 目录里）。新用户和 ComfyUI 用户都不用填。":"Only needed when models are somewhere else (neither in the model folder under the tela install folder nor in the ComfyUI folder). New users and ComfyUI users don't need to fill this in.","自己下载模型，放到 tela 安装文件夹下的 model 文件夹（例如 D:\\Tela\\model），然后下面的输入框都不用填，点保存。":"Download the models yourself and put them in the model folder under the tela install folder (e.g. D:\\Tela\\model), then leave the fields below blank and click Save.","自动安装会把 ffmpeg.exe 和 ffprobe.exe 放到 tela 安装文件夹下的 bin 里；手动下载的话也放这里。":"Auto-install puts ffmpeg.exe and ffprobe.exe in the bin folder under the tela install folder; put them there too if you download them manually.","实测 · RTX 5060 Ti 16G + DDR5 32G · 15 秒 736×1312 · 耗时约 10 分钟":"Measured · RTX 5060 Ti 16G + DDR5 32G · 15 s at 736×1312 · about 10 minutes","2. 按页面提示下载模型，放到「安装目录\\model」对应的子文件夹（也提供 HuggingFace 下载链接）。":"2. Download the models as prompted on the page and put them in the matching subfolders under “Install folder\\model” (HuggingFace download links are also provided).","3. VAE 需要复制到「安装目录\\model\\vae」里，并且平铺不要放子文件夹；超分 VAE 也一样。":"3. VAE files must be copied into “Install folder\\model\\vae” flat, with no subfolders; same for the upscale VAE."," 源文件来自视频库；在列表里选视频、选超分模型和倍率，开始超分。超分 VAE 要放在「模型目录\\vae」。":" Source files come from the video library; select a video in the list, choose the upscale model and scale, then start upscaling. Put the upscale VAE in “Model folder\\vae”.","<Subject 1>: 你在 <Picture 1> 里画的人物（保持长相、发型、服装不变）。":"<Subject 1>: The person you drew in <Picture 1> (keep their face, hairstyle, and clothing unchanged).","模型来自 tela 的模型目录和（设置了的话）ComfyUI 的模型目录；找不到就手动填路径。":"Models come from tela's model folder and, if set, ComfyUI's model folder; if not found, enter the path manually.","放到 tela 安装文件夹下的 model\\vae 里（直接放进去，不要放子文件夹）。":"Put it in model\\vae under the tela install folder (directly inside, no subfolders).","人物替换 / 场景替换只需要选模型，其他参数（采样、步数、音频等）都是官方固定值，不需要改。":"For person replacement / scene swap you only choose a model; the other settings (sampler, steps, audio, etc.) are the official fixed values and don't need changing.","），用于指定说话人的音色。请在有对白的段落里用 <Audio N> 标注是谁在说话；":"), used to specify the speaker's voice. In dialogue segments, use <Audio N> to mark who is speaking;","上次会话的超分进程仍在运行，等它结束再开始（或到任务管理器结束 tela.exe）":"An upscale process from the last session is still running; wait for it to finish before starting (or end tela.exe in Task Manager)","它会自动生成每一段，把上一段最后一帧当作下一段首帧，最后自动合成一条长视频。":"It generates each clip automatically, uses the last frame of the previous clip as the first frame of the next, and finally combines them into one long video.","如果你也喜欢 tela，欢迎去项目主页点个 Star、反馈问题或参与贡献。":"If you like tela, feel free to Star the project page, report issues, or contribute.","如果已经有 ComfyUI，在「路径设置」填 ComfyUI 模型目录。":"If you already have ComfyUI, enter the ComfyUI model folder in “Path settings”.","引擎首次启动要读约 19 GB 权重，通常 20–30 秒，请勿重复点击":"The engine loads about 19 GB of weights on its first start; it usually takes 20–30 s, so don't click repeatedly","底图只是拿去画：画好后上传到第 ③ 步，并在那张图的「钉帧」里填 ":"The base image is only for painting: once painted, upload it to step ③ and fill in that image's “pin frame” with ","安装引擎、配置模型、生成视频、超分、保存和管理成片，不用敲命令。":"Install the engine, configure models, generate videos, upscale, and save and manage finished clips without using the command line.","· 左侧边栏点「Tela 工作台」图标：在主区域打开完整面板。":"· Click the “Tela Workbench” icon in the left sidebar to open the full panel in the main area.","放人物 / 场景 / 道具图或参考视频，走 Ref2VA 管线":"Add character / scene / prop images or reference videos to use the Ref2VA pipeline","把第 1 段首帧发给 AI，让第 1 段提示词与这张图一致":"Send the first frame of clip 1 to the AI so clip 1's prompt matches this image","没有找到放大模型（upscale_models 目录为空）":"No upscale models found (the upscale_models folder is empty)","提取这条视频的最后一帧，在首尾帧页新建一个镜头并填成首帧":"Extract the last frame of this video, then create a new shot on the First/Last frame page and set it as the first frame","ComfyUI 用户（模型已经在 ComfyUI 里）":"ComfyUI users (models already in ComfyUI)","先在提示词框里写一句话，比如「两个人在夕阳下接吻」":"First write a sentence in the prompt box, e.g. “two people kissing at sunset”","建议 3–12 秒，当前偏短或偏长（不影响提交）":"Recommended 3–12 s; current length is too short or too long (won't block submission)","一键下载并安装 ffmpeg（约 35 MB）":"Download and install ffmpeg in one click (about 35 MB)","先检查或手动修改长文，再设置全片共用的画面参数":"Review or edit the long text first, then set the visual settings shared by the whole film","4. 「配置模型」里选好模型后启动引擎即可。":"4. Pick the models in “Configure models”, then start the engine.","1–2 张：源视频某帧，背景已换成你要的样子":"1–2 images: a frame from the source video with the background changed to the look you want","引擎正在运行，超分需要独占显存：请先停止引擎":"The engine is running; upscaling needs exclusive GPU memory, so stop the engine first","发布页里没有找到 Windows 的压缩包":"No Windows archive found on the release page","模型（sfumato-ai INT4）：":"Model (sfumato-ai INT4):","放好以后关闭这个窗口，点「重新扫描」。":"Once it's in place, close this window and click “Rescan”.","不会动：\n· 模型配置 / 路径设置\n":"Unaffected:\n· Model configuration / path settings\n","留空 = 自动查找 tela.exe":"Leave blank = find tela.exe automatically","已经装好了？选 tela.exe…":"Already installed? Select tela.exe…","换过去，引擎会重启（约 30 秒）":" to switch; the engine will restart (about 30 s)","压缩包里没有找到 tela.exe":"tela.exe not found in the archive","tela 与模型目录（本机路径）":"tela and model folders (local paths)","引擎没有在运行，先点「启动引擎」":"The engine isn't running; click “Start engine” first","已请求停止：当前这段跑完后会停":"Stop requested: it will stop after the current clip finishes","先做第 ③ 步（放一张目标帧）":"Do step ③ first (add a target frame)","· 已安装的 tela 和模型":"· Installed tela and models","· 主模型（首尾帧或参考图）":"· Main model (First/Last frame or Reference)","tela 面板渲染失败：\n\n":"Failed to render the tela panel:\n\n","只提交本片段任务，可重复提交":"Submits only this clip's job; you can submit again","必须是 17n+5（最接近 ":"Must be 17n+5 (closest ","tela 安装文件夹下的 ":"in the tela install folder: ","草稿已清空，配置和文件没动":"Draft cleared; configuration and files are untouched","（未选视频，按 9:16）":"(No video selected, using 9:16)","（可能不是这个功能的模型）":"(may not be a model for this feature)","没找到 tela.exe":"tela.exe not found","放好以后点「重新扫描」。":"Once it's in place, click “Rescan”.","先上传「第 1 段首帧」":"Upload the “first frame of clip 1” first","换好人的成片，或原始视频":"A finished video with the person replacementped, or the original video","找不到 LoRA 文件：":"LoRA file not found: "," 要填文件，不是文件夹：":" must be a file, not a folder: ","）。下一步：配置模型。":"). Next: configure models.","没有可以放置音频的位置":"No place to put the audio","完成后自动保存到视频库":"Save to the video library automatically when done","先在下面选择或拖入视频":"Select or drag in a video below first","先写第 ④ 步的提示词":"Write the prompt for step ④ first","不支持的 GPU 上限":"Unsupported GPU limit","（改完重启引擎生效）":"(restart the engine to apply changes)","tela 已装好（v":"tela installed (v","音频已存入输入文件夹":"Audio saved to the input folder","启动（约 30 秒）":" to start (about 30 s)","首尾帧（FL2VA）":"First/Last frame (FL2VA)","读不到引导视频的帧数":"Couldn't read the guide video's frame count","感谢 tela 团队":"Thanks to the tela team","还有没保存的模型配置":"Unsaved model configuration","已经有一条长视频在跑":"A long video is already running","临时预览（未保存）":"Temporary preview (not saved)","下载 ffmpeg":"Downloading ffmpeg","分段长文与画面设置":"Segmented long text and visual settings","先选择要超分的视频":"Select a video to upscale first","已提交场景替换任务：":"Scene replacement job submitted: ","安装 ffmpeg":"Installing ffmpeg","图片没能发给模型：":"Couldn't send the image to the model: ","文本编码器已更新":"Text encoder updated","首帧图与整体想法":"First frame and overall idea","底图已生成（第 ":"Base image generated (#","太大可以重新压缩":"Too large? You can recompress","手动选择模型文件":"Select model file manually","模型没有返回内容":"The model returned no content","各个功能怎么用":"How each feature works","· 文本编码器":"· Text encoder","已写好分段长文":"Segmented long text written","清晰度（MP）":"Resolution (MP)","已关闭自动保存":"Auto-save disabled","选择模型文件…":"Select model file…","压缩 / 转码":"Compress / transcode","上传要改的视频":"Upload the video to modify","文本编码器文件":"Text encoder file","引擎连接中断：":"Engine connection lost: ","读不到这个文件":"Couldn't read this file","文本编码器：":"Text encoder:","引擎启动成功":"Engine started","已是最新 v":"Up to date, v","首帧（可选）":"First frame (optional)","×2（固定）":"×2 (fixed)","上传引导视频":"Upload guide video","已选好模型。":"Model selected. ","没有生成文件":"No output file was generated","模型调用失败":"Model call failed","图片到这里":"Drop image here","还没有模型":"No models yet","打开发布页":"Open release page","（当前 v":"(current v","引擎加载中":"Engine loading","AI 扩写":"Expand with AI","输出文件夹":"Output folder","未选择视频":"No video selected","，最接近 ":", closest ","本页选中 ":"Selected on this page: "," 条成片？":" clips?","释放失败：":"Release failed: ","处理失败：":"Processing failed: ","上传图片":"Upload image","参考图：":"Reference:","路径设置":"Path settings","自定义：":"Custom: ","配置模型":"Configure models","已保存：":"Saved: ","各段不同":"Varies per clip","片段列表":"Clip list","（可选）":"(optional)","未知模型":"Unknown model","停止引擎":"Stop engine","遗留进程":"Orphaned process","生成模板":"Generate template","渲染失败":"Render failed","已删除 ":"Deleted ","已选好「":"Selected “","清空草稿":"Clear draft"," 段尾帧":" end frame","删不掉：":"Couldn't delete: ","顶栏：":"Top bar:","安装中":"Installing","验证中":"Verifying"," 分钟":" min","无音频":"No audio","首尾帧":"First/Last frame","视频库":"Video library","已取消":"Canceled"," 帧」":" frames”","：要用":": to use ","删除 ":"Delete ","取消":"Cancel","出错":"Error","完成":"Done","预览":"Preview","第 ":"#","共 ":"Total "," 个":" items","约 ":"about ","时长":"Duration","抽帧":"Extract frame","开始":"Start","致谢":"Credits","大小":"Size","首帧":"First frame","一键安装会下载约 500 MB 的压缩包，存到安装目录旁边的 tela-install 文件夹里，再解压到你选的目录（约 1.5 GB），还会自动下载安装 ffmpeg/ffprobe（下载约 35 MB，解压后约 210 MB）。压缩包不会自动删除，不需要的话可以自己删。安装位置必须自己选，建议选空间大的盘。可能遇到的问题：需要能访问 GitHub，网络慢或不通时安装会失败，可以改用「打开发布页」手动下载；版本按显卡驱动自动选（CUDA 13.4 或 12.8），驱动太旧会装不上；安装完成后还需要下载模型（新用户）或配置模型（comfyui用户）。":"One-click install downloads a ~500 MB archive into the tela-install folder next to the install directory, then extracts it to the folder you choose (~1.5 GB). It also downloads and installs ffmpeg/ffprobe automatically (~35 MB download, ~210 MB extracted). The archive is not deleted automatically; delete it yourself if you don't need it. You must choose the install location — pick a drive with plenty of free space. Possible issues: GitHub access is required, and a slow or blocked connection will make the install fail; you can use \"Open release page\" to download manually instead. The version is chosen automatically based on your GPU driver (CUDA 13.4 or 12.8), and drivers that are too old won't install. After installation, you still need to download models (new users) or configure models (ComfyUI users).","AI 写完后会出现在这里，也可以自己写 / 修改：\n片段1：\nintegrated_multimodal_description: ...\n\n片段2：\n...":"AI output will appear here when it's done; you can also write or edit it yourself:\nClip 1:\nintegrated_multimodal_description: ...\n\nClip 2:\n...","具体文件名、放哪个文件夹，见 docs/INSTALL.md；国内下载慢可以设置 HF_ENDPOINT=https://hf-mirror.com。":"For exact filenames and where to put them, see docs/INSTALL.md; if downloads are slow in China, set HF_ENDPOINT=https://hf-mirror.com.","缺少 SeedVR2 的 VAE（seedvr2_ema_vae_fp16.safetensors）：请放到模型根的 vae\\ 目录":"Missing SeedVR2 VAE (seedvr2_ema_vae_fp16.safetensors): put it in the vae\\ folder at the model root"," 填提示词，可以只给首帧、只给尾帧、首尾都给或纯文字；点「转 H3 格式」可整理提示词；提交后自动保存，可在视频库播放。":" Enter a prompt: you can give only a start frame, only an end frame, both, or text only; click \"Convert to H3 format\" to organize the prompt; submissions are saved automatically and can be played from the video library.","<Picture 1> (throughout [Shot 1]): 背景结构、家具、光线方向和色调来自这张目标帧。":"<Picture 1> (throughout [Shot 1]): The background structure, furniture, lighting direction, and color tone come from this target frame.","只支持 图片 / mp4 / mov / webm / wav / mp3 / flac / ogg / m4a":"Only supports images / mp4 / mov / webm / wav / mp3 / flac / ogg / m4a","<Subject 1> (throughout [Shot 1]): 外观完全来自 <Picture 1>。":"<Subject 1> (throughout [Shot 1]): The appearance comes entirely from <Picture 1>.","顺序就是拼接顺序；每段时长可单独改。尺寸、比例、音频全体共用，尺寸或编码不一致时会自动重新编码合并。":"The order is the merge order; each clip's duration can be changed individually. Resolution, aspect ratio, and audio are shared by all clips; clips are automatically re-encoded when resolution or codec settings differ.","<Subject 1>: 你在 <Picture 1> 里画的角色 —— 描述发型、脸、服装、体型。":"<Subject 1>: The character you drew in <Picture 1> — describe the hairstyle, face, clothing, and body type.","RelayVSR 2x：一步式关键帧 + Flash 解码器，速度比 SeedVR2 快很多":"RelayVSR 2x: one-step keyframe + Flash decoder, much faster than SeedVR2","<Video 1> (throughout [Shot 1]): 动作、构图与运镜逐帧保留。":"<Video 1> (throughout [Shot 1]): Motion, composition, and camera movement are preserved frame by frame."," s: 逐帧跟随 <Video 1> 的动作，把人物替换为 <Subject 1>。":" s: Follow the motion in <Video 1> frame by frame and replace the person with <Subject 1>.","4. 你的 tela 缓存、成片、输入、日志都在安装目录下，不占 C 盘用户目录。":"4. Your tela cache, finished videos, inputs, and logs all stay in the install directory, so nothing goes in the C: drive user folder.","当前使用的 tela.exe。换了安装位置后可以直接选新的，保存后会自动重新扫描。":"The tela.exe currently in use. If you change the install location, you can pick the new one directly; it rescans automatically after saving.","放到 tela 安装文件夹下的 model\\text_encoders 里。":"Place it in model\\text_encoders under the tela install folder.","缺少 RelayVSR 的 VAE（relayvsr_flash_vae_x":"Missing RelayVSR VAE (relayvsr_flash_vae_x","多段自动串行生成，最后拼成一条；需要引擎使用首尾帧 / FL2VA 预设":"Clips are generated automatically one after another and merged into one video at the end; the engine must use the First/Last frame / FL2VA preset","视频库是空的。任务跑完后在「素材队列」里点「保存」，文件会出现在这里。":"The video library is empty. After a job finishes, click \"Save\" in the \"Asset queue\" and the file will appear here.","已新建首尾帧镜头（在最上面）：首帧 = 上段尾帧，填好提示词再生成":"New First/Last frame shot created (at the top): start frame = previous clip's end frame. Enter a prompt, then generate.","只支持 wav / mp3 / flac / ogg / m4a":"Only supports wav / mp3 / flac / ogg / m4a","没找到场景替换的模型配置，去启动引擎下方选择功能和模型，并启动引擎":"No model configuration found for scene replacement. Go to the Start engine section below, select the feature and model, and start the engine.","硬性要求：24 fps、17n+5 帧；3–12 秒只是建议":"Hard requirements: 24 fps, 17n+5 frames; 3–12 s is only a suggestion","整个工作台共用。保存后会自动重新扫描；启动或重启引擎后生效。":"Shared across the whole workbench. Saving triggers an automatic rescan; changes take effect after starting or restarting the engine.","释放权重占用的显存，进程保留；下次出片约 0.5 秒恢复":"Frees the VRAM used by model weights while keeping the process running; the next render resumes in about 0.5 s","（DSH 全局默认模型，更换需改 profile 配置）":"(DSH global default model; change it in the profile configuration)","只读检查：读取本地版本并比对 GitHub 最新发布":"Read-only check: reads the local version and compares it with the latest GitHub release","的模型配置，去启动引擎下方选择功能和模型，并启动引擎":" model configuration. Go to the Start engine section below, select the feature and model, and start the engine.","显存已释放，进程保留；下次出片约 0.5 秒恢复":"VRAM released; the process stays running, and the next render resumes in about 0.5 s","· 已经生成的视频和上传到 input 的素材\n":"· Videos already generated and assets uploaded to input\n","输出到 tela 安装文件夹下的 output":"Output goes to the output folder in the tela install folder","这个位置只收图片，参考视频请放到「参考图」槽":"This slot only accepts images; put reference videos in the \"Reference\" slot","· 长视频：整体想法、分段长文、片段提示词\n":"· Long video: overall idea, segmented long script, clip prompts\n","帧数必须是 17n+5，去第 ② 步裁一下":"Frame count must be 17n+5 — trim it in step ②","支持仅首帧、仅尾帧、首尾都给，或纯文本生成":"Supports start frame only, end frame only, both, or text-only generation","点「生成模板」，然后按你的角色改一下描述":"Click \"Generate template\", then adjust the description for your character","tela 团队（sfumato-ai）":"tela team (sfumato-ai)","已停止；已经完成的段落保留在视频库。":"Stopped; clips that already finished remain in the video library.","尺寸（写成 宽x高，只能是字母 x）":"Size (write as widthxheight, using the letter x only)","你听不到音频内容，不要描述声音本身。":"You can't hear the audio content; do not describe the sound itself.","比如：雨夜街头；留空自动用时间命名":"e.g. rainy night street; leave empty to use the time as the name","doctor 没有返回可解析的结果":"doctor returned no parseable result","G）可能装不下，建议换更小的模型":"G) may not fit; a smaller model is recommended","\n\n文件会从磁盘删除，不能撤销。":"\n\nFiles will be deleted from disk; this cannot be undone.","，检查后点下面的「拆分到片段」":", then review and click \"Split into clips\" below","帧数必须是 17n+5（当前 ":"Frame count must be 17n+5 (current ","正在安装 ffmpeg，请稍等":"Installing ffmpeg, please wait","现在跑的不是这四个功能的模型":"The engine is currently running a model that isn't for any of these four features","正在取消安装 ffmpeg…":"Cancelling ffmpeg installation…","参考音频（可选） · 已放 ":"Reference audio (optional) · added ","引擎还在加载权重，稍等它就绪":"The engine is still loading weights; wait for it to be ready","ffmpeg（手动下载）：":"ffmpeg (manual download):","（参数不一致，已重新编码）":"(parameters differed, re-encoded)","已放弃这条，临时文件已删除":"Discarded this entry; temporary files deleted","没有找到 tela.exe":"tela.exe not found","tela 安装包/更新：":"tela installer/update:","INT8 VAE 下载页":"INT8 VAE download page","已选择 tela.exe":"tela.exe selected","ComfyUI 模型目录":"ComfyUI models directory","没有找到 ffmpeg：":"ffmpeg not found: ","只能删除输出目录里的文件":"Only files in the output directory can be deleted","路径设置（可指定文件）":"Path settings (files can be specified)","引擎现在跑的是别的功能":"The engine is currently running another feature","已开启：完成后自动保存":"Enabled: auto-save when done","第 0 步：先启动引擎":"Step 0: Start the engine first","放参考帧（你画的角色）":"Add reference frames (your drawn character)","先在提示词框里写一句话":"Write a sentence in the prompt box first","就绪 · 显存已释放":"Ready · VRAM released","tela 已安装：v":"tela installed: v","至少要有 2 个片段":"At least 2 clips are required","片段数量（2–12）":"Number of clips (2–12)","AI 根据首帧写长文":"AI long script from first frame","钉帧必须是整数帧号：":"Pin frame must be an integer frame number: ","提交后这里会显示结果":"Results will appear here after submitting","至少需要 2 个视频":"At least 2 videos are required","下载失败：HTTP ":"Download failed: HTTP ","合并视频（按顺序）":"Merge videos (in order)","缺少 ffmpeg":"ffmpeg missing","还没有完成的长视频":"No finished long videos yet","+ 添加下一个片段":"+ Add next clip","清空页面里的草稿？":"Clear the drafts on this page?","解压 ffmpeg":"Extracting ffmpeg","不是支持的图片格式":"Unsupported image format","正在处理，请稍等":"Processing, please wait","已加入超分队列：":"Added to upscale queue: ","已转成 mp4：":"Converted to mp4: ","帧数跟随引导视频":"Frame count follows the guide video","还缺少文本编码器":"Text encoder is still missing","没有这条超分任务":"No such upscale job","新用户怎么开始":"Getting started for new users","已粘贴为参考帧":"Pasted as reference frame","长视频开始生成":"Long video generation started","拆分并编辑片段":"Split and edit clips"," · 已提交「":" · Submitted \"","正在重新扫描…":"Rescanning…","先做第 ③ 步":"Do step ③ first","提交场景替换任务":"Submit scene replacement job","（当前正在用）":"(currently in use)"," 段没有提示词":" has no prompt","不在输出目录里":"Not in the output directory","（还没配置）":"(not configured yet)"," 文件夹里。":" folder.","引擎还没启动":"The engine hasn't started yet","首帧：已上传":"Start frame: uploaded"," · 合计 ":" · Total ","提示词是空的":"Prompt is empty","删除本页选中":"Delete selected on this page","没有生成图片":"No image was generated","没有要改的项":"No changes to apply","拖入或粘贴":"Drag in or paste","显存 自动":"VRAM Auto","显存已释放":"VRAM released","切换并重启":"Switch and restart"," 帧 / ":" frames / ","当前使用 ":"Currently using ","已保存到 ":"Saved to ","已截取片段":"Clip trimmed","引擎未启动":"Engine not started","选择文件…":"Choose file…","一般不用填":"Usually leave blank","未知页签：":"Unknown tab: ","读不到帧数":"Couldn't read frame count","开始合并":"Start merge","首尾帧：":"First/Last frame:","释放显存":"Release VRAM","启动引擎":"Start engine","续首尾帧":"Continue from last frame","续参考图":"Continue reference","画面比例":"Aspect ratio","生成音频":"Generate audio","转换中…":"Converting…","扩写中…":"Expanding…","开始超分":"Start upscale","超分任务":"Upscale jobs","生成结果":"Generated result","渲染中 ":"Rendering ","，失败 ":", failed ","说明文档":"Documentation","退出码 ":"Exit code ","提取第 ":"Extracting clip ","帧数无效":"Invalid frame count","超分：":"Upscale:","下载中":"Downloading","解压中":"Extracting","长视频":"Long video","没找到":"Missing ","参考图":"Reference","场景替换":"Scene replacement","钉帧 ":"Pin frame ","人物替换-":"person-replacement-","文件名":"Filename","分辨率":"Resolution","上移":"Move up","就绪":"Ready","配置":"Config","排队":"Queued","视频":"Video","模型":"Model","撤销":"Undo","超分":"Upscale","体积":"Size","帧号":"Frame","留空":"Leave empty"," 条":" items","操作":"Actions","默认":"Default","ComfyUI 用户：在「路径设置」填好 ComfyUI 模型目录后，插件会自动用那边的文本编码器，不用另外下载；找不到的话，也可以把文本编码器文件复制到 tela 安装文件夹下的 model\\text_encoders 里。":"ComfyUI users: after you set the ComfyUI models folder under “Path Settings,” the plugin will automatically use the text encoder from there, so no extra download is needed. If it cannot find it, you can also copy the text encoder file into model\\text_encoders under the tela install folder."," 自己管理片段。选第 1 段首帧（可不选）→ 写整体想法 → 设置片段数量和每段时长 → 点「纯文字 AI 写长文」或「AI 根据首帧写长文」→ 检查长文后点「拆分长文到片段」→ 逐段检查 → 点「开始生成长视频」。":" Manage the clips yourself. Pick the first frame for clip 1 (optional) → describe your overall idea → set the number of clips and duration per clip → click “Write long script with text-only AI” or “Write long script with AI from first frame” → review the script, then click “Split script into clips” → review each clip → click “Start long video generation”.","更换方法：编辑 DSH profile 的 cordis.patch.yml 里 agent-default-model 的 provider / model，然后重启 DSH。":"To change it: edit the provider / model of agent-default-model in cordis.patch.yml in the DSH profile, then restart DSH.","只有当 tela 找不到文本编码器时才填（默认它会自己找 tela 安装文件夹下的 model\\text_encoders 和 ComfyUI 目录）。":"Only fill this in if tela cannot find the text encoder (by default it looks in model\\text_encoders under the tela install folder and in the ComfyUI folder).","下载后放到 tela 安装文件夹下的 model 里的 diffusion_models、text_encoders、vae 文件夹。":"After downloading, put them in the diffusion_models, text_encoders, and vae folders under model in the tela install folder.","没有 tela 团队的工作，就没有这个插件。也感谢 MiniMax H3 以及 Comfy-Org 等社区提供的模型与工作流。":"This plugin would not exist without the work of the tela team. Thanks also to the MiniMax H3 and Comfy-Org communities for their models and workflows."," 上传引导视频，按页面步骤添加参考帧、底图、提示词，选好模型后提交。旁边的 ffmpeg 工具可以改帧率、裁剪、转码。":" Upload a guide video, add reference frames, a base image, and a prompt by following the steps on the page, then choose a model and submit. The ffmpeg tools alongside can change frame rate, trim, and transcode.","1. 在「路径设置」的 tela.exe 一格直接选你现有的 tela.exe；插件会自动找到它旁边的模型和预设。":"1. In the tela.exe field under “Path Settings,” select your existing tela.exe; the plugin will automatically find the models and presets next to it.","下载后放到 tela 安装文件夹下的 model 里；或填好 ComfyUI 模型目录后自动使用那边的模型。":"After downloading, put them in model under the tela install folder; or set the ComfyUI models folder and the models there will be used automatically."," 刷新只重新读取数据，不会离开当前页签；清空草稿只清掉页面里填的内容，不会动配置、模型和已生成的文件。":" Refresh only reloads the data and does not leave the current tab; Clear draft only clears what you entered on the page, without touching settings, models, or already generated files.","· 对话顶部点「Tela 工作台」按钮：在右侧边栏打开同一个工作台，可以一边看对话一边生成视频。":"· Click the “Tela Workbench” button at the top of the conversation: it opens the same workbench in the right sidebar, so you can chat and generate videos side by side."," s: 背景换成 <Picture 1> 的场景，人物与动作照 <Video 1> 保持不变。":" s: Replace the background with the scene in <Picture 1>, and keep the character and motion unchanged as in <Video 1>.","放到 tela 安装文件夹下的 model\\text_encoders 里（直接放进去）。":"Put it in model\\text_encoders under the tela install folder (place it directly inside).","3. 在「配置模型」里选择首尾帧/参考图/人物替换/场景替换的模型配置文件，然后启动引擎。":"3. Under “Configure Models,” select the model config file for first/last frame, reference image, face swap, or scene replacement, then start the engine.","参考素材只支持图片 / 视频 / 音频（wav、mp3、flac、ogg、m4a）：":"Reference assets only support images / videos / audio (wav, mp3, flac, ogg, m4a):","按下面的顺序拼接。分辨率/编码一致时无损拼接；不一致会自动重新编码，时间会更久。":"Merge in the order below. If resolution and codec match, the merge is lossless; otherwise it will re-encode automatically and take longer.","安装、配置引擎，生成长视频 / 首尾帧 / 参考图 / 人物替换 / 超分并管理成片":"Install and configure the engine, generate long videos / first/last frame / reference image / face swap / upscale, and manage finished videos","这是上次会话遗留的进程，面板无法取消：请在任务管理器结束 tela.exe":"This process is left over from a previous session, and the panel cannot cancel it: please end tela.exe in Task Manager.","已新建参考图镜头（在最上面）：参考图 1 = 上段尾帧，填好提示词再生成":"Created a new reference-image shot (at the top): reference image 1 = last frame of the previous clip. Fill in the prompt, then generate.","· 功能齐全：首尾帧、参考图、长视频、人物替换、场景替换、超分、视频库。":"· Full-featured: first/last frame, reference image, long video, face swap, scene replacement, upscale, and video library.","3. 点「配置模型」选主模型；文本编码器可以自动查找，也可以手填。":"3. Click “Configure Models” to choose the main model; the text encoder can be found automatically or entered manually.","会清掉：\n· 首尾帧 / 参考图：镜头、图片/视频、音频、提示词\n":"This will clear:\n· First/last frame / reference image: shots, images/videos, audio, prompts\n","六段式，必须出现 <Picture 1> / <Video 1>":"Six-part format; <Picture 1> / <Video 1> must appear","提取这条视频的最后一帧，在参考图页新建一个镜头并填成参考图 1":"Extract the last frame of this video, create a new shot on the Reference Image tab, and fill it in as reference image 1","首次使用请先配置你的本地模型参数；修改后重新启动引擎才生效":"On first use, configure your local model settings first; changes take effect only after you restart the engine.","· 引擎常驻：模型权重只加载一次，连续生成不用反复加载。":"· Persistent engine: model weights are loaded only once, so you can generate repeatedly without reloading them.","下载完成后会自动解压并放到 tela 的 bin 文件夹":"After downloading, it will be extracted automatically into tela's bin folder"," sections labelled 片段1 .. 片段":" sections labelled 片段1 .. 片段","请先选择安装目录（建议选空间大的盘，比如 D 盘）":"Please choose an install directory first (we recommend a drive with plenty of free space, such as D:).","显存已释放；下次出片会自动恢复（约 0.5 秒）":"VRAM released; it will be restored automatically on the next generation (about 0.5 s).","没有找到「片段1：」「片段2：」这样的分段标记":"No clip markers such as \"片段1：\" or \"片段2：\" were found","视频只能放在「参考图」槽，切到参考图页签再粘贴":"Videos can only go in the “Reference Image” slot; switch to the Reference Image tab before pasting.","缺少文本编码器（text_encoders）":"Text encoder (text_encoders) is missing"," 帧，Viggle 只接受 17n+5（如 ":" frames; Viggle only accepts 17n+5 (e.g. ","需要 MiniMax H3 的文本编码器：":"A MiniMax H3 text encoder is required:","查看 Tela 工作台的简单说明和下载地址":"View the quick guide and download links for Tela Workbench","模型（INT8/ComfyUI 格式）：":"Models (INT8/ComfyUI format):","· 本地运行：视频和提示词不离开本机。":"· Runs locally: videos and prompts never leave your machine.","放完以后关闭这个窗口，点「重新扫描」。":"When done, close this window and click “Rescan”.","帧数必须是 17n+5，先点「裁到 ":"Frame count must be 17n+5; click “Trim to ","· 场景替换：源视频、目标帧、提示词\n":"· Scene replacement: source video, target frame, prompt\n","参考图（Ref2VA） · 已放 ":"Reference image (Ref2VA) · added ","沿用 <Video 1> 的原声。":"Keep the original audio from <Video 1>.","点击上传，或把 mp4 拖到这里":"Click to upload, or drag an mp4 here","现在跑的不是场景替换，去引擎卡切换":"You are not running scene replacement right now; switch to it in the Engine card.","下面的列表会随生成进度自动更新":"The list below updates automatically as generation progresses","请输入名称（默认用提示词开头）":"Enter a name (defaults to the start of the prompt)","帧数必须是 17n+5，例如 ":"Frame count must be 17n+5, for example ","模型（Comfy-Org）：":"Models (Comfy-Org):"," 段，填进下面的片段提示词框":" clips, placed in the clip prompt boxes below","先把要转换的文字写进提示词框":"First enter the text you want to convert in the prompt box","至少选择 2 个视频才能合并":"Select at least 2 videos to merge","ComfyUI 用户怎么用":"How to use with ComfyUI","读不到本地 tela 版本":"Could not read the local tela version"," 段的 H3 三段式提示词":" clips' H3 three-part prompt","引擎还在加载权重，等它就绪":"The engine is still loading weights; wait until it is ready","附加信息：本次提交还带有 ":"Additional info: this submission also includes ","配置每个功能的模型和参数":"Configure the model and parameters for each feature","台词保留原文语言，不翻译":"Keep dialogue in its original language; do not translate","· 自动保存、显存设置\n":"· Auto-save, VRAM settings\n","片段太多，最多 12 段":"Too many clips; the maximum is 12","不是支持的视频或音频格式":"Unsupported video or audio format","路径已保存，已重新扫描":"Path saved and rescanned","首帧：自动接上一段尾帧":"First frame: automatically continues from the previous clip's last frame","（引擎不支持中断渲染）":"(The engine does not support interrupting rendering)","需要转成 24 fps":"Needs to be converted to 24 fps","暂不配置（速度会很慢）":"Skip for now (will be very slow)","上传失败 HTTP ":"Upload failed: HTTP ","tela 项目主页：":"tela project page:","ffmpeg 已安装":"ffmpeg installed"," 个连续片段的故事。":" connected clips telling one continuous story."," 段 · 总时长约 ":" clips · total duration about ","先上传第 1 段首帧":"Upload the first frame of clip 1 first"," 超出范围（总帧数 ":" is out of range (total frames ","要用人物替换，点右边按钮":"To use face swap, click the button on the right","没有选择要超分的文件":"No files selected for upscaling","已经在安装了，请稍等":"Installation is already in progress, please wait","人物替换 / 场景替换：":"Face swap / scene replacement:","还没安装 tela":"tela is not installed yet","这一段还没有提示词":"This clip has no prompt yet","帧数（17n+5）":"Frame count (17n+5)","[长视频] 完成 ":"[Long video] Completed ","请先安装 tela":"Please install tela first","Tela 工作台":"Tela Workbench","INT8 下载页":"INT8 download page","已存入输入文件夹":"Saved to the input folder"," 个，按顺序处理":" items, processed in order","已提交人物替换任务：":"Face swap task submitted:","至少放一张目标帧":"Add at least one target frame","没有可用的下载源":"No download source available","在文件夹中查看":"View in folder","一键下载并安装":"Download and install in one click","正在取消安装…":"Cancelling installation…","每段时长（秒）":"Duration per clip (s)","开始生成长视频":"Start generating long video","像素量（MP）":"Megapixels (MP)","在文件夹中显示":"Show in folder","已放弃这次结果":"This result was discarded","在文件夹中打开":"Open in folder","找不到源文件：":"Source file not found:"," 个参考音频（":" reference audio files (","提取尾帧失败：":"Failed to extract the last frame:","没有读到文件":"No file was read","已扩写 · ":"Expanded · ","本片段的任务":"Task for this clip","，已重新扫描":", rescanned","提示词与提交":"Prompt and submit","提交人物替换任务":"Submit face swap task"," 段生成失败":" generation failed","分块下载失败":"Chunked download failed","播放 · ":"Play · ","项目主页：":"Project page:","手动下载页":"Manual download page"," 张图/帧":" images/frames","当前任务 ":"Current task ","播放长视频":"Play long video","已超分 ×":"Upscaled ×","引导视频 ":"Guide video ","‹ 上一页":"‹ Previous","清空草稿…":"Clear draft…","引擎已停止":"Engine stopped","合并长视频":"Merging long video","音频不存在":"Audio not found","▶ 播放":"▶ Play","⏸ 暂停":"⏸ Pause","静音":"Mute","取消静音":"Unmute","全屏":"Fullscreen","播放进度":"Playback progress","视频库：":"Video library:","检查中…":"Checking…","当前功能":"Current feature","重新扫描":"Rescan","已拆分 ":"Split into ","：要用 ":": to use ","正在跑：":"Running:","首尾帧-":"first-last-frame-","提交任务":"Submit task"," 个文件":" files","已压缩：":"Compressed:","检查规格":"Check specs","先选视频":"Select a video first","选择视频":"Choose video","合并所选":"Merge selected","模型文件":"Model file","保存第 ":"Saving ","未知页签":"Unknown tab","已停止":"Stopped","未选择":"Not selected","主模型":"Main model","已保存":"Saved","实际 ":"Actual ","音频 ":"Audio ","模型：":"Model:","排队中":"Queued","已压缩":"Compressed","已放 ":"Added "," 目录":" directory","下载":"Download","引擎":"Engine","端口":"Port","放弃":"Discard"," 帧":" frames","删除":"Delete"," 段":" clips","等待":"Waiting","更换":"Replace","比例":"Aspect ratio","高度":"Height","显存":"VRAM","内存":"RAM","分":"m","秒":"s"," 最左边 English / 中文 切换界面语言；刷新只重新读取数据，不会离开当前页签；清空草稿只清掉页面里填的内容，不会动配置、模型和已生成的文件。":" The English / 中文 button at the far left switches the interface language; Refresh reloads data without leaving the current tab; Clear draft only clears what is filled in the page and never touches configuration, models, or generated files.","· 左侧边栏点「Tela」图标：在主区域打开完整面板。":"· Click the \"Tela\" icon in the left sidebar to open the full panel in the main area.","目前仅接入RelayVSR 2x，后续会接入其他超分模型":"Currently only RelayVSR 2x is integrated; other upscaling models will be added later","模型目录看起来是 ComfyUI 的文件夹":"Model directory looks like a ComfyUI folder","「模型目录」填的是 ComfyUI 的 models 文件夹。\n\n如果要用 ComfyUI 的模型，请把它填到「ComfyUI 模型目录」，并清空「模型目录」；否则 tela 只会识别这个目录 vae 根文件夹里的 VAE，不会识别 ComfyUI 子文件夹里的 VAE，可能会一直提示缺 vae。\n\n你可以让插件自动改填并保存，也可以按当前设置继续保存。":"The \"Model directory\" currently points to ComfyUI's models folder.\n\nIf you want to use ComfyUI's models, enter that path under \"ComfyUI model directory\" and clear \"Model directory\". Otherwise tela only reads VAEs directly inside the model root's vae folder and will not see VAEs in ComfyUI subfolders, so it may keep reporting missing vae.\n\nYou can let the plugin move the path and save, or continue saving with the current settings.","自动改填并保存":"Move it and save","仍然保存":"Save anyway","放到当前模型目录下的 vae 里（默认是 tela 安装文件夹下的 model\\vae；直接放进去，不要放子文件夹）。":"Place them in the vae folder of the active model directory (by default model\\vae under the tela installation folder; put the files directly in it, not in subfolders).","ComfyUI 用户：打开 ComfyUI 的 vae 文件夹，把里面的 minimax_h3_video_vae_*.safetensors 和 minimax_h3_audio_vae_fp32.safetensors 复制到当前模型目录下的 vae 里（默认是 tela 安装文件夹下的 model\\vae）。":"ComfyUI users: open ComfyUI's vae folder and copy minimax_h3_video_vae_*.safetensors and minimax_h3_audio_vae_fp32.safetensors into the vae folder of the active model directory (by default model\\vae under the tela installation folder).","注意：不要设置错了路径——ComfyUI 的 models 文件夹请填到「ComfyUI 模型目录」，「模型目录」留空（只有模型放在别处才填）；VAE 要平铺放在当前模型目录的 vae 里。":"Note: don't use the wrong path field — enter ComfyUI's models folder under \"ComfyUI model directory\" and leave \"Model directory\" empty (fill it only when your models live elsewhere); keep VAE files flat in the vae folder of the active model directory.","3. VAE 需要复制到「模型目录\\vae」里（默认是「安装目录\\model\\vae」），并且平铺不要放子文件夹；超分 VAE 也一样。注意：不要设置错了路径——ComfyUI 的 models 文件夹请填到「ComfyUI 模型目录」，「模型目录」留空。":"3. Copy the VAE files into \"model directory\\vae\" (default: \"install folder\\model\\vae\") and keep them flat, not in subfolders; the same applies to the upscaling VAE. Note: don't use the wrong path field — enter ComfyUI's models folder under \"ComfyUI model directory\" and leave \"Model directory\" empty."}
+    const EN_DICT = {"ComfyUI 用户：打开 ComfyUI 的 vae 文件夹，把里面的 minimax_h3_video_vae_*.safetensors 和 minimax_h3_audio_vae_fp32.safetensors 复制到 tela 安装文件夹下的 model\\vae 里。":"ComfyUI users: open ComfyUI's vae folder and copy minimax_h3_video_vae_*.safetensors and minimax_h3_audio_vae_fp32.safetensors into model\\vae in the tela installation folder.","ComfyUI 用户填好 ComfyUI 模型目录后会自动使用那边的，不用下载；找不到的话，也可以把文本编码器文件复制到 tela 安装文件夹下的 model\\text_encoders 里。":"Once ComfyUI users set the ComfyUI model directory, those models are used automatically and don't need to be downloaded; if you can't find them there, you can also copy the text encoder files into model\\text_encoders in the tela installation folder."," 开发了本地 MiniMax-H3 视频生成引擎。Tela 工作台只是把它包装成 DSH 里更易用的面板；真正的推理、模型、预设和视频生成能力都来自 tela。":" developed the local MiniMax-H3 video generation engine. Tela Workbench just wraps it as an easier-to-use panel in DSH; the actual inference, models, presets, and video generation all come from tela."," 放参考图（最多 9 张）、参考视频、参考音频，写六段式提示词；参考图会按顺序对应 <Picture 1>、<Picture 2> 等标签。":" add reference images (up to 9), reference videos, and reference audio, then write a six-part prompt; reference images correspond in order to <Picture 1>, <Picture 2>, etc.","· INT8 主模型：qwen3vl_32b_minimax_h3_int8_convrot.safetensors（约 27 GB）":"· INT8 main model: qwen3vl_32b_minimax_h3_int8_convrot.safetensors (about 27 GB)","模型放在别的位置（既不在 tela 安装文件夹下的 model 里，也不在 ComfyUI 里）？那就填「模型目录」那一格。":"Models stored elsewhere (neither in model under the tela installation folder nor in ComfyUI)? Then fill in the \"Model directory\" field.","1. 打开「路径设置」，在「ComfyUI 模型目录」填 ComfyUI 的 models 文件夹，保存后会自动扫描。":"1. Open \"Path settings\" and enter ComfyUI's models folder in \"ComfyUI model directory\"; it will scan automatically after saving.","1. 在引擎区点「一键下载并安装」，选一个安装文件夹（建议 D 盘）。插件会自动装 tela 和 ffmpeg。":"1. In the engine section, click \"One-click download and install\" and choose an installation folder (drive D recommended). The plugin will automatically install tela and ffmpeg."," 里 agent-default-model 的 provider / model 两行，然后重启 DSH。":" and set the agent-default-model provider / model lines, then restart DSH."," 把本地 tela（MiniMax-H3 的本地视频生成引擎）接进 DSH。装好后可以在面板里点鼠标完成":" connects the local tela (the local video generation engine for MiniMax-H3) to DSH. After installation, you can do the following in the panel with just mouse clicks: ","· 音频 VAE：如 minimax_h3_audio_vae_fp32.safetensors":"· Audio VAE: e.g. minimax_h3_audio_vae_fp32.safetensors","采样步数表（默认用 pika 版 H3 的 6 步采样，留空用默认；要改必须递减并以 0 结尾）":"Sampling steps table (defaults to 6-step sampling for the pika H3 build; leave empty to use the default; any custom values must decrease and end with 0)","画面比例 / 清晰度 / 音频 是全片共用的；每一段的时长在下面的片段卡片里单独设置。":"Aspect ratio / resolution / audio are shared across the whole video; each segment's duration is set separately in the segment cards below.","「钉帧」把这张固定到某一帧；留空表示不固定。参考帧必须是画过的角色，不是原视频的截图。":"\"Pin frame\" holds this image at a specific frame; leave empty for no pin. Reference frames must be drawn characters, not screenshots from the original video.","2. 主模型、LoRA、文本编码器可以直接复用 ComfyUI 里的；不需要复制。":"2. The main model, LoRA, and text encoder can be reused directly from ComfyUI; no need to copy them.","（宽高取最近 32 倍数，同 ComfyUI；帧数取 17n+5，H3 模型要求）":"(Width and height are rounded to the nearest multiple of 32, same as ComfyUI; frame count follows 17n+5 as required by the H3 model)","提示词里用 <Audio 1> 指定说话人；有音频时提交会自动切到「生成音频」":"Use <Audio 1> in the prompt to specify the speaker; when audio is present, submitting automatically switches to \"Generate audio\"","tela 是底层的视频/音频生成引擎，需要先单独安装（约 500 MB）。":"tela is the underlying video/audio generation engine and must be installed separately first (about 500 MB).","4. 点「启动引擎」，等它显示就绪，去首尾帧页或参考图页提交第一条视频。":"4. Click \"Start engine\", wait until it shows ready, then go to the First/Last Frames tab or Reference Images tab to submit your first video.","新用户（没用过 ComfyUI，本机也没安装 MiniMax 相关模型）":"New users (never used ComfyUI and no MiniMax models installed locally)","后面还有填了提示词的片段；先在片段列表里清空或删除，再减少片段数量":"Later segments still have prompts; clear or delete them in the segment list first, then reduce the number of segments","重新查找 tela.exe 并读取 tela doctor 报告":"Find tela.exe again and read the tela doctor report","六段式提示词：说明人物保留、背景按 <Picture 1> 替换":"Six-part prompt: explain that the person is kept and the background is replaced with <Picture 1>","需要 MiniMax H3 的视频 VAE 和音频 VAE：":"Requires the MiniMax H3 video VAE and audio VAE:","上次会话遗留的超分进程，仍在运行（结束后文件会出现在视频库）":"An upscale process left over from the previous session is still running (the file will appear in the video library when it finishes)","显存上限：限制引擎占用，给别的程序留空间（重启引擎生效）":"VRAM limit: cap engine usage to leave room for other programs (takes effect after restarting the engine)","取一段做新的引导视频（Viggle 建议 3–12 秒）":"Take a segment as the new guide video (Viggle recommends 3–12 s)","2. 如果模型放在别处，把实际路径填进「模型目录」。":"2. If the models are stored elsewhere, enter the actual path in \"Model directory\".","$d.Description = '选择安装文件夹'":"$d.Description = 'Select installation folder'","清空页面里填写的草稿（不会动配置和已生成的文件）":"Clear the draft entered on this page (configuration and generated files are not affected)","很慢或卡住可以取消，改用「打开发布页」手动下载":"If it's very slow or stuck, you can cancel and use \"Open release page\" to download manually","分段长文（每段以「片段1：」「片段2：」开头）":"Segmented script (each clip starts with 片段1： or 片段2：)","_fp32.safetensors）：请放到 ":"_fp32.safetensors): please place it in ","还没有安装 tela：先点「一键下载并安装」":"tela isn't installed yet: click \"One-click download and install\" first","把长文拆成片段，检查后一次性生成整条长视频":"Split the script into segments, review them, then generate the whole long video in one go","关闭之后这些修改（包括文本编码器）会丢掉。":"Closing will discard these changes (including the text encoder).","点一下，自动拆成片段并填到下面的提示词框":"Click to automatically split into segments and fill them into the prompt boxes below","第 0 步：先切到「场景替换」并启动引擎":"Step 0: first switch to \"Scene replacement\" and start the engine","模型（INT4，16G 显存推荐）：":"Models (INT4, recommended for 16G VRAM):","第 0 步：先切到「人物替换」并启动引擎":"Step 0: first switch to \"Person replacement\" and start the engine","# 由插件的预设配置生成，可直接修改":"# Generated from the plugin's preset configuration; you can edit it directly"," · 已请求停止（当前段跑完后停）":" · Stop requested (will stop after the current segment finishes)","还没有配置模型，先去点「配置模型」":"No models configured yet; click \"Configure models\" first"," 帧），请在第 ② 步点「裁到 ":" frames); in Step ②, click \"Trim to ","还没选择（列表里能找到就不用选）":"Not selected yet (no need if you can find it in the list)","整体想法（你写一句或一段故事）":"Overall idea (write a sentence or a short story)","视频库是空的，先出片或拖入文件":"The video library is empty; generate a video or drag files in first","当前模型不支持读图，只用了文字":"The current model doesn't support image input, so only text was used","打开 tela 官方项目主页":"Open the official tela project page","根据第 1 段首帧画面，写 ":"Using the first frame of segment 1, write "," 秒；提示词时间范围要写到 ":" s; the prompt's time range must reach ","所有文件 (*.*)|*.*":"All files (*.*)|*.*","原来就用 tela 的用户":"Existing tela users","长视频至少需要 2 个片段":"Long videos need at least 2 segments","正在生成 / 已完成的视频":"Videos generating / completed","下载 ffmpeg 失败：":"Failed to download ffmpeg: ","至少需要 2 个存在的视频":"At least 2 existing videos are required","INT4 VAE 下载页":"INT4 VAE download page","首帧：不用（纯文字开头）":"First frame: none (text-only start)","· 视频库：勾选状态\n\n":"· Video library: selection state\n\n","没有附件服务，只用了文字":"No attachment service available; only text was used","结束时间必须大于开始时间":"End time must be later than start time","至少要拆出 2 个片段":"Must split into at least 2 segments","第 1 段首帧（可选）":"Segment 1 first frame (optional)","只能拖入 mp4 文件":"Only mp4 files can be dropped here","先做第 ④ 步的提示词":"Complete the prompt in Step ④ first","加速开关（spark）":"Acceleration switch (spark)","只能合并视频库里的视频":"Only videos from the video library can be merged","INT4 模型下载页":"INT4 model download page","已上传第 1 段首帧":"Segment 1 first frame uploaded","环境就绪：tela ":"Environment ready: tela ","纯文字 AI 写长文":"Text-only AI long script","拖入 mp4 也可以":"You can also drop an mp4 here"," 秒（跟随引导视频）":" s (follows guide video)","cfg（一般不用改）":"cfg (usually no need to change)","GitHub 返回 ":"GitHub returned ","引擎没有返回这个视频":"The engine did not return this video","tela 项目地址":"tela project URL","（已读取首帧图片）":" (first frame image read)","。更换方法：编辑 ":". To change this, edit ","已转成 24fps":"Converted to 24fps","（dsh 工作台）":" (dsh Workbench)","现在没有在跑长视频":"No long video is running right now","怎么打开这个面板":"How to open this panel","INT4 下载页":"INT4 download page","没有找到放大模型":"No upscale models found","源文件（视频库）":"Source file (video library)","已保存到视频库：":"Saved to video library: ","或把视频拖到这里":"or drag a video here","不支持的显存上限":"Unsupported VRAM limit","上传图片/视频":"Upload image/video","已粘贴为目标帧":"Pasted as target frame","已刷新当前数据":"Current data refreshed","拆分长文到片段":"Split script into clips","已完成的长视频":"Completed long videos","⚠ 这块显卡（":"⚠ This GPU (","先做第 ① 步":"Complete Step ① first"," 页 · 共 ":" page · total ","（引擎未启动）":" (engine not started)","引擎没有在运行":"The engine is not running","收到 0 字节":"Received 0 bytes","正在验证版本":"Verifying version","选择文件夹…":"Choose folder…","，点右边按钮":", click the button on the right","名称（可选）":"Name (optional)","跟随引导视频":"Match guide video","先选引导视频":"Select a guide video first","没有种子记录":"No seed recorded","不保存，关闭":"Close without saving","太大（上限 ":" too large (limit ","路径不存在：":"Path does not exist: "," 版本 v":" version v","草稿里有 ":"The draft has ","时长（秒）":"Duration (s)","停止长视频":"Stop long video"," 帧 · ":" frames · ","可以提交了":"Ready to submit","打开文件夹":"Open folder","下一页 ›":"Next page ›","文本编码器":"Text encoder","合并失败：":"Merge failed: ","文件不存在":"File not found","上传超时":"Upload timed out","放大查看":"View larger","启动中…":"Starting…","环境就绪":"Environment ready","取消安装":"Cancel installation","扫描中…":"Scanning…","未知类型":"unknown type","，但缺 ":", but missing ","已完成 ":"Completed ","参考图-":"Reference image-","引擎日志":"Engine logs","已加入 ":"Added "," 帧）：":"):","参考帧 ":"Reference frame ","已生成：":"Generated: ","场景替换-":"scene-replacement-","取消选中":"Deselect","保存时间":"Saved at","长视频-":"Long video-","  片段":"  片段","未检测":"Not detected","显存 ":"VRAM ","缺少：":"Missing: ","渲染中":"Rendering","失败：":"Failed: ","文件夹":"Folder","已选 ":"Selected ","预计 ":"Est. ","（第 ":" (frame "," 帧）":")","清除":"Clear","移除":"Remove","下移":"Move down","停止":"Stop","失败":"Failed","播放":"Play","图片":"Image","准备":"Preparing","人物替换":"Person replacement","钉帧":"Pin frame","帧数":"Frames","像素":"px","可选":"Optional","温度":"Temp","强度":"Strength","从":"From","Return ONLY the segmented text, no preamble and no markdown fences. Start each clip with a line exactly like \"片段1：\" (Chinese label + full-width colon).":"Return ONLY the segmented text, no preamble and no markdown fences. Start each clip with a line exactly like \"片段1：\" (Chinese label + full-width colon).","把 VAE（relayvsr_flash_vae_x2_fp32.safetensors）放到 tela 安装文件夹下的 model\\vae 里（直接放进去，不要子文件夹），然后重新扫描。":"Put the VAE (relayvsr_flash_vae_x2_fp32.safetensors) into model\\vae under the tela installation folder (place it directly there, not in a subfolder), then rescan.","[reference generation] 把 <Video 1> 的背景和场景替换成 <Picture 1> 里的样子，人物、动作、镜头和原声保持不变。":"[reference generation] Replace the background and setting of <Video 1> with those in <Picture 1>, keeping the people, motion, camera, and original audio unchanged."," 播放、在文件夹中打开、删除；勾选多条后可以「合并所选」并调整拼接顺序；每行的「续首尾帧」「续参考图」会把这条视频的最后一帧放进新镜头。":" Play, open in folder, delete; select multiple to \"Merge selected\" and adjust the order; each row's \"Continue from first/last frame\" and \"Continue with reference image\" puts this video's last frame into a new shot.","[reference generation] 把 <Video 1> 里的人换成 <Subject 1>，动作、镜头和节奏原样保留。":"[reference generation] Replace the person in <Video 1> with <Subject 1>, keeping the motion, camera, and timing unchanged.","· INT4 主模型：qwen3vl_32b_minimax_h3_int4.safetensors（约 14.7 GB）":"· INT4 main model: qwen3vl_32b_minimax_h3_int4.safetensors (approx. 14.7 GB)","在下面「ComfyUI 模型目录」填 ComfyUI 的 models 文件夹，其他都不用填，点保存；模型不用复制。":"Under \"ComfyUI model directory\" below, enter ComfyUI's models folder; nothing else needs to be filled in. Click Save; you don't need to copy the models."," 秒；每段 0.2–60 秒（建议 5–15 秒）；AI 会按这里的段数和时长写，整体想法里不用再写段数或总时长":" s; each clip 0.2–60 s (5–15 s recommended); the AI writes according to the number of clips and durations set here, so don't repeat the clip count or total duration in the overall idea","做法：从视频里抽一帧 → 把背景 PS 成目标场景（人保持原样）→ 上传；钉帧填这张图取自第几帧，留空也行。":"How to: extract a frame from the video → Photoshop the background into the target setting (keep the people as they are) → upload; for the pinned frame, enter which frame this image was taken from, or leave it blank.","可选：不传图就是纯文字生成。拖入、点击上传、Ctrl+V 粘贴都可以；后面的片段自动接上一段最后一帧。":"Optional: no image means text-only generation. Drag and drop, click to upload, or paste with Ctrl+V; later clips automatically continue from the previous clip's last frame.","<Video 1> (throughout [Shot 1]): 表演、运镜、剪辑与音轨逐帧保留。":"<Video 1> (throughout [Shot 1]): preserve the performance, camera movement, editing, and audio track frame by frame.","模型 (*.safetensors)|*.safetensors|所有文件 (*.*)|*.*":"Models (*.safetensors)|*.safetensors|All Files (*.*)|*.*","· 右侧边栏的引导页里也有「Tela 工作台」卡片；已经打开的页签可以关掉再重新打开。":"· The guide page in the right sidebar also has a \"Tela Workbench\" card; close and reopen the tab if it's already open.","· 提示词辅助：转 H3 格式、AI 扩写（能否读参考图取决于当前 DSH 模型）。":"· Prompt helpers: convert to H3 format and AI expand (whether reference images can be read depends on the current DSH model).","新用户：不用填。ComfyUI 用户：填 ComfyUI 的 models 文件夹。":"New users: leave blank. ComfyUI users: enter ComfyUI's models folder.","留空 = 自动在模型目录和 ComfyUI 的 text_encoders 里查找":"Leave blank = search the model directory and ComfyUI's text_encoders automatically","第 1 段可以只用文字，也可以用一张图当开头；后面的片段自动接上一段的最后一帧":"Clip 1 can be text only or start from an image; later clips automatically continue from the previous clip's last frame","标准 H3 三段式提示词；可用上面的 AI 写成长文再拆分，也可以直接粘贴":"Standard H3 three-part prompt; use the AI above to write a long version and split it, or paste it directly","· 自动管理：tela、ffmpeg、工作目录和缓存都放在你选的安装盘。":"· Managed automatically: tela, ffmpeg, the working directory, and cache are all stored on the drive you choose for installation.","tela 读取视频、抽帧、转码需要 ffmpeg 和 ffprobe。":"tela needs ffmpeg and ffprobe to read videos, extract frames, and transcode.","GPU 上限：降低占用可以边跑边用电脑，代价是变慢（重启引擎生效）":"GPU limit: lowering usage lets you use the computer while jobs run, at the cost of speed (takes effect after restarting the engine)","下载包里没有找到 ffmpeg.exe / ffprobe.exe":"ffmpeg.exe / ffprobe.exe not found in the download package","比如：一个女生在雨夜街头等人，看到男生走来，两人一起转身离开。":"For example: a girl waits on a rainy street at night, sees a boy walk toward her, and the two turn and walk away together.","没找到人物替换的模型配置，去启动引擎下方选择功能和模型，并启动引擎":"No face-swap model configuration found. Choose a feature and model under Start Engine, then start the engine","种子（留空或 -1 = 每次随机；填数字 = 固定可复现）":"Seed (blank or -1 = random each time; enter a number = fixed and reproducible)","六段式，用 <Picture 1> / <Video 1>":"Six-part format, using <Picture 1> / <Video 1>","新用户留空；ComfyUI 用户填 models 文件夹":"New users leave blank; ComfyUI users enter the models folder","重新读取引擎状态、视频库和超分列表（不会离开当前页签）":"Reload engine status, video library, and upscaling list (without leaving the current tab)","开启后，任务完成会自动下载到视频库，不用手动点保存":"When on, finished jobs are automatically downloaded to the video library; no need to click Save manually","超分需要先关闭生成模型（引擎正在运行，占着显存）":"Upscaling requires stopping the generation model first (the engine is running and using VRAM)"," 个文件已不在（目录变了或被删了），已自动去掉":" files are no longer there (the folder changed or they were deleted) and have been removed automatically","没有找到 tela.exe，请先安装 tela":"tela.exe not found. Please install tela first.","请选择安装目录（必须选；建议放在空间大的盘）":"Choose an install directory (required; a drive with plenty of free space is recommended)","重新编码成更小的文件；高度留空则保持原分辨率":"Re-encode to a smaller file; leave height blank to keep the original resolution","knots 格式不对：必须递减并以 0 结尾":"Invalid knots format: must be decreasing and end with 0","· 人物替换：引导视频、参考帧、底图、提示词\n":"· Face swap: guide video, reference frames, base image, prompt\n","。第一次用的话，先点上面的「配置模型」。":". First time? Click \"Configure Models\" above first.","硬性要求：24 fps、17n+5 帧":"Requirements: 24 fps, 17n+5 frames","至少需要 2 个片段，每段都要有提示词":"At least 2 clips are required, each with a prompt","目标帧（painted frame）":"Target frame (painted frame)","tela 本身不带模型。至少需要：":"tela doesn't include models. You need at least:","先在「整体想法」里写一句或一段故事":"Write a sentence or paragraph in \"Overall idea\" first","这个 DSH 里没有可用的对话模型":"No chat model is available in this DSH","$d.Title = '选择文件'":"$d.Title = 'Select File'","超分模型（RelayVSR）：":"Upscaling model (RelayVSR):","在右侧栏打开 Tela 工作台":"Open Tela Workbench in the right sidebar","MiniMax-H3 本地引擎":"MiniMax-H3 local engine","· 超分：勾选和拖入的源文件\n":"· Upscaling: checked and dragged-in source files\n","放完以后点下面「重新扫描」。":"After placing them, click \"Rescan\" below.","：把对应文件放到模型目录的 ":": put the corresponding file in the model directory's ","引擎已停止，现在可以开始超分":"Engine stopped. You can start upscaling now.","把 mp4 拖到这里加入列表":"Drag mp4 files here to add them to the list","请选择要启动的功能和模型：":"Choose the feature and model to start:","· 视频 / 音频 VAE":"· Video / Audio VAE","要人物替换的那段，3–12 秒":"The segment to face-swap, 3–12 s","至少 1 张，最多 4 张":"At least 1, up to 4 images","这个功能还没有配置过模型":"No models have been configured for this feature yet","正在解压（可能要几十秒）":"Extracting (this may take several dozen seconds)","已转成 H3 格式 · ":"Converted to H3 format · ","：要用场景替换，点右边按钮":": to use scene replacement, click the button on the right","下载并安装 ffmpeg":"Download and install ffmpeg"," 要填文件夹，不是文件：":" must be a folder, not a file: ","已粘贴为第 1 段首帧":"Pasted as the first frame of clip 1","没有可以放置图片的位置":"No place to put the image","提示词（H3 三段式）":"Prompt (H3 three-part)","超分（把已有片子放大）":"Upscale (enlarge an existing video)","已保存，重启引擎后生效":"Saved. Takes effect after restarting the engine.","首帧图片没能发给模型：":"Could not send the first-frame image to the model: ","INT8 模型下载页":"INT8 model download page","VAE（视频/音频）":"VAE (video/audio)"," · 未读取任何图片":" · No images read","至少需要 2 个片段":"At least 2 clips are required","开始超分（先停引擎）":"Start upscaling (stop engine first)","已转成 24fps：":"Converted to 24 fps: ","启动或重启引擎后生效":"Takes effect after starting or restarting the engine","只有模型放在别处才填":"Only fill in if the models are kept elsewhere"," 指向的路径不存在：":" path does not exist: ","上传失败：网络错误":"Upload failed: network error","没有需要保存的改动":"No changes to save","只支持图片或视频：":"Only images or videos are supported: ","超分模型和 VAE":"Upscaling model and VAE","引擎正在用别的模型":"Engine is using a different model"," 段缺少尺寸或帧数":" clip is missing size or frame count","这个预设文件不存在":"This preset file does not exist"," 段还没有提示词":" clip has no prompt yet","找到 tela ":"Found tela ","至少放一张参考帧":"Add at least one reference frame","转成 24fps":"Convert to 24 fps","找不到模型文件：":"Model file not found: ","第 1 段首帧：":"Clip 1 first frame: ","模型配置文件：":"Model config file: "," · 主模型 ":" · Main model ","发现新版本 v":"New version v","AI 正在写…":"AI is writing…","转 H3 格式":"Convert to H3 format","打开输出文件夹":"Open output folder","已保存到视频库":"Saved to video library","目标帧（必填）":"Target frame (required)","找不到视频文件":"Video file not found","等待前面的任务":"Waiting for previous jobs","不认识的操作：":"Unknown action: ","一些下载地址":"Download links","（无损拼接）":" (lossless join)"," · 读取 ":" · Read ","尾帧（可选）":"Last frame (optional)"," · 约需 ":" · needs about ","抽一帧当底图":"Extract a frame as base image","保存到视频库":"Save to video library","任务已被移除":"The job was removed","下载大小不对":"Download size mismatch","路径读不到":"Cannot read path","版本发布：":"Releases: ","安装失败：":"Installation failed: ","检查失败：":"Check failed: ","先启动引擎":"Start the engine first","点击或拖入":"Click or drop files","分辨率未知":"Resolution unknown","正在上传 ":"Uploading ","先上传视频":"Upload a video first","」的模型。":"\" model.","\n…还有 ":"\n…and ","请选择模型":"Please select a model","抽帧失败：":"Frame extraction failed: ","更换素材":"Change media","长视频：":"Long video: ","检查更新":"Check for updates","模型目录":"Model directory","超分模型":"Upscaling model","已合并：":"Merged: ","切换中…":"Switching…","添加片段":"Add clip","参考图 ":"Reference image ","手动指定":"Specify manually","读取中…":"Loading…","已截取：":"Trimmed: ","截取片段":"Trim clip","渲染中…":"Rendering…","跟随视频":"Follow video","视频库（":"Video library (","采样方式":"Sampling method","生成第 ":"Generating ","> 第 ":"> #","感谢 ":"Thanks to ","未设置":"Not set","安装到":"Install to","种子 ":"Seed ","片段 ":"Clip ","实际：":"Actual: ","已选择":"Selected ","超分中":"Upscaling","裁到 ":"Trim to ","秒 到":"s to ","尾帧-":"last-frame-","关闭":"Close","缺 ":"Missing ","环境":"Environment","保存":"Save"," 秒":" s","音频":"Audio"," 张":" images","倍率":"Scale","帧率":"Frame rate","底图":"Base image","保持":"Keep","刷新":"Refresh","种子":"Seed","尾帧":"Last frame","把 RelayVSR 2x 模型放到 tela 安装文件夹下的 model\\upscale_models 里（或 ComfyUI 的 upscale_models 里，如果你填了 ComfyUI 目录）；也可以点「选择模型文件」指定。":"Put the RelayVSR 2x model in model\\upscale_models under the tela install folder (or ComfyUI's upscale_models if you set a ComfyUI folder); you can also click “Select model file” to choose it.","· 视频 VAE：如 minimax_h3_video_vae_int8_convrot.safetensors（或 minimax_h3_video_vae_fp16.safetensors）":"· Video VAE: e.g. minimax_h3_video_vae_int8_convrot.safetensors (or minimax_h3_video_vae_fp16.safetensors)","把 seedvr2 / relayvsr 权重放进 tela 模型根的 upscale_models\\ 目录，或 ComfyUI 的 models\\upscale_models\\ 下":"Put seedvr2 / relayvsr weights in the upscale_models\\ folder under tela's model root, or under ComfyUI's models\\upscale_models\\","只有模型放在别的位置时才需要填（既不在 tela 安装文件夹下的 model 里，也不在 ComfyUI 目录里）。新用户和 ComfyUI 用户都不用填。":"Only needed when models are somewhere else (neither in the model folder under the tela install folder nor in the ComfyUI folder). New users and ComfyUI users don't need to fill this in.","自己下载模型，放到 tela 安装文件夹下的 model 文件夹（例如 D:\\Tela\\model），然后下面的输入框都不用填，点保存。":"Download the models yourself and put them in the model folder under the tela install folder (e.g. D:\\Tela\\model), then leave the fields below blank and click Save.","自动安装会把 ffmpeg.exe 和 ffprobe.exe 放到 tela 安装文件夹下的 bin 里；手动下载的话也放这里。":"Auto-install puts ffmpeg.exe and ffprobe.exe in the bin folder under the tela install folder; put them there too if you download them manually.","实测 · RTX 5060 Ti 16G + DDR5 32G · 15 秒 736×1312 · 耗时约 10 分钟":"Measured · RTX 5060 Ti 16G + DDR5 32G · 15 s at 736×1312 · about 10 minutes","2. 按页面提示下载模型，放到「安装目录\\model」对应的子文件夹（也提供 HuggingFace 下载链接）。":"2. Download the models as prompted on the page and put them in the matching subfolders under “Install folder\\model” (HuggingFace download links are also provided).","3. VAE 需要复制到「安装目录\\model\\vae」里，并且平铺不要放子文件夹；超分 VAE 也一样。":"3. VAE files must be copied into “Install folder\\model\\vae” flat, with no subfolders; same for the upscale VAE."," 源文件来自视频库；在列表里选视频、选超分模型和倍率，开始超分。超分 VAE 要放在「模型目录\\vae」。":" Source files come from the video library; select a video in the list, choose the upscale model and scale, then start upscaling. Put the upscale VAE in “Model folder\\vae”.","<Subject 1>: 你在 <Picture 1> 里画的人物（保持长相、发型、服装不变）。":"<Subject 1>: The person you drew in <Picture 1> (keep their face, hairstyle, and clothing unchanged).","模型来自 tela 的模型目录和（设置了的话）ComfyUI 的模型目录；找不到就手动填路径。":"Models come from tela's model folder and, if set, ComfyUI's model folder; if not found, enter the path manually.","放到 tela 安装文件夹下的 model\\vae 里（直接放进去，不要放子文件夹）。":"Put it in model\\vae under the tela install folder (directly inside, no subfolders).","人物替换 / 场景替换只需要选模型，其他参数（采样、步数、音频等）都是官方固定值，不需要改。":"For person replacement / scene swap you only choose a model; the other settings (sampler, steps, audio, etc.) are the official fixed values and don't need changing.","），用于指定说话人的音色。请在有对白的段落里用 <Audio N> 标注是谁在说话；":"), used to specify the speaker's voice. In dialogue segments, use <Audio N> to mark who is speaking;","上次会话的超分进程仍在运行，等它结束再开始（或到任务管理器结束 tela.exe）":"An upscale process from the last session is still running; wait for it to finish before starting (or end tela.exe in Task Manager)","它会自动生成每一段，把上一段最后一帧当作下一段首帧，最后自动合成一条长视频。":"It generates each clip automatically, uses the last frame of the previous clip as the first frame of the next, and finally combines them into one long video.","如果你也喜欢 tela，欢迎去项目主页点个 Star、反馈问题或参与贡献。":"If you like tela, feel free to Star the project page, report issues, or contribute.","如果已经有 ComfyUI，在「路径设置」填 ComfyUI 模型目录。":"If you already have ComfyUI, enter the ComfyUI model folder in “Path settings”.","引擎首次启动要读约 19 GB 权重，通常 20–30 秒，请勿重复点击":"The engine loads about 19 GB of weights on its first start; it usually takes 20–30 s, so don't click repeatedly","底图只是拿去画：画好后上传到第 ③ 步，并在那张图的「钉帧」里填 ":"The base image is only for painting: once painted, upload it to step ③ and fill in that image's “pin frame” with ","安装引擎、配置模型、生成视频、超分、保存和管理成片，不用敲命令。":"Install the engine, configure models, generate videos, upscale, and save and manage finished clips without using the command line.","· 左侧边栏点「Tela 工作台」图标：在主区域打开完整面板。":"· Click the “Tela Workbench” icon in the left sidebar to open the full panel in the main area.","放人物 / 场景 / 道具图或参考视频，走 Ref2VA 管线":"Add character / scene / prop images or reference videos to use the Ref2VA pipeline","把第 1 段首帧发给 AI，让第 1 段提示词与这张图一致":"Send the first frame of clip 1 to the AI so clip 1's prompt matches this image","没有找到放大模型（upscale_models 目录为空）":"No upscale models found (the upscale_models folder is empty)","提取这条视频的最后一帧，在首尾帧页新建一个镜头并填成首帧":"Extract the last frame of this video, then create a new shot on the First/Last frame page and set it as the first frame","ComfyUI 用户（模型已经在 ComfyUI 里）":"ComfyUI users (models already in ComfyUI)","先在提示词框里写一句话，比如「两个人在夕阳下接吻」":"First write a sentence in the prompt box, e.g. “two people kissing at sunset”","建议 3–12 秒，当前偏短或偏长（不影响提交）":"Recommended 3–12 s; current length is too short or too long (won't block submission)","一键下载并安装 ffmpeg（约 35 MB）":"Download and install ffmpeg in one click (about 35 MB)","先检查或手动修改长文，再设置全片共用的画面参数":"Review or edit the long text first, then set the visual settings shared by the whole film","4. 「配置模型」里选好模型后启动引擎即可。":"4. Pick the models in “Configure models”, then start the engine.","1–2 张：源视频某帧，背景已换成你要的样子":"1–2 images: a frame from the source video with the background changed to the look you want","引擎正在运行，超分需要独占显存：请先停止引擎":"The engine is running; upscaling needs exclusive GPU memory, so stop the engine first","发布页里没有找到 Windows 的压缩包":"No Windows archive found on the release page","模型（sfumato-ai INT4）：":"Model (sfumato-ai INT4):","放好以后关闭这个窗口，点「重新扫描」。":"Once it's in place, close this window and click “Rescan”.","不会动：\n· 模型配置 / 路径设置\n":"Unaffected:\n· Model configuration / path settings\n","留空 = 自动查找 tela.exe":"Leave blank = find tela.exe automatically","已经装好了？选 tela.exe…":"Already installed? Select tela.exe…","换过去，引擎会重启（约 30 秒）":" to switch; the engine will restart (about 30 s)","压缩包里没有找到 tela.exe":"tela.exe not found in the archive","tela 与模型目录（本机路径）":"tela and model folders (local paths)","引擎没有在运行，先点「启动引擎」":"The engine isn't running; click “Start engine” first","已请求停止：当前这段跑完后会停":"Stop requested: it will stop after the current clip finishes","先做第 ③ 步（放一张目标帧）":"Do step ③ first (add a target frame)","· 已安装的 tela 和模型":"· Installed tela and models","· 主模型（首尾帧或参考图）":"· Main model (First/Last frame or Reference)","tela 面板渲染失败：\n\n":"Failed to render the tela panel:\n\n","只提交本片段任务，可重复提交":"Submits only this clip's job; you can submit again","必须是 17n+5（最接近 ":"Must be 17n+5 (closest ","tela 安装文件夹下的 ":"in the tela install folder: ","草稿已清空，配置和文件没动":"Draft cleared; configuration and files are untouched","（未选视频，按 9:16）":"(No video selected, using 9:16)","（可能不是这个功能的模型）":"(may not be a model for this feature)","没找到 tela.exe":"tela.exe not found","放好以后点「重新扫描」。":"Once it's in place, click “Rescan”.","先上传「第 1 段首帧」":"Upload the “first frame of clip 1” first","换好人的成片，或原始视频":"A finished video with the person replacementped, or the original video","找不到 LoRA 文件：":"LoRA file not found: "," 要填文件，不是文件夹：":" must be a file, not a folder: ","）。下一步：配置模型。":"). Next: configure models.","没有可以放置音频的位置":"No place to put the audio","完成后自动保存到视频库":"Save to the video library automatically when done","先在下面选择或拖入视频":"Select or drag in a video below first","先写第 ④ 步的提示词":"Write the prompt for step ④ first","不支持的 GPU 上限":"Unsupported GPU limit","（改完重启引擎生效）":"(restart the engine to apply changes)","tela 已装好（v":"tela installed (v","音频已存入输入文件夹":"Audio saved to the input folder","启动（约 30 秒）":" to start (about 30 s)","首尾帧（FL2VA）":"First/Last frame (FL2VA)","读不到引导视频的帧数":"Couldn't read the guide video's frame count","感谢 tela 团队":"Thanks to the tela team","还有没保存的模型配置":"Unsaved model configuration","已经有一条长视频在跑":"A long video is already running","临时预览（未保存）":"Temporary preview (not saved)","下载 ffmpeg":"Downloading ffmpeg","分段长文与画面设置":"Segmented long text and visual settings","先选择要超分的视频":"Select a video to upscale first","已提交场景替换任务：":"Scene replacement job submitted: ","安装 ffmpeg":"Installing ffmpeg","图片没能发给模型：":"Couldn't send the image to the model: ","文本编码器已更新":"Text encoder updated","首帧图与整体想法":"First frame and overall idea","底图已生成（第 ":"Base image generated (#","太大可以重新压缩":"Too large? You can recompress","手动选择模型文件":"Select model file manually","模型没有返回内容":"The model returned no content","各个功能怎么用":"How each feature works","· 文本编码器":"· Text encoder","已写好分段长文":"Segmented long text written","清晰度（MP）":"Resolution (MP)","已关闭自动保存":"Auto-save disabled","选择模型文件…":"Select model file…","压缩 / 转码":"Compress / transcode","上传要改的视频":"Upload the video to modify","文本编码器文件":"Text encoder file","引擎连接中断：":"Engine connection lost: ","读不到这个文件":"Couldn't read this file","文本编码器：":"Text encoder:","引擎启动成功":"Engine started","已是最新 v":"Up to date, v","首帧（可选）":"First frame (optional)","×2（固定）":"×2 (fixed)","上传引导视频":"Upload guide video","已选好模型。":"Model selected. ","没有生成文件":"No output file was generated","模型调用失败":"Model call failed","图片到这里":"Drop image here","还没有模型":"No models yet","打开发布页":"Open release page","（当前 v":"(current v","引擎加载中":"Engine loading","AI 扩写":"Expand with AI","输出文件夹":"Output folder","未选择视频":"No video selected","，最接近 ":", closest ","本页选中 ":"Selected on this page: "," 条成片？":" clips?","释放失败：":"Release failed: ","处理失败：":"Processing failed: ","上传图片":"Upload image","参考图：":"Reference:","路径设置":"Path settings","自定义：":"Custom: ","配置模型":"Configure models","已保存：":"Saved: ","各段不同":"Varies per clip","片段列表":"Clip list","（可选）":"(optional)","未知模型":"Unknown model","停止引擎":"Stop engine","遗留进程":"Orphaned process","生成模板":"Generate template","渲染失败":"Render failed","已删除 ":"Deleted ","已选好「":"Selected “","清空草稿":"Clear draft"," 段尾帧":" end frame","删不掉：":"Couldn't delete: ","顶栏：":"Top bar:","安装中":"Installing","验证中":"Verifying"," 分钟":" min","无音频":"No audio","首尾帧":"First/Last frame","视频库":"Video library","已取消":"Canceled"," 帧」":" frames”","：要用":": to use ","删除 ":"Delete ","取消":"Cancel","出错":"Error","完成":"Done","预览":"Preview","第 ":"#","共 ":"Total "," 个":" items","约 ":"about ","时长":"Duration","抽帧":"Extract frame","开始":"Start","致谢":"Credits","大小":"Size","首帧":"First frame","一键安装会下载约 500 MB 的压缩包，存到安装目录旁边的 tela-install 文件夹里，再解压到你选的目录（约 1.5 GB），还会自动下载安装 ffmpeg/ffprobe（下载约 35 MB，解压后约 210 MB）。压缩包不会自动删除，不需要的话可以自己删。安装位置必须自己选，建议选空间大的盘。可能遇到的问题：需要能访问 GitHub，网络慢或不通时安装会失败，可以改用「打开发布页」手动下载；版本按显卡驱动自动选（CUDA 13.4 或 12.8），驱动太旧会装不上；安装完成后还需要下载模型（新用户）或配置模型（comfyui用户）。":"One-click install downloads a ~500 MB archive into the tela-install folder next to the install directory, then extracts it to the folder you choose (~1.5 GB). It also downloads and installs ffmpeg/ffprobe automatically (~35 MB download, ~210 MB extracted). The archive is not deleted automatically; delete it yourself if you don't need it. You must choose the install location — pick a drive with plenty of free space. Possible issues: GitHub access is required, and a slow or blocked connection will make the install fail; you can use \"Open release page\" to download manually instead. The version is chosen automatically based on your GPU driver (CUDA 13.4 or 12.8), and drivers that are too old won't install. After installation, you still need to download models (new users) or configure models (ComfyUI users).","AI 写完后会出现在这里，也可以自己写 / 修改：\n片段1：\nintegrated_multimodal_description: ...\n\n片段2：\n...":"AI output will appear here when it's done; you can also write or edit it yourself:\nClip 1:\nintegrated_multimodal_description: ...\n\nClip 2:\n...","具体文件名、放哪个文件夹，见 docs/INSTALL.md；国内下载慢可以设置 HF_ENDPOINT=https://hf-mirror.com。":"For exact filenames and where to put them, see docs/INSTALL.md; if downloads are slow in China, set HF_ENDPOINT=https://hf-mirror.com.","缺少 SeedVR2 的 VAE（seedvr2_ema_vae_fp16.safetensors）：请放到模型根的 vae\\ 目录":"Missing SeedVR2 VAE (seedvr2_ema_vae_fp16.safetensors): put it in the vae\\ folder at the model root"," 填提示词，可以只给首帧、只给尾帧、首尾都给或纯文字；点「转 H3 格式」可整理提示词；提交后自动保存，可在视频库播放。":" Enter a prompt: you can give only a start frame, only an end frame, both, or text only; click \"Convert to H3 format\" to organize the prompt; submissions are saved automatically and can be played from the video library.","<Picture 1> (throughout [Shot 1]): 背景结构、家具、光线方向和色调来自这张目标帧。":"<Picture 1> (throughout [Shot 1]): The background structure, furniture, lighting direction, and color tone come from this target frame.","只支持 图片 / mp4 / mov / webm / wav / mp3 / flac / ogg / m4a":"Only supports images / mp4 / mov / webm / wav / mp3 / flac / ogg / m4a","<Subject 1> (throughout [Shot 1]): 外观完全来自 <Picture 1>。":"<Subject 1> (throughout [Shot 1]): The appearance comes entirely from <Picture 1>.","顺序就是拼接顺序；每段时长可单独改。尺寸、比例、音频全体共用，尺寸或编码不一致时会自动重新编码合并。":"The order is the merge order; each clip's duration can be changed individually. Resolution, aspect ratio, and audio are shared by all clips; clips are automatically re-encoded when resolution or codec settings differ.","<Subject 1>: 你在 <Picture 1> 里画的角色 —— 描述发型、脸、服装、体型。":"<Subject 1>: The character you drew in <Picture 1> — describe the hairstyle, face, clothing, and body type.","RelayVSR 2x：一步式关键帧 + Flash 解码器，速度比 SeedVR2 快很多":"RelayVSR 2x: one-step keyframe + Flash decoder, much faster than SeedVR2","<Video 1> (throughout [Shot 1]): 动作、构图与运镜逐帧保留。":"<Video 1> (throughout [Shot 1]): Motion, composition, and camera movement are preserved frame by frame."," s: 逐帧跟随 <Video 1> 的动作，把人物替换为 <Subject 1>。":" s: Follow the motion in <Video 1> frame by frame and replace the person with <Subject 1>.","4. 你的 tela 缓存、成片、输入、日志都在安装目录下，不占 C 盘用户目录。":"4. Your tela cache, finished videos, inputs, and logs all stay in the install directory, so nothing goes in the C: drive user folder.","当前使用的 tela.exe。换了安装位置后可以直接选新的，保存后会自动重新扫描。":"The tela.exe currently in use. If you change the install location, you can pick the new one directly; it rescans automatically after saving.","放到 tela 安装文件夹下的 model\\text_encoders 里。":"Place it in model\\text_encoders under the tela install folder.","缺少 RelayVSR 的 VAE（relayvsr_flash_vae_x":"Missing RelayVSR VAE (relayvsr_flash_vae_x","多段自动串行生成，最后拼成一条；需要引擎使用首尾帧 / FL2VA 预设":"Clips are generated automatically one after another and merged into one video at the end; the engine must use the First/Last frame / FL2VA preset","视频库是空的。任务跑完后在「素材队列」里点「保存」，文件会出现在这里。":"The video library is empty. After a job finishes, click \"Save\" in the \"Asset queue\" and the file will appear here.","已新建首尾帧镜头（在最上面）：首帧 = 上段尾帧，填好提示词再生成":"New First/Last frame shot created (at the top): start frame = previous clip's end frame. Enter a prompt, then generate.","只支持 wav / mp3 / flac / ogg / m4a":"Only supports wav / mp3 / flac / ogg / m4a","没找到场景替换的模型配置，去启动引擎下方选择功能和模型，并启动引擎":"No model configuration found for scene replacement. Go to the Start engine section below, select the feature and model, and start the engine.","硬性要求：24 fps、17n+5 帧；3–12 秒只是建议":"Hard requirements: 24 fps, 17n+5 frames; 3–12 s is only a suggestion","整个工作台共用。保存后会自动重新扫描；启动或重启引擎后生效。":"Shared across the whole workbench. Saving triggers an automatic rescan; changes take effect after starting or restarting the engine.","释放权重占用的显存，进程保留；下次出片约 0.5 秒恢复":"Frees the VRAM used by model weights while keeping the process running; the next render resumes in about 0.5 s","（DSH 全局默认模型，更换需改 profile 配置）":"(DSH global default model; change it in the profile configuration)","只读检查：读取本地版本并比对 GitHub 最新发布":"Read-only check: reads the local version and compares it with the latest GitHub release","的模型配置，去启动引擎下方选择功能和模型，并启动引擎":" model configuration. Go to the Start engine section below, select the feature and model, and start the engine.","显存已释放，进程保留；下次出片约 0.5 秒恢复":"VRAM released; the process stays running, and the next render resumes in about 0.5 s","· 已经生成的视频和上传到 input 的素材\n":"· Videos already generated and assets uploaded to input\n","输出到 tela 安装文件夹下的 output":"Output goes to the output folder in the tela install folder","这个位置只收图片，参考视频请放到「参考图」槽":"This slot only accepts images; put reference videos in the \"Reference\" slot","· 长视频：整体想法、分段长文、片段提示词\n":"· Long video: overall idea, segmented long script, clip prompts\n","帧数必须是 17n+5，去第 ② 步裁一下":"Frame count must be 17n+5 — trim it in step ②","支持仅首帧、仅尾帧、首尾都给，或纯文本生成":"Supports start frame only, end frame only, both, or text-only generation","点「生成模板」，然后按你的角色改一下描述":"Click \"Generate template\", then adjust the description for your character","tela 团队（sfumato-ai）":"tela team (sfumato-ai)","已停止；已经完成的段落保留在视频库。":"Stopped; clips that already finished remain in the video library.","尺寸（写成 宽x高，只能是字母 x）":"Size (write as widthxheight, using the letter x only)","你听不到音频内容，不要描述声音本身。":"You can't hear the audio content; do not describe the sound itself.","比如：雨夜街头；留空自动用时间命名":"e.g. rainy night street; leave empty to use the time as the name","doctor 没有返回可解析的结果":"doctor returned no parseable result","G）可能装不下，建议换更小的模型":"G) may not fit; a smaller model is recommended","\n\n文件会从磁盘删除，不能撤销。":"\n\nFiles will be deleted from disk; this cannot be undone.","，检查后点下面的「拆分到片段」":", then review and click \"Split into clips\" below","帧数必须是 17n+5（当前 ":"Frame count must be 17n+5 (current ","正在安装 ffmpeg，请稍等":"Installing ffmpeg, please wait","现在跑的不是这四个功能的模型":"The engine is currently running a model that isn't for any of these four features","正在取消安装 ffmpeg…":"Cancelling ffmpeg installation…","参考音频（可选） · 已放 ":"Reference audio (optional) · added ","引擎还在加载权重，稍等它就绪":"The engine is still loading weights; wait for it to be ready","ffmpeg（手动下载）：":"ffmpeg (manual download):","（参数不一致，已重新编码）":"(parameters differed, re-encoded)","已放弃这条，临时文件已删除":"Discarded this entry; temporary files deleted","没有找到 tela.exe":"tela.exe not found","tela 安装包/更新：":"tela installer/update:","INT8 VAE 下载页":"INT8 VAE download page","已选择 tela.exe":"tela.exe selected","ComfyUI 模型目录":"ComfyUI models directory","没有找到 ffmpeg：":"ffmpeg not found: ","只能删除输出目录里的文件":"Only files in the output directory can be deleted","路径设置（可指定文件）":"Path settings (files can be specified)","引擎现在跑的是别的功能":"The engine is currently running another feature","已开启：完成后自动保存":"Enabled: auto-save when done","第 0 步：先启动引擎":"Step 0: Start the engine first","放参考帧（你画的角色）":"Add reference frames (your drawn character)","先在提示词框里写一句话":"Write a sentence in the prompt box first","就绪 · 显存已释放":"Ready · VRAM released","tela 已安装：v":"tela installed: v","至少要有 2 个片段":"At least 2 clips are required","片段数量（2–12）":"Number of clips (2–12)","AI 根据首帧写长文":"AI long script from first frame","钉帧必须是整数帧号：":"Pin frame must be an integer frame number: ","提交后这里会显示结果":"Results will appear here after submitting","至少需要 2 个视频":"At least 2 videos are required","下载失败：HTTP ":"Download failed: HTTP ","合并视频（按顺序）":"Merge videos (in order)","缺少 ffmpeg":"ffmpeg missing","还没有完成的长视频":"No finished long videos yet","+ 添加下一个片段":"+ Add next clip","清空页面里的草稿？":"Clear the drafts on this page?","解压 ffmpeg":"Extracting ffmpeg","不是支持的图片格式":"Unsupported image format","正在处理，请稍等":"Processing, please wait","已加入超分队列：":"Added to upscale queue: ","已转成 mp4：":"Converted to mp4: ","帧数跟随引导视频":"Frame count follows the guide video","还缺少文本编码器":"Text encoder is still missing","没有这条超分任务":"No such upscale job","新用户怎么开始":"Getting started for new users","已粘贴为参考帧":"Pasted as reference frame","长视频开始生成":"Long video generation started","拆分并编辑片段":"Split and edit clips"," · 已提交「":" · Submitted \"","正在重新扫描…":"Rescanning…","先做第 ③ 步":"Do step ③ first","提交场景替换任务":"Submit scene replacement job","（当前正在用）":"(currently in use)"," 段没有提示词":" has no prompt","不在输出目录里":"Not in the output directory","（还没配置）":"(not configured yet)"," 文件夹里。":" folder.","引擎还没启动":"The engine hasn't started yet","首帧：已上传":"Start frame: uploaded"," · 合计 ":" · Total ","提示词是空的":"Prompt is empty","删除本页选中":"Delete selected on this page","没有生成图片":"No image was generated","没有要改的项":"No changes to apply","拖入或粘贴":"Drag in or paste","显存 自动":"VRAM Auto","显存已释放":"VRAM released","切换并重启":"Switch and restart"," 帧 / ":" frames / ","当前使用 ":"Currently using ","已保存到 ":"Saved to ","已截取片段":"Clip trimmed","引擎未启动":"Engine not started","选择文件…":"Choose file…","一般不用填":"Usually leave blank","未知页签：":"Unknown tab: ","读不到帧数":"Couldn't read frame count","开始合并":"Start merge","首尾帧：":"First/Last frame:","释放显存":"Release VRAM","启动引擎":"Start engine","续首尾帧":"Continue from last frame","续参考图":"Continue reference","画面比例":"Aspect ratio","生成音频":"Generate audio","转换中…":"Converting…","扩写中…":"Expanding…","开始超分":"Start upscale","超分任务":"Upscale jobs","生成结果":"Generated result","渲染中 ":"Rendering ","，失败 ":", failed ","说明文档":"Documentation","退出码 ":"Exit code ","提取第 ":"Extracting clip ","帧数无效":"Invalid frame count","超分：":"Upscale:","下载中":"Downloading","解压中":"Extracting","长视频":"Long video","没找到":"Missing ","参考图":"Reference","场景替换":"Scene replacement","钉帧 ":"Pin frame ","人物替换-":"person-replacement-","文件名":"Filename","分辨率":"Resolution","上移":"Move up","就绪":"Ready","配置":"Config","排队":"Queued","视频":"Video","模型":"Model","撤销":"Undo","超分":"Upscale","体积":"Size","帧号":"Frame","留空":"Leave empty"," 条":" items","操作":"Actions","默认":"Default","ComfyUI 用户：在「路径设置」填好 ComfyUI 模型目录后，插件会自动用那边的文本编码器，不用另外下载；找不到的话，也可以把文本编码器文件复制到 tela 安装文件夹下的 model\\text_encoders 里。":"ComfyUI users: after you set the ComfyUI models folder under “Path Settings,” the plugin will automatically use the text encoder from there, so no extra download is needed. If it cannot find it, you can also copy the text encoder file into model\\text_encoders under the tela install folder."," 自己管理片段。选第 1 段首帧（可不选）→ 写整体想法 → 设置片段数量和每段时长 → 点「纯文字 AI 写长文」或「AI 根据首帧写长文」→ 检查长文后点「拆分长文到片段」→ 逐段检查 → 点「开始生成长视频」。":" Manage the clips yourself. Pick the first frame for clip 1 (optional) → describe your overall idea → set the number of clips and duration per clip → click “Write long script with text-only AI” or “Write long script with AI from first frame” → review the script, then click “Split script into clips” → review each clip → click “Start long video generation”.","更换方法：编辑 DSH profile 的 cordis.patch.yml 里 agent-default-model 的 provider / model，然后重启 DSH。":"To change it: edit the provider / model of agent-default-model in cordis.patch.yml in the DSH profile, then restart DSH.","只有当 tela 找不到文本编码器时才填（默认它会自己找 tela 安装文件夹下的 model\\text_encoders 和 ComfyUI 目录）。":"Only fill this in if tela cannot find the text encoder (by default it looks in model\\text_encoders under the tela install folder and in the ComfyUI folder).","下载后放到 tela 安装文件夹下的 model 里的 diffusion_models、text_encoders、vae 文件夹。":"After downloading, put them in the diffusion_models, text_encoders, and vae folders under model in the tela install folder.","没有 tela 团队的工作，就没有这个插件。也感谢 MiniMax H3 以及 Comfy-Org 等社区提供的模型与工作流。":"This plugin would not exist without the work of the tela team. Thanks also to the MiniMax H3 and Comfy-Org communities for their models and workflows."," 上传引导视频，按页面步骤添加参考帧、底图、提示词，选好模型后提交。旁边的 ffmpeg 工具可以改帧率、裁剪、转码。":" Upload a guide video, add reference frames, a base image, and a prompt by following the steps on the page, then choose a model and submit. The ffmpeg tools alongside can change frame rate, trim, and transcode.","1. 在「路径设置」的 tela.exe 一格直接选你现有的 tela.exe；插件会自动找到它旁边的模型和预设。":"1. In the tela.exe field under “Path Settings,” select your existing tela.exe; the plugin will automatically find the models and presets next to it.","下载后放到 tela 安装文件夹下的 model 里；或填好 ComfyUI 模型目录后自动使用那边的模型。":"After downloading, put them in model under the tela install folder; or set the ComfyUI models folder and the models there will be used automatically."," 刷新只重新读取数据，不会离开当前页签；清空草稿只清掉页面里填的内容，不会动配置、模型和已生成的文件。":" Refresh only reloads the data and does not leave the current tab; Clear draft only clears what you entered on the page, without touching settings, models, or already generated files.","· 对话顶部点「Tela 工作台」按钮：在右侧边栏打开同一个工作台，可以一边看对话一边生成视频。":"· Click the “Tela Workbench” button at the top of the conversation: it opens the same workbench in the right sidebar, so you can chat and generate videos side by side."," s: 背景换成 <Picture 1> 的场景，人物与动作照 <Video 1> 保持不变。":" s: Replace the background with the scene in <Picture 1>, and keep the character and motion unchanged as in <Video 1>.","放到 tela 安装文件夹下的 model\\text_encoders 里（直接放进去）。":"Put it in model\\text_encoders under the tela install folder (place it directly inside).","3. 在「配置模型」里选择首尾帧/参考图/人物替换/场景替换的模型配置文件，然后启动引擎。":"3. Under “Configure Models,” select the model config file for first/last frame, reference image, face swap, or scene replacement, then start the engine.","参考素材只支持图片 / 视频 / 音频（wav、mp3、flac、ogg、m4a）：":"Reference assets only support images / videos / audio (wav, mp3, flac, ogg, m4a):","按下面的顺序拼接。分辨率/编码一致时无损拼接；不一致会自动重新编码，时间会更久。":"Merge in the order below. If resolution and codec match, the merge is lossless; otherwise it will re-encode automatically and take longer.","安装、配置引擎，生成长视频 / 首尾帧 / 参考图 / 人物替换 / 超分并管理成片":"Install and configure the engine, generate long videos / first/last frame / reference image / face swap / upscale, and manage finished videos","这是上次会话遗留的进程，面板无法取消：请在任务管理器结束 tela.exe":"This process is left over from a previous session, and the panel cannot cancel it: please end tela.exe in Task Manager.","已新建参考图镜头（在最上面）：参考图 1 = 上段尾帧，填好提示词再生成":"Created a new reference-image shot (at the top): reference image 1 = last frame of the previous clip. Fill in the prompt, then generate.","· 功能齐全：首尾帧、参考图、长视频、人物替换、场景替换、超分、视频库。":"· Full-featured: first/last frame, reference image, long video, face swap, scene replacement, upscale, and video library.","3. 点「配置模型」选主模型；文本编码器可以自动查找，也可以手填。":"3. Click “Configure Models” to choose the main model; the text encoder can be found automatically or entered manually.","会清掉：\n· 首尾帧 / 参考图：镜头、图片/视频、音频、提示词\n":"This will clear:\n· First/last frame / reference image: shots, images/videos, audio, prompts\n","六段式，必须出现 <Picture 1> / <Video 1>":"Six-part format; <Picture 1> / <Video 1> must appear","提取这条视频的最后一帧，在参考图页新建一个镜头并填成参考图 1":"Extract the last frame of this video, create a new shot on the Reference Image tab, and fill it in as reference image 1","首次使用请先配置你的本地模型参数；修改后重新启动引擎才生效":"On first use, configure your local model settings first; changes take effect only after you restart the engine.","· 引擎常驻：模型权重只加载一次，连续生成不用反复加载。":"· Persistent engine: model weights are loaded only once, so you can generate repeatedly without reloading them.","下载完成后会自动解压并放到 tela 的 bin 文件夹":"After downloading, it will be extracted automatically into tela's bin folder"," sections labelled 片段1 .. 片段":" sections labelled 片段1 .. 片段","请先选择安装目录（建议选空间大的盘，比如 D 盘）":"Please choose an install directory first (we recommend a drive with plenty of free space, such as D:).","显存已释放；下次出片会自动恢复（约 0.5 秒）":"VRAM released; it will be restored automatically on the next generation (about 0.5 s).","没有找到「片段1：」「片段2：」这样的分段标记":"No clip markers such as \"片段1：\" or \"片段2：\" were found","视频只能放在「参考图」槽，切到参考图页签再粘贴":"Videos can only go in the “Reference Image” slot; switch to the Reference Image tab before pasting.","缺少文本编码器（text_encoders）":"Text encoder (text_encoders) is missing"," 帧，Viggle 只接受 17n+5（如 ":" frames; Viggle only accepts 17n+5 (e.g. ","需要 MiniMax H3 的文本编码器：":"A MiniMax H3 text encoder is required:","查看 Tela 工作台的简单说明和下载地址":"View the quick guide and download links for Tela Workbench","模型（INT8/ComfyUI 格式）：":"Models (INT8/ComfyUI format):","· 本地运行：视频和提示词不离开本机。":"· Runs locally: videos and prompts never leave your machine.","放完以后关闭这个窗口，点「重新扫描」。":"When done, close this window and click “Rescan”.","帧数必须是 17n+5，先点「裁到 ":"Frame count must be 17n+5; click “Trim to ","· 场景替换：源视频、目标帧、提示词\n":"· Scene replacement: source video, target frame, prompt\n","参考图（Ref2VA） · 已放 ":"Reference image (Ref2VA) · added ","沿用 <Video 1> 的原声。":"Keep the original audio from <Video 1>.","点击上传，或把 mp4 拖到这里":"Click to upload, or drag an mp4 here","现在跑的不是场景替换，去引擎卡切换":"You are not running scene replacement right now; switch to it in the Engine card.","下面的列表会随生成进度自动更新":"The list below updates automatically as generation progresses","请输入名称（默认用提示词开头）":"Enter a name (defaults to the start of the prompt)","帧数必须是 17n+5，例如 ":"Frame count must be 17n+5, for example ","模型（Comfy-Org）：":"Models (Comfy-Org):"," 段，填进下面的片段提示词框":" clips, placed in the clip prompt boxes below","先把要转换的文字写进提示词框":"First enter the text you want to convert in the prompt box","至少选择 2 个视频才能合并":"Select at least 2 videos to merge","ComfyUI 用户怎么用":"How to use with ComfyUI","读不到本地 tela 版本":"Could not read the local tela version"," 段的 H3 三段式提示词":" clips' H3 three-part prompt","引擎还在加载权重，等它就绪":"The engine is still loading weights; wait until it is ready","附加信息：本次提交还带有 ":"Additional info: this submission also includes ","配置每个功能的模型和参数":"Configure the model and parameters for each feature","台词保留原文语言，不翻译":"Keep dialogue in its original language; do not translate","· 自动保存、显存设置\n":"· Auto-save, VRAM settings\n","片段太多，最多 12 段":"Too many clips; the maximum is 12","不是支持的视频或音频格式":"Unsupported video or audio format","路径已保存，已重新扫描":"Path saved and rescanned","首帧：自动接上一段尾帧":"First frame: automatically continues from the previous clip's last frame","（引擎不支持中断渲染）":"(The engine does not support interrupting rendering)","需要转成 24 fps":"Needs to be converted to 24 fps","暂不配置（速度会很慢）":"Skip for now (will be very slow)","上传失败 HTTP ":"Upload failed: HTTP ","tela 项目主页：":"tela project page:","ffmpeg 已安装":"ffmpeg installed"," 个连续片段的故事。":" connected clips telling one continuous story."," 段 · 总时长约 ":" clips · total duration about ","先上传第 1 段首帧":"Upload the first frame of clip 1 first"," 超出范围（总帧数 ":" is out of range (total frames ","要用人物替换，点右边按钮":"To use face swap, click the button on the right","没有选择要超分的文件":"No files selected for upscaling","已经在安装了，请稍等":"Installation is already in progress, please wait","人物替换 / 场景替换：":"Face swap / scene replacement:","还没安装 tela":"tela is not installed yet","这一段还没有提示词":"This clip has no prompt yet","帧数（17n+5）":"Frame count (17n+5)","[长视频] 完成 ":"[Long video] Completed ","请先安装 tela":"Please install tela first","Tela 工作台":"Tela Workbench","INT8 下载页":"INT8 download page","已存入输入文件夹":"Saved to the input folder"," 个，按顺序处理":" items, processed in order","已提交人物替换任务：":"Face swap task submitted:","至少放一张目标帧":"Add at least one target frame","没有可用的下载源":"No download source available","在文件夹中查看":"View in folder","一键下载并安装":"Download and install in one click","正在取消安装…":"Cancelling installation…","每段时长（秒）":"Duration per clip (s)","开始生成长视频":"Start generating long video","像素量（MP）":"Megapixels (MP)","在文件夹中显示":"Show in folder","已放弃这次结果":"This result was discarded","在文件夹中打开":"Open in folder","找不到源文件：":"Source file not found:"," 个参考音频（":" reference audio files (","提取尾帧失败：":"Failed to extract the last frame:","没有读到文件":"No file was read","已扩写 · ":"Expanded · ","本片段的任务":"Task for this clip","，已重新扫描":", rescanned","提示词与提交":"Prompt and submit","提交人物替换任务":"Submit face swap task"," 段生成失败":" generation failed","分块下载失败":"Chunked download failed","播放 · ":"Play · ","项目主页：":"Project page:","手动下载页":"Manual download page"," 张图/帧":" images/frames","当前任务 ":"Current task ","播放长视频":"Play long video","已超分 ×":"Upscaled ×","引导视频 ":"Guide video ","‹ 上一页":"‹ Previous","清空草稿…":"Clear draft…","引擎已停止":"Engine stopped","合并长视频":"Merging long video","音频不存在":"Audio not found","▶ 播放":"▶ Play","⏸ 暂停":"⏸ Pause","静音":"Mute","取消静音":"Unmute","全屏":"Fullscreen","播放进度":"Playback progress","视频库：":"Video library:","检查中…":"Checking…","当前功能":"Current feature","重新扫描":"Rescan","已拆分 ":"Split into ","：要用 ":": to use ","正在跑：":"Running:","首尾帧-":"first-last-frame-","提交任务":"Submit task"," 个文件":" files","已压缩：":"Compressed:","检查规格":"Check specs","先选视频":"Select a video first","选择视频":"Choose video","合并所选":"Merge selected","模型文件":"Model file","保存第 ":"Saving ","未知页签":"Unknown tab","已停止":"Stopped","未选择":"Not selected","主模型":"Main model","已保存":"Saved","实际 ":"Actual ","音频 ":"Audio ","模型：":"Model:","排队中":"Queued","已压缩":"Compressed","已放 ":"Added "," 目录":" directory","下载":"Download","引擎":"Engine","端口":"Port","放弃":"Discard"," 帧":" frames","删除":"Delete"," 段":" clips","等待":"Waiting","更换":"Replace","比例":"Aspect ratio","高度":"Height","显存":"VRAM","内存":"RAM","分":"m","秒":"s"," 最左边 English / 中文 切换界面语言；刷新只重新读取数据，不会离开当前页签；清空草稿只清掉页面里填的内容，不会动配置、模型和已生成的文件。":" The English / 中文 button at the far left switches the interface language; Refresh reloads data without leaving the current tab; Clear draft only clears what is filled in the page and never touches configuration, models, or generated files.","· 左侧边栏点「Tela」图标：在主区域打开完整面板。":"· Click the \"Tela\" icon in the left sidebar to open the full panel in the main area.","目前仅接入RelayVSR 2x，后续会接入其他超分模型":"Currently only RelayVSR 2x is integrated; other upscaling models will be added later","模型目录看起来是 ComfyUI 的文件夹":"Model directory looks like a ComfyUI folder","「模型目录」填的是 ComfyUI 的 models 文件夹。\n\n如果要用 ComfyUI 的模型，请把它填到「ComfyUI 模型目录」，并清空「模型目录」；否则 tela 只会识别这个目录 vae 根文件夹里的 VAE，不会识别 ComfyUI 子文件夹里的 VAE，可能会一直提示缺 vae。\n\n你可以让插件自动改填并保存，也可以按当前设置继续保存。":"The \"Model directory\" currently points to ComfyUI's models folder.\n\nIf you want to use ComfyUI's models, enter that path under \"ComfyUI model directory\" and clear \"Model directory\". Otherwise tela only reads VAEs directly inside the model root's vae folder and will not see VAEs in ComfyUI subfolders, so it may keep reporting missing vae.\n\nYou can let the plugin move the path and save, or continue saving with the current settings.","自动改填并保存":"Move it and save","仍然保存":"Save anyway","放到当前模型目录下的 vae 里（默认是 tela 安装文件夹下的 model\\vae；直接放进去，不要放子文件夹）。":"Place them in the vae folder of the active model directory (by default model\\vae under the tela installation folder; put the files directly in it, not in subfolders).","ComfyUI 用户：打开 ComfyUI 的 vae 文件夹，把里面的 minimax_h3_video_vae_*.safetensors 和 minimax_h3_audio_vae_fp32.safetensors 复制到当前模型目录下的 vae 里（默认是 tela 安装文件夹下的 model\\vae）。":"ComfyUI users: open ComfyUI's vae folder and copy minimax_h3_video_vae_*.safetensors and minimax_h3_audio_vae_fp32.safetensors into the vae folder of the active model directory (by default model\\vae under the tela installation folder).","注意：不要设置错了路径——ComfyUI 的 models 文件夹请填到「ComfyUI 模型目录」，「模型目录」留空（只有模型放在别处才填）；VAE 要平铺放在当前模型目录的 vae 里。":"Note: don't use the wrong path field — enter ComfyUI's models folder under \"ComfyUI model directory\" and leave \"Model directory\" empty (fill it only when your models live elsewhere); keep VAE files flat in the vae folder of the active model directory.","3. VAE 需要复制到「模型目录\\vae」里（默认是「安装目录\\model\\vae」），并且平铺不要放子文件夹；超分 VAE 也一样。注意：不要设置错了路径——ComfyUI 的 models 文件夹请填到「ComfyUI 模型目录」，「模型目录」留空。":"3. Copy the VAE files into \"model directory\\vae\" (default: \"install folder\\model\\vae\") and keep them flat, not in subfolders; the same applies to the upscaling VAE. Note: don't use the wrong path field — enter ComfyUI's models folder under \"ComfyUI model directory\" and leave \"Model directory\" empty.","分镜·首尾帧":"Storyboard · First/Last frame","分镜·参考图":"Storyboard · Reference","分镜剧本":"Storyboard script","Tela Storyboard（FL2VA）：每镜独立提示词，Tela 默认接上一镜末帧并按顺序拼成一条视频。":"Tela Storyboard (FL2VA): each shot has its own prompt; Tela chains the previous shot's last frame and concatenates them in order.","Tela Storyboard（Ref2VA）：每镜可设参考素材，Tela 默认接上一镜末帧并按顺序拼成一条视频。":"Tela Storyboard (Ref2VA): each shot can use reference media; Tela chains the previous shot's last frame and concatenates them in order.","安装、配置引擎，生成 Tela 分镜剧本 / 首尾帧 / 参考图 / 人物替换 / 超分并管理成片":"Install and configure the engine, generate Tela storyboards / First/Last frame / Reference / Person replacement video / Upscale, and manage outputs.","当前页签没有可启动的模型；请切到首尾帧 / 参考图 / 分镜剧本 / 人物替换 / 场景替换等功能":"The current tab has no model that can be started; switch to a feature such as First/Last frame / Reference / Storyboard / Person replacement / Scene replacement.","把故事写成多个镜头，一次生成一整条视频。":"Turn a story into multiple shots and generate one complete video.","把故事写成多个镜头，可以给镜头加参考图片或视频，一次生成一整条视频。":"Turn a story into multiple shots; you can add reference images or videos to shots if needed, then generate one complete video."}
     Object.assign(EN_DICT, {
+      '文生图 / 图生图（Ideogram 4.6）': 'Text to image / Image edit (Ideogram 4.6)',
+      'INT8 ConvRot · 推荐': 'INT8 ConvRot · recommended',
+      'BF16 · 80GB 显存': 'BF16 · 80GB VRAM',
+      '8.8 GB；Ideogram 4.6 专用，需先接受模型许可证。': '8.8 GB; Ideogram 4.6 only; accept the model license first.',
+      '321 MB；Ideogram 4.6 专用。': '321 MB; Ideogram 4.6 only.',
+      '9.0 GB；需先接受模型许可证。': '9.0 GB; accept the model license first.',
+      '18 GB；大显存可选。': '18 GB; optional for large VRAM.',
       '文生图': 'Text to image',
       '图生图': 'Image edit',
       '重绘': 'Redraw',
@@ -127,11 +142,11 @@ window.__ModuleLoader__.load({
       '图片库是空的。': 'The image library is empty.',
       '正在生成图片，请稍候…': 'Generating image, please wait…',
       '留空自动用「文生图-月日-时分」命名': 'Leave blank to name it automatically as "text-to-image-MMDD-HHmm"',
-      '用 MiniMax-H3-Image 从文字生成图片；生成结果保存在输出目录的 image 文件夹。': 'Generate images from text with MiniMax-H3-Image; results are saved to the image folder under the output directory.',
+      '用图片模型（H3-Image / Ideogram 4.6）从文字生成图片；生成结果保存在输出目录的 image 文件夹。': 'Generate images from text with H3-Image or Ideogram 4.6; results are saved to the image folder under the output directory.',
       '查看、打开文件夹和删除已经保存的图片。': 'View, open in folder, and delete saved images.',
       'MiniMax-H3-Image · 结果自动保存到输出目录的 image 文件夹': 'MiniMax-H3-Image · results are saved to the image folder under the output directory',
       '描述你想要的画面，例如：阳光下的咖啡馆人像，35mm 镜头，纪实光感': 'Describe the image you want, e.g. a sunlit café portrait, 35mm lens, documentary feel',
-      '请先在右侧「修改模型配置」里配置文生图模型（H3-Image 主模型、文本编码器和图片 VAE）': 'Configure the text-to-image model first in "Edit model configuration" on the right (H3-Image weights, text encoder and image VAE).',
+      '请先在右侧「修改模型配置」里配置文生图模型（H3-Image 或 Ideogram 4.6 主模型、文本编码器和图片 VAE）': 'Configure the text-to-image model first in "Edit model configuration" on the right (H3-Image or Ideogram 4.6 weights, text encoder and image VAE).',
       '输出到 tela 安装文件夹下的 output\\image': 'Saving to output\\image under the tela installation folder',
       '输出到 tela 安装文件夹下的 output\\video': 'Saving to output\\video under the tela installation folder',
       '重新读取引擎状态、视频库、图片库和超分列表（不会离开当前页签）': 'Reload engine state, video library, image library and upscale list (stays on this tab)',
@@ -172,13 +187,7 @@ window.__ModuleLoader__.load({
       'AI 扩写结果使用中文': 'AI expansion output uses Chinese',
       'AI 扩写结果使用英文': 'AI expansion output uses English',
       '撤销上一次提示词修改': 'Undo the last prompt change',
-      '固定底稿': 'Fixed base',
-      '无（不拼接）': 'None (prepend nothing)',
-      '固定底稿会在生成时自动加在本次提示词前面；默认无': 'The fixed base is prepended to the current prompt on generation; the default is none.',
-      '生成时自动加在本次提示词前': 'Prepended to the current prompt on generation',
-      '当前不使用固定底稿': 'No fixed base selected',
       '未命名模板': 'Untitled template',
-      '当前固定底稿': 'Current fixed base',
       '新建模板': 'New template',
       '编辑模板': 'Edit template',
       '模板名称': 'Template name',
@@ -189,24 +198,39 @@ window.__ModuleLoader__.load({
       '确认删除': 'Confirm delete',
       '编辑': 'Edit',
       '删除': 'Delete',
-      '取消固定底稿': 'Remove as fixed base',
-      '设为固定底稿': 'Set as fixed base',
       '返回': 'Back',
       '保存模板': 'Save template',
       '关闭': 'Close',
-      '固定底稿从当前模式的模板里选择；没有选择时为无。': 'The fixed base is chosen from templates in this mode; none when unselected.',
       '还没有模板。可以先在提示词框写好后点「存为模板」，或者点上面的「新建模板」。': 'No templates yet. Save the current prompt as a template, or create one with New template.',
       '模板独立于草稿保存，清空草稿不会删除。': 'Templates are stored separately from drafts and are kept when drafts are cleared.',
       '模板只保存正文，不会自动改写提示词或影响其他模式。': 'Templates store only text; applying one will not rewrite it or affect other modes.',
-      '写入固定底稿或完整提示词；套用时会填入当前提示词。': 'Write a fixed base or complete prompt; applying it fills the current prompt.',
+      '写入提示词模板；套用时会填入当前提示词。': 'Write a prompt template; applying it fills the current prompt.',
       '例如：写实棚拍产品': 'For example: realistic studio product shot',
-      '请先写提示词，或选择固定底稿': 'Write a prompt first, or select a fixed base',
+      '请先写提示词': 'Write a prompt first',
       '请先上传参考图': 'Upload a reference image first',
       '按官方 H3-Image 重绘提示词要求做 AI 扩写（使用 DSH 默认对话模型）': 'Expand with AI using the official H3-Image redraw prompt requirements (uses the DSH default chat model)',
       '按官方 H3-Image 参考图编辑提示词要求做 AI 扩写（使用 DSH 默认对话模型）': 'Expand with AI using the official H3-Image reference-edit prompt requirements (uses the DSH default chat model)',
     })
     // English UI strings not covered by the generated dictionary above.
     Object.assign(EN_DICT, {
+      "这里只保存 tela.exe": "This page only saves tela.exe",
+      "模型文件、模型目录和扫描都在页签栏右侧的「修改模型配置」里设置。": "Model files, model folders, and scanning are all configured under \"Edit model configuration\" on the right side of the tab bar.",
+      "tela.exe 的本机路径": "Local tela.exe path",
+      "还没有保存的视频。生成完成后点击「保存」，即可在这里查看。": "No saved videos yet. After generation finishes, click \"Save\" to see it here.",
+      "还没有图片。生成后会自动保存到这里。": "No images yet. Generated images are saved here automatically.",
+      "支持首帧、尾帧、首尾帧及纯文本生成。": "Supports the first frame, last frame, both frames, or text-only generation.",
+      "参考图 / 视频": "Reference image / video",
+      "基于参考图片或参考视频生成视频。": "Generate videos from reference images or reference videos.",
+      "根据文字提示生成图片，支持 H3-Image 与 Ideogram 4.6 模型。": "Generate images from text prompts with H3-Image or Ideogram 4.6.",
+      "根据参考图片和提示词编辑图片，支持 H3-Image 与 Ideogram 4.6 模型。": "Edit images from reference images and prompts with H3-Image or Ideogram 4.6.",
+      "上传底图并绘制遮罩，对选中区域进行局部重绘。": "Upload a base image and draw a mask to redraw the selected area.",
+      "AI 自动规划多段视频并逐段生成，支持手动分镜；模型版本与首尾帧共用。": "AI plans and generates multi-segment videos automatically; manual storyboards are supported. Model versions are shared with First/Last frame.",
+      "根据引导视频和人物参考图进行人物替换，可选钉帧。": "Replace a person using a guide video and reference images; frame pinning is optional.",
+      "根据引导视频和目标帧替换场景或背景。": "Replace the scene or background using a guide video and target frames.",
+      "对已有视频或图片进行超分辨率放大，无需启动生成引擎。": "Upscale existing videos or images; no generation engine needs to be started.",
+      "浏览、播放、合并或删除已保存的视频。": "Browse, play, merge, or delete saved videos.",
+      "浏览已保存的图片，可打开所在文件夹或删除。": "Browse saved images; open their folder or delete them.",
+      "查看引擎运行日志，排查启动或切换问题。": "View engine logs to troubleshoot startup or switching issues.",
       "  片段": "  片段",
       " · 版本管理": " · Version management",
       " · 参考视频 ": " · Reference video ",
@@ -232,7 +256,7 @@ window.__ModuleLoader__.load({
       " 的 ": " uses ",
       " 的参考原声 ": " has reference audio ",
       " 的模型版本": " model version",
-      " 顶栏有 English / 中文、说明文档、模型下载、致谢、刷新和清空草稿。刷新只重新读取数据，不会离开当前页签；清空草稿只清掉工作台里填的内容及已完成的超分任务记录，不会动配置、模型和已生成的文件。": " The top bar has English / 中文, Documentation, Model downloads, Credits, Refresh, and Clear draft. Refresh only reloads data and does not leave the current tab; Clear draft only removes what was filled in the workbench and completed upscale job records, and does not touch configurations, models, or generated files.",
+      " 顶栏有 English / 中文、说明文档、模型下载、致谢、刷新和清空草稿。刷新只重新读取数据，不会离开当前页签；清空草稿只清掉工作台里填的内容，以及已完成/已失败的超分、人物替换和分镜生成记录，不会动配置、模型和已生成的文件。": " The top bar has English / 中文, Documentation, Model downloads, Credits, Refresh, and Clear draft. Refresh only reloads data and does not leave the current tab; Clear draft only removes what was filled in the workbench and completed/failed upscale, Person replacement, and Storyboard generation records, and does not touch configurations, models, or generated files.",
       " 放参考图（最多 9 张）和参考视频；参考视频自带的声音会自动成为参考原声。需要另外上传声音时点“添加额外音频”。写完提示词后可以点“规范提示词”，把口语化的素材引用改成正确标签。": " Place reference images (up to 9) and reference videos; audio built into a reference video automatically becomes the reference audio. To upload additional sound, click \"Add extra audio\". After writing the prompt, click \"Format prompt\" to turn casual references to media into the correct tags.",
       " 副本": " copy",
       " 个版本": " versions",
@@ -246,7 +270,7 @@ window.__ModuleLoader__.load({
       " 填提示词，可以只给首帧、只给尾帧、首尾都给或纯文字；点「规范提示词」可整理提示词；提交后自动保存，可在视频库播放。": " Enter a prompt: you can provide only a start frame, only an end frame, both, or text only; click \"Format prompt\" to tidy up the prompt; submissions are saved automatically and can be played in the video library.",
       " 条超分任务记录）": " upscale job records)",
       " 条可选要求": " optional requirements",
-      " 文生图和图生图现在各有独立的模型版本。两者都使用 H3-Image 主模型 + 文本编码器 + 图片 VAE；图生图版本可再选一个视频 VAE（用来编码参考图），LoRA 也可按两个页面分别配置。重绘使用 Ref2VA 主模型 + 文本编码器 + 图片 VAE + 视频 VAE。生图 H3-Image 必须使用 Tela 支持的模型，普通的 ComfyUI / Comfy-Org NVFP4 生图主模型不能用，详见顶栏「模型下载」。": " Text to image and Image edit now each have their own model version. Both use the H3-Image main model + text encoder + image VAE; the Image edit version can also select a video VAE (used to encode reference images), and LoRA can be configured separately for the two pages. Redraw uses the Ref2VA main model + text encoder + image VAE + video VAE. H3-Image generation must use a model supported by Tela; ordinary ComfyUI / Comfy-Org NVFP4 image generation main models cannot be used. See \"Model downloads\" in the top bar.",
+      " 文生图和图生图现在各有独立的模型版本。两者可使用 H3-Image 或 Ideogram 4.6 主模型 + 文本编码器 + 图片 VAE；H3-Image 图生图版本可再选一个视频 VAE（用来编码参考图），LoRA 也可按两个页面分别配置。重绘使用 Ref2VA 主模型 + 文本编码器 + 图片 VAE + 视频 VAE。H3-Image 必须使用 Tela 支持的模型，普通的 ComfyUI / Comfy-Org NVFP4 生图主模型不能用；Ideogram 4.6 使用自己的主模型 + Qwen3-VL 8B + Flux.2 VAE。详见顶栏「模型下载」。": " Text to image and Image edit now each have their own model version. Both can use an H3-Image or Ideogram 4.6 main model + text encoder + image VAE; an H3-Image Image edit version can also select a video VAE (used to encode reference images), and LoRA can be configured separately for the two pages. Redraw uses the Ref2VA main model + text encoder + image VAE + video VAE. H3-Image generation must use a model supported by Tela; ordinary ComfyUI / Comfy-Org NVFP4 image generation main models cannot be used. Ideogram 4.6 uses its own main model + Qwen3-VL 8B + Flux.2 VAE. See \"Model downloads\" in the top bar.",
       " 需要至少一个 Pika LoRA（文件名需要包含 Pika）": " needs at least one Pika LoRA (the filename must contain Pika)",
       " 需要至少一个文件名包含 Pika 的 LoRA。": " needs at least one LoRA whose filename contains Pika.",
       " 已占用；下面第一个额外音频是 <Audio ": " is already in use; the first extra audio below is <Audio ",
@@ -294,18 +318,18 @@ window.__ModuleLoader__.load({
       "。图生图/改图需要视频 VAE：请在对应的图片模型版本里选择「视频 VAE」": ". Image edit requires a video VAE: select \"Video VAE\" in the corresponding image model version",
       "。Pika 二采直接使用这套曲线，不需要填写。": ". Pika two-stage uses this curve directly; no input is needed.",
       "。Pika H3 直接使用这套曲线，不需要填写。": ". Pika H3 uses this curve directly; no input is needed.",
-      "· 标准 H3 按官方视频 skill h3-prompt-writing：标准风格不预置额外的可选要求；H3 字段、结构、标签、时间格式和原文保留规则只读。可选要求由你在风格里自行添加。": "· Standard H3 follows the official video skill h3-prompt-writing: the standard style presets no extra optional requirements; H3 fields, structure, tags, time format, and source-preservation rules are read-only. Optional requirements are added by you in each style.",
+      "· 标准 H3 按官方视频 skill h3-prompt-writing：标准 Skill 不预置额外的可选要求；H3 字段、结构、标签、时间格式和原文保留规则只读。可选要求由你在 Skill 里自行添加。": "· Standard H3 follows the official video skill h3-prompt-writing: the standard Skill presets no extra optional requirements; H3 fields, structure, tags, time format, and source-preservation rules are read-only. Optional requirements are added by you in each Skill.",
       "· 超分：勾选和拖入的源文件、已完成/已失败的任务记录\n": "· Upscaling: checked and dragged-in source files, completed/failed job records\n",
       "· 功能齐全：首尾帧、参考图、文生图、图生图、重绘、长视频、人物替换、场景替换、超分、图片库、视频库。": "· Full-featured: First/Last frame, Reference, Text to image, Image edit, Redraw, Long video, Person replacement, Scene replacement, Upscale, Image library, Video library.",
-      "· 故事/整体想法里明确写了切镜头或镜头切换时，标准 H3 也会使用多镜头并写 [Shot N]。自定义风格可以调整内容、风格和镜头偏好；所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），风格里的要求不能把正文换成其他语言。H3 字段、结构、标签和时间格式不能改。「规范提示词」不套用这些风格。": "· When the story/overall idea explicitly mentions cutting shots or shot changes, standard H3 also uses multiple shots and writes [Shot N]; custom styles can adjust content, style, and shot preferences; expanded prompt prose is always English for every video mode (quoted narration, dialogue, signage, on-screen text, or similar native-language content stays verbatim), and a style requirement cannot switch the body to another language. H3 fields, structure, tags, and time format cannot be changed. \"Format prompt\" does not apply these styles.",
-      "· 管理窗口按「首尾帧 / 参考图 / 长视频」分页。每个分页是风格列表，可以新建风格、复制或删除；点风格进入详情。当前使用哪个风格仍在 AI 扩写旁的提示词风格按钮里切换。": "· The management window has tabs for First/Last frame / Reference / Long video. Each tab is a style list where you can create, copy, or delete styles; click a style to open its details. The active style is still switched from the prompt style button next to AI expand.",
+      "· 故事/整体想法里明确写了切镜头或镜头切换时，标准 H3 也会使用多镜头并写 [Shot N]。自定义 Skill 可以调整内容、风格和镜头偏好；所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），Skill 里的要求不能把正文换成其他语言。H3 字段、结构、标签和时间格式不能改。「规范提示词」不套用这些 Skill。": "· When the story/overall idea explicitly mentions cutting shots or shot changes, standard H3 also uses multiple shots and writes [Shot N]; custom Skills can adjust content, style, and shot preferences; expanded prompt prose is always English for every video mode (quoted narration, dialogue, signage, on-screen text, or similar native-language content stays verbatim), and a Skill requirement cannot switch the body to another language. H3 fields, structure, tags, and time format cannot be changed. \"Format prompt\" does not apply these Skills.",
+      "· 管理窗口按「首尾帧 / 参考图 / 长视频」分页。每个分页是 Skill 列表，可以新建 Skill、复制或删除；点 Skill 进入详情。当前使用哪个 Skill 仍在 AI 扩写旁的扩写 Skill 按钮里切换。": "· The management window has tabs for First/Last frame / Reference / Long video. Each tab is a Skill list where you can create, copy, or delete Skills; click a Skill to open its details. The active Skill is still switched from the Expansion Skill button next to AI expand.",
       "· 人物替换：引导视频、参考图、可选底图/钉帧、提示词\n": "· Person replacement: guide video, reference image, optional base image/frame pins, prompt\n",
-      "· 提示词辅助：规范提示词、AI 扩写（能否读参考图取决于当前 DSH 模型）。AI 扩写旁可选择提示词风格。": "· Prompt helpers: Format prompt and AI expand (whether reference images can be read depends on the current DSH model). A prompt style can be selected next to AI expand.",
-      "· 图片提示词模板库、固定底稿、AI 扩写语言\n": "· Image prompt template library, fixed base, AI expansion language\n",
+      "· 提示词辅助：规范提示词、AI 扩写（能否读参考图取决于当前 DSH 模型）。AI 扩写旁可选择扩写 Skill。": "· Prompt helpers: Format prompt and AI expand (whether reference images can be read depends on the current DSH model). An Expansion Skill can be selected next to AI expand.",
+      "· 图片提示词模板库、AI 扩写语言\n": "· Image prompt template library, AI expansion language\n",
       "· 文生图 / 图生图 / 重绘：名称、提示词、参考图/底图、比例/MP、种子、张数\n": "· Text to image / Image edit / Redraw: name, prompt, reference image/base image, ratio/MP, seed, count\n",
       "· 详情里的可选要求可以勾选、改名、改内容、增加或移除；额外的 skill 要求可以直接粘贴。长视频的片段标记和续帧属于插件固定约定，与 H3 官方要求分开显示。": "· Optional requirements in the details can be checked, renamed, edited, added, or removed; extra skill requirements can be pasted directly. Long video clip markers and continuation frames are fixed plugin conventions and are shown separately from the official H3 requirements.",
       "· 正在运行或排队中的超分任务\n": "· Upscale jobs that are running or queued\n",
-      "· AI 扩写旁的提示词风格按钮用来选择当前使用的提示词风格；菜单底部是「管理提示词风格…」。": "· The prompt style button next to AI expand selects the current prompt style; at the bottom of the menu is \"Manage prompt styles…\".",
+      "· AI 扩写旁的扩写 Skill 按钮用来选择当前使用的扩写 Skill；菜单底部是「管理扩写 Skill…」。": "· The Expansion Skill button next to AI expand selects the current Expansion Skill; at the bottom of the menu is \"Manage Expansion Skills…\".",
       "（不会自动启动）": " (does not start automatically)",
       "（不需要启动引擎）": " (does not require starting the engine)",
       "（当前）": " (current)",
@@ -313,16 +337,16 @@ window.__ModuleLoader__.load({
       "（一采 ": " (stage 1 ",
       "（已清除 ": " (cleared ",
       "（已确认使用）": " (confirmed for use)",
-      "）；菜单底部可以管理提示词风格": "); prompt styles can be managed at the bottom of the menu",
+      "）；菜单底部可以管理扩写 Skill": "); Expansion Skills can be managed at the bottom of the menu",
       "）；关闭该程序后再启动引擎": "); close that program before starting the engine",
       "」？\n\n只会删除配置，磁盘上的模型文件不会删除。": "\"?\n\nOnly the configuration is deleted; model files on disk are not deleted.",
-      "」页还没有可用的 H3-Image 模型版本；请先在「模型配置」里添加并启用模型版本。": "\" page has no available H3-Image model version; add and enable a model version in \"Model configuration\" first.",
-      "」页还没有配置 H3-Image 模型；请先在「模型配置」里配置对应模型版本。": "\" page has no H3-Image model configured; configure the corresponding model version in \"Model configuration\" first.",
-      "← 返回风格列表": "← Back to style list",
+      "」页还没有可用的图片模型版本；请先在「模型配置」里添加并启用模型版本。": "\" page has no available image model version; add and enable a model version in \"Model configuration\" first.",
+      "」页还没有配置图片模型；请先在「模型配置」里配置对应模型版本。": "\" page has no image model configured; configure the corresponding model version in \"Model configuration\" first.",
+      "← 返回 Skill 列表": "← Back to Skill list",
       "＋ 添加 LoRA": "＋ Add LoRA",
       "＋ 添加额外音频": "＋ Add extra audio",
       "＋ 添加要求": "＋ Add requirement",
-      "＋ 新建风格": "＋ New style",
+      "＋ 新建 Skill": "＋ New Skill",
       "＋ 新增版本": "＋ Add version",
       "＋ 新增模型版本": "＋ Add model version",
       "<Picture 1> 提供目标角色的脸部、发型、发色、肤色、身体比例、服装和妆容。": "<Picture 1> provides the target character's face, hairstyle, hair color, skin tone, body proportions, clothing, and makeup.",
@@ -331,7 +355,7 @@ window.__ModuleLoader__.load({
       "<Subject 1>: 参考 <Picture 1> 的目标角色 —— 描述发型、脸、服装、体型。": "<Subject 1>: the target character from <Picture 1> — describe hairstyle, face, clothing, and body type.",
       "<Subject N> / <Picture N> / <Video N> / <Audio N> 标签在所有段落中保持同一含义；subject_definitions 定义引用内容，retention_analysis 说明保留或引用方式。": "<Subject N> / <Picture N> / <Video N> / <Audio N> tags keep the same meaning in all sections; subject_definitions defines referenced content, and retention_analysis describes how content is retained or referenced.",
       ">，不是 <Audio 1>。": ">, not <Audio 1>.",
-      "⚠ 生图 H3-Image 特别注意": "⚠ Special notes for H3-Image generation",
+      "⚠ 生图模型特别注意": "⚠ Special notes for image models",
       "1 · 选择功能": "1 · Select feature",
       "1. 插件升级后的首次加载会读取旧配置和固定预设，生成「首尾帧 / 参考图 / 人物替换 / 场景替换 / 超分」各功能的初始版本（长视频共用首尾帧版本），并自动备份旧配置。": "1. The first load after a plugin upgrade reads the legacy configuration and fixed presets, creates initial versions for First/Last frame / Reference / Person replacement / Scene replacement / Upscale (Long video shares the First/Last frame version), and automatically backs up the legacy configuration.",
       "1. 打开「修改模型配置」，顶部会扫描 Tela 模型目录；如果模型在 ComfyUI 里，点「添加 ComfyUI 目录」选择 ComfyUI 的 models 文件夹，再点「重新扫描」。在对应版本里可从候选下拉选择，也可以直接填写或选择任意文件。": "1. Open \"Edit model configuration\"; the top scans the Tela model directory. If the models are in ComfyUI, click \"Add ComfyUI directory\" to select ComfyUI's models folder, then click \"Rescan\". In the corresponding version, choose from the candidate dropdown, or enter/select any file directly.",
@@ -366,8 +390,8 @@ window.__ModuleLoader__.load({
       "按步数调度需要填写步数": "Step-based scheduling requires a step count",
       "按步数调度需要填写步数，且必须是 1 到 2147483647 的整数。": "Step-based scheduling requires a step count, and it must be an integer from 1 to 2147483647.",
       "按步数生成": "Generate by steps",
-      "按功能管理提示词风格；H3 固定结构不变，其余可选和额外要求由你调整。": "Manage prompt styles by feature; the fixed H3 structure stays unchanged, while the remaining optional and extra requirements are yours to adjust.",
-      "按官方标准：字段、结构、标签、时间记法和原文保留规则不可修改，所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），标准风格 FL2VA 偏好单镜头；自定义风格可以调整内容、风格和镜头偏好，但不能改变正文语言。": "According to the official standard: fields, structure, tags, time notation, and source-preservation rules cannot be changed. For every video mode, expanded prompt prose is fixed to English (quoted narration, dialogue, signage, on-screen text, and other native-language content stays verbatim), and the standard style prefers a single shot for FL2VA. Custom styles can adjust content, style, and shot preference, but cannot change the prose language.",
+      "按功能管理扩写 Skill；H3 固定结构不变，其余可选和额外要求由你调整。": "Manage Expansion Skills by feature; the fixed H3 structure stays unchanged, while the remaining optional and extra requirements are yours to adjust.",
+      "按官方标准：字段、结构、标签、时间记法和原文保留规则不可修改，所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），标准 Skill FL2VA 偏好单镜头；自定义 Skill 可以调整内容、风格和镜头偏好，但不能改变正文语言。": "According to the official standard: fields, structure, tags, time notation, and source-preservation rules cannot be changed. For every video mode, expanded prompt prose is fixed to English (quoted narration, dialogue, signage, on-screen text, and other native-language content stays verbatim), and the standard Skill prefers a single shot for FL2VA. Custom Skills can adjust content, style, and shot preference, but cannot change the prose language.",
       "把 skill 的方法要求整理后粘贴在这里…": "Paste the skill's method requirements here after organizing them…",
       "把当前版本设为功能正在使用的版本": "Set the current version as the active version for this feature",
       "把视频或图片拖到这里加入列表": "Drag videos or images here to add them to the list",
@@ -451,8 +475,8 @@ window.__ModuleLoader__.load({
       "大模型": "Main model",
       "大模型：用 Ref2VA 主模型，不要选 H3-Image": "Main model: use a Ref2VA main model, not H3-Image",
       "待确认": "Needs confirmation",
-      "单个风格的要求内容太长（最多约 30000 个字符）": "The requirements for a single style are too long (at most about 30000 characters)",
-      "单个风格最多 60 条要求": "A single style can have at most 60 requirements",
+      "单个 Skill 的要求内容太长（最多约 30000 个字符）": "The requirements for a single Skill are too long (at most about 30000 characters)",
+      "单个 Skill 最多 60 条要求": "A single Skill can have at most 60 requirements",
       "单条要求最多 4000 个字符": "A single requirement can have at most 4000 characters",
       "当前": "Current",
       "当前版本不能删除，请先切换到其他版本": "The current version cannot be deleted; switch to another version first",
@@ -474,12 +498,12 @@ window.__ModuleLoader__.load({
       "当前任务：": "Current job: ",
       "当前使用": "In use",
       "当前使用的 tela.exe。换了安装位置后可以直接选新的，保存后会自动重新检测。": "The tela.exe currently in use. If you change the installation location, you can select the new one directly; it will be detected again automatically after saving.",
-      "当前使用哪个风格仍在 AI 扩写旁的下拉中切换；这里负责新建和编辑。": "The active style is still switched from the dropdown next to AI expand; this area is for creating and editing styles.",
+      "当前使用哪个 Skill 仍在 AI 扩写旁的下拉中切换；这里负责新建和编辑。": "The active Skill is still switched from the dropdown next to AI expand; this area is for creating and editing Skills.",
       "当前为沿用原声模式，但提示词里出现了 (S1) 或 <d> 新对白标签": "The current mode is Keep original audio, but the prompt contains new-dialogue tags such as (S1) or <d>",
       "当前消息里的图片无法读取为本地文件": "Images in the current message cannot be read as local files",
       "当前页签": "Current tab",
       "当前页签没有可启动的模型；请切到首尾帧 / 参考图 / 长视频 / 人物替换 / 场景替换等功能": "The current tab has no model that can be started; switch to a feature such as First/Last frame / Reference / Long video / Person replacement / Scene replacement",
-      "当前引擎不是 H3-Image 模型；请先在图片页启动对应模型版本": "The current engine is not an H3-Image model; start the corresponding model version on the image page first",
+      "当前引擎不是图片模型；请先在图片页启动对应模型版本": "The current engine is not an image model; start the corresponding model version on the image page first",
       "当前引擎不是重绘模型；请先在「重绘」页启动对应 Ref2VA 模型版本": "The current engine is not a Redraw model; start the corresponding Ref2VA model version on the \"Redraw\" page first",
       "当前引擎一次只支持生成 1 张图片": "The current engine supports generating only 1 image at a time",
       "当前有任务运行，完成后再切换引擎": "A job is running; wait for it to finish before switching the engine",
@@ -547,9 +571,9 @@ window.__ModuleLoader__.load({
       "放人物 / 场景 / 道具图或参考视频，走参考图管线。": "Add character / scene / prop images or reference videos to use the Reference pipeline.",
       "分段长文（每段以「片段1：」「片段2：」开头）": "Segmented script (each clip starts with 片段1： or 片段2：)",
       "风格": "Style",
-      "风格列表": "Style list",
-      "风格名称": "Style name",
-      "风格名称不能为空": "Style name cannot be empty",
+      "Skill 列表": "Skill list",
+      "Skill 名称": "Skill name",
+      "Skill 名称不能为空": "Skill name cannot be empty",
       "改用自动": "Switch to Auto",
       "各功能和各功能下的模型版本；可以在这里新增、修改、删除或切换当前版本。": "Each feature and its model versions; add, edit, delete, or switch the current version here.",
       "根据提示词生成一张图片（H3-Image）。当用户想画图、生成照片、海报、插画、表情包等静态图片时使用。请先用你自己的语言能力把用户需求写成完整、具体的提示词（主体、动作、场景、构图、光线、风格、画幅等），不要只是原样转述用户的话。生成图会直接显示在聊天里并保存到 Tela 图片库；这个工具不会生成视频。默认 1:1、约 4MP。": "Generate one image (H3-Image) from a prompt. Use when the user wants to draw, generate photos, posters, illustrations, stickers, or other static images. First use your own language ability to turn the user's request into a complete, specific prompt (subject, action, scene, composition, lighting, style, aspect ratio, etc.); do not just repeat the user's words. The generated image is shown directly in the chat and saved to the Tela image library; this tool does not generate video. Default 1:1, about 4MP.",
@@ -564,14 +588,13 @@ window.__ModuleLoader__.load({
       "固定配方：采样方式 piflow；步数 ": "Fixed recipe: sampler piflow; steps ",
       "关闭时重绘整个遮罩区域": "When off, redraw the entire masked area",
       "官方重绘：Ref2VA 单张底图 + 降噪；结果保存在同一个 image 文件夹。": "Official Redraw: one Ref2VA base image + denoise; results are saved in the same image folder.",
-      "管理 AI 扩写的提示词风格": "Manage prompt styles for AI expand",
       "管理版本": "Manage versions",
-      "管理提示词风格": "Manage prompt styles",
-      "管理提示词风格…": "Manage prompt styles…",
+      "管理扩写 Skill": "Manage Expansion Skills",
+      "管理扩写 Skill…": "Manage Expansion Skills…",
       "规范提示词": "Format prompt",
       "国内（hf-mirror）": "Domestic (hf-mirror)",
       "国外（Hugging Face）": "International (Hugging Face)",
-      "还没有风格；点击右上角「＋ 新建风格」开始。": "No styles yet; click \"＋ New style\" in the top-right corner to get started.",
+      "还没有 Skill；点击右上角「＋ 新建 Skill」开始。": "No Skills yet; click \"＋ New Skill\" in the top-right corner to get started.",
       "还没有可选要求；可以添加，也可以只保留 H3 固定要求。": "No optional requirements yet; you can add some or keep only the fixed H3 requirements.",
       "还没有模型版本": "No model versions yet",
       "还没有配置这个文件": "This file is not configured yet",
@@ -646,8 +669,8 @@ window.__ModuleLoader__.load({
       "每段总时长必须匹配该段时长；参考标签保持一致；优先具体视觉和声音细节；使用关键帧时说明衔接。": "Each clip's total duration must match the duration specified for that clip; keep reference tags consistent; prefer concrete visual and sound details; when using keyframes, describe the transitions.",
       "每个 LoRA 单独填写路径；不需要就留空。": "Enter a path for each LoRA separately; leave blank if not needed.",
       "每个版本保存完整的模型文件路径、LoRA 和采样参数。切换版本后，引擎会在下次生成前自动重启。": "Each version stores complete model file paths, LoRA, and sampling parameters. After switching versions, the engine restarts automatically before the next generation.",
-      "每个功能至少保留一个风格": "Each feature must keep at least one style",
-      "每个功能至少保留一个提示词风格": "Each feature must keep at least one prompt style",
+      "每个功能至少保留一个 Skill": "Each feature must keep at least one Skill",
+      "每个功能至少保留一个扩写 Skill": "Each feature must keep at least one Expansion Skill",
       "每个镜头写清构图、主体、环境、动作、摄影机、声音和参考内容出现位置；避免情节概述、未定义参考标签和时长不匹配。": "For each shot, clearly describe composition, subject, environment, action, camera, sound, and where referenced content appears; avoid plot summaries, undefined reference tags, and duration mismatches.",
       "每个片段的镜头标签和时间记法固定：[Shot 1] 无时间戳；后续用 [Shot N] At MM:SS.mmm, ...；切点严格递增并留在当前片段时长内。": "Shot tags and time notation for each clip are fixed: [Shot 1] has no timestamp; later shots use [Shot N] At MM:SS.mmm, ...; cut points strictly increase and stay within the current clip's duration.",
       "每个片段使用 H3 三段式字段名与顺序：integrated_multimodal_description → overall_soundscape → non_diegetic_music。": "Each clip uses the H3 three-part field names and order: integrated_multimodal_description → overall_soundscape → non_diegetic_music.",
@@ -724,7 +747,7 @@ window.__ModuleLoader__.load({
       "请先在“模型文件”里选择文件名包含 2step 或 4step 的 DWD Adapter。": "Select a DWD Adapter whose filename contains 2step or 4step under “Model files” first.",
       "请先在「修改模型配置」里补全或修正模型文件和采样参数；当前还不能生成。": "Complete or fix the model files and sampling parameters in “Edit model configuration” first; generation is not available yet.",
       "请先在底图上画遮罩": "Draw a mask on the base image first",
-      "请先在右侧「修改模型配置」里配置图片模型（H3-Image 主模型、文本编码器和图片 VAE）": "Configure the image model in “Edit model configuration” on the right first (H3-Image main model, text encoder, and Image VAE)",
+      "请先在右侧「修改模型配置」里配置图片模型（H3-Image 或 Ideogram 4.6 主模型、文本编码器和图片 VAE）": "Configure the image model in “Edit model configuration” on the right first (H3-Image or Ideogram 4.6 main model, text encoder, and Image VAE)",
       "请先在右侧「修改模型配置」里配置重绘模型（Ref2VA 主模型、文本编码器和图片 VAE）": "Configure the redraw model in “Edit model configuration” on the right first (Ref2VA main model, text encoder, and Image VAE)",
       "请选择调度方案": "Select a schedule",
       "请选择调度方案：按步数或手动 Sigma": "Select a schedule: by step count or manual Sigma",
@@ -743,7 +766,7 @@ window.__ModuleLoader__.load({
       "扫描目录": "Scan directories",
       "删除版本": "Delete version",
       "删除模型版本": "Delete model version",
-      "删除这个风格": "Delete this style",
+      "删除这个 Skill": "Delete this Skill",
       "删除这个模型版本（不会删除磁盘文件）": "Delete this model version (disk files are not deleted)",
       "删除这个片段": "Delete this clip",
       "上传后没有返回文件路径": "No file path was returned after upload",
@@ -759,9 +782,9 @@ window.__ModuleLoader__.load({
       "生成音频或无音频": "Generate audio or no audio",
       "生成引擎正在启动或切换，等它完成后再开始超分": "The generation engine is starting or switching; wait for it to finish before starting upscaling",
       "生成遮罩失败": "Failed to generate mask",
-      "生图（文生图 / 图生图）必须使用 Tela 支持的 H3-Image 模型；普通的 ComfyUI / Comfy-Org NVFP4 H3-Image 主模型不能用于 Tela。NVFP4 只支持 Blackwell 显卡。": "Image generation (Text to image / Image edit) must use an H3-Image model supported by Tela; regular ComfyUI / Comfy-Org NVFP4 H3-Image main models cannot be used with Tela. NVFP4 only supports Blackwell GPUs.",
+      "H3-Image 生图必须使用 Tela 支持的 H3-Image 模型；普通的 ComfyUI / Comfy-Org NVFP4 H3-Image 主模型不能用于 Tela。Ideogram 4.6 使用 ideogram_4.6_int8_convrot + qwen3vl_8b_int8_convrot + flux2-vae。NVFP4 只支持 Blackwell 显卡。": "H3-Image generation must use an H3-Image model supported by Tela; regular ComfyUI / Comfy-Org NVFP4 H3-Image main models cannot be used with Tela. Ideogram 4.6 uses ideogram_4.6_int8_convrot + qwen3vl_8b_int8_convrot + flux2-vae. NVFP4 only supports Blackwell GPUs.",
       "使用当前功能选中的模型版本启动引擎": "Start the engine with the model version selected for the current feature",
-      "使用当前提示词风格做 AI 扩写。使用 DSH 默认对话模型（不是 Tela 视频引擎模型）；要更换请修改 DSH 官方配置后重启。": "Use the current prompt style for AI expand. Uses the default DSH chat model (not the Tela video engine model); to change it, edit the official DSH configuration and restart.",
+      "使用当前扩写 Skill 做 AI 扩写。使用 DSH 默认对话模型（不是 Tela 视频引擎模型）；要更换请修改 DSH 官方配置后重启。": "Use the current Expansion Skill for AI expand. Uses the default DSH chat model (not the Tela video engine model); to change it, edit the official DSH configuration and restart.",
       "是空文件": " is an empty file",
       "适合其他 H3 或没有固定 Sigma 的 LoRA；必须填写步数。": "For other H3 or LoRAs without a fixed Sigma; the step count is required.",
       "适合自带 Sigma 列表的 LoRA 或 H3 底模；请填写下方 Sigma 值。": "For LoRAs or H3 base models that come with their own Sigma list; enter the Sigma values below.",
@@ -787,16 +810,16 @@ window.__ModuleLoader__.load({
       "提交任务将重启引擎加载最新配置，需要等待几秒": "Submitting the job will restart the engine to load the latest configuration; wait a few seconds",
       "提取这条视频的最后一帧，在首尾帧功能新建一个镜头并填成首帧": "Extract the last frame of this video and create a new shot in First/Last frame, filling it in as the first frame",
       "提示词": "Prompt",
-      "提示词风格": "Prompt style",
-      "提示词风格 ID 重复：": "Duplicate prompt style ID: ",
-      "提示词风格：": "Prompt style: ",
-      "提示词风格的修改还没有保存。": "Changes to the prompt style have not been saved.",
-      "提示词风格还在读取，请稍后再试": "Prompt styles are still loading; try again later",
-      "提示词风格列表格式不正确": "Invalid prompt style list format",
-      "提示词风格名称最多 80 个字符": "Prompt style names can be at most 80 characters",
-      "提示词风格内容不完整": "Prompt style content is incomplete",
-      "提示词风格已保存": "Prompt style saved",
-      "提示词风格最多 120 个": "At most 120 prompt styles",
+      "扩写 Skill": "Expansion Skill",
+      "扩写 Skill ID 重复：": "Duplicate Expansion Skill ID: ",
+      "扩写 Skill：": "Expansion Skill: ",
+      "扩写 Skill 的修改还没有保存。": "Changes to the Expansion Skill have not been saved.",
+      "扩写 Skill 还在读取，请稍后再试": "Expansion Skills are still loading; try again later",
+      "扩写 Skill 列表格式不正确": "Invalid Expansion Skill list format",
+      "扩写 Skill 名称最多 80 个字符": "Expansion Skill names can be at most 80 characters",
+      "扩写 Skill 内容不完整": "Expansion Skill content is incomplete",
+      "扩写 Skill 已保存": "Expansion Skill saved",
+      "扩写 Skill 最多 120 个": "At most 120 Expansion Skills",
       "提示词管理": "Prompt management",
       "提示词规则：": "Prompt rules:",
       "提示词里仍有“参考视频N / 槽N / 下面第一个音频”这类界面说法，Tela 只识别引用标签": "The prompt still contains UI wording such as “Reference video N / Slot N / the first audio below”; Tela only recognizes reference tags",
@@ -811,9 +834,9 @@ window.__ModuleLoader__.load({
       "填写当前功能的模型版本；必填项未补齐时不能保存，可以返回模型配置主页。": "Fill in the model version for the current feature; you cannot save until required fields are complete, and you can return to the model configuration home page.",
       "填写时数量必须等于上方总步数加一，否则不能保存。": "The number of entries must equal the total steps above plus one; otherwise you cannot save.",
       "同时添加了额外音频": "Extra audio was also added",
-      "同一功能下的风格名称不能重复：": "Style names within the same feature cannot be duplicated: ",
+      "同一功能下的 Skill 名称不能重复：": "Skill names within the same feature cannot be duplicated: ",
       "同一功能下的模型版本名称不能重复：": "Model version names within the same feature cannot be duplicated: ",
-      "同一功能下的提示词风格名称不能重复：": "Prompt style names within the same feature cannot be duplicated: ",
+      "同一功能下的扩写 Skill 名称不能重复：": "Expansion Skill names within the same feature cannot be duplicated: ",
       "透明度": "Opacity",
       "图片 VAE · 官方备用（2D）": "Image VAE · official fallback (2D)",
       "图片 VAE · 推荐（2D）": "Image VAE · recommended (2D)",
@@ -895,14 +918,14 @@ window.__ModuleLoader__.load({
       "向遮罩外围扩张的像素数（0–256）": "Number of pixels to expand outward from the mask edge (0–256)",
       "橡皮": "Eraser",
       "写清这条要求": "Describe this requirement clearly",
-      "新风格": "New style",
+      "新 Skill": "New Skill",
       "新建 ": "New ",
       "新建的版本需要选择模型文件并通过检查后，才能在生成时使用。": "A new version can be used for generation only after you select model files and it passes the check.",
       "新模型版本": "New model version",
       "新增版本或修改后，都要先通过必填项和文件检查才能保存；取消不会留下空版本。": "Whether adding or modifying a version, it must first pass the required-field and file checks before saving; canceling leaves no empty version.",
       "修改": "Edit",
       "修改超分模型配置…": "Edit upscale model configuration…",
-      "修改风格后请点保存并关闭。": "After modifying the style, click Save and close.",
+      "修改 Skill 后请点保存并关闭。": "After modifying the Skill, click Save and close.",
       "修改模型配置": "Edit model configuration",
       "修改模型配置：模型文件、版本和采样参数": "Edit model configuration: model files, version, and sampling parameters",
       "修改模型配置…": "Edit model configuration…",
@@ -912,7 +935,7 @@ window.__ModuleLoader__.load({
       "需要先绘制遮罩": "Draw a mask first",
       "选版本不启动，选好后点启动按钮。": "Selecting a version does not start it; after selecting, click the Start button.",
       "选择 ": "Select ",
-      "选择 AI 扩写使用的提示词风格（当前：": "Select the prompt style used for AI expand (current: ",
+      "选择 AI 扩写使用的扩写 Skill（当前：": "Select the Expansion Skill used for AI expand (current: ",
       "选择 ComfyUI 的 models 模型目录": "Select the ComfyUI models directory",
       "选择超分功能 · ": "Select the Upscale feature · ",
       "选择功能和模型版本": "Select feature and model version",
@@ -961,7 +984,7 @@ window.__ModuleLoader__.load({
       "引擎进程错误：": "Engine process error: ",
       "引擎进程意外退出（退出码 ": "Engine process exited unexpectedly (exit code ",
       "引擎没有返回图片": "The engine did not return an image",
-      "引擎没有在运行，请先在「文生图」或「图生图」页启动 H3-Image 模型": "The engine is not running; start the H3-Image model on the “Text to image” or “Image edit” page first",
+      "引擎没有在运行，请先在「文生图」或「图生图」页启动图片模型": "The engine is not running; start the image model on the “Text to image” or “Image edit” page first",
       "引擎没有在运行，请先在「重绘」页启动 Ref2VA 模型": "The engine is not running; start the Ref2VA model on the “Redraw” page first",
       "引擎没有在运行，先点「启动当前功能引擎」": "The engine is not running; click “Start current feature engine” first",
       "引擎设置": "Engine settings",
@@ -978,7 +1001,7 @@ window.__ModuleLoader__.load({
       "引擎正在使用未知模型": "The engine is using an unknown model",
       "应用": "Apply",
       "应用方式": "Apply mode",
-      "用 MiniMax-H3-Image 按参考图改图；结果和文生图保存在同一个 image 文件夹。": "Use MiniMax-H3-Image to edit images from reference images; results are saved in the same image folder as Text to image.",
+      "用图片模型（H3-Image / Ideogram 4.6）按参考图改图；结果和文生图保存在同一个 image 文件夹。": "Use H3-Image or Ideogram 4.6 to edit images from reference images; results are saved in the same image folder as Text to image.",
       "用逗号分隔，数字从高到低、最后必须是 0。留空时由 Tela 自动生成；": "Separate with commas, in descending order, and the last value must be 0. If left blank, Tela generates it automatically;",
       "用逗号分隔，数字从高到低、最后必须是 0。填写后步数由列表长度决定。": "Separate with commas, in descending order, and the last value must be 0. Once filled in, the step count is determined by the list length.",
       "用途": "Purpose",
@@ -1000,14 +1023,31 @@ window.__ModuleLoader__.load({
       "暂无模型版本；点右上角新增。": "No model versions yet; click Add in the upper right.",
       "展开": "Expand",
       "长视频 · 共用首尾帧版本": "Long video · shares First/Last frame versions",
-      "长视频拆分、续帧和合并使用的固定输出约定，不是 H3 官方要求。": "Fixed output convention used by Long video for splitting, frame continuation, and merging; not an official H3 requirement.",
+      "工作台固定约定；不是 H3 官方要求，扩写 Skill 也不能覆盖。": "Workbench fixed conventions; not official H3 requirements, and the Expansion Skill cannot override them.",
+      "每个时间区间单独一行，下一段换行；后续 [Shot N] 也另起一行，不要挤在同一行。": "Put each time range on its own line, with the next range starting on a new line; start later [Shot N] lines on a new line too and never put them on the same line.",
+      "时长按界面请求的片长执行，不套用 15 秒或 60 秒上限；长视频由 Tela 窗口化生成，时间线必须覆盖完整片长。": "Use the duration requested in the UI rather than a 15- or 60-second cap; long videos use Tela windowing, and the timeline must cover the full requested duration.",
+      "自定义长视频分窗": "Custom long-video windows",
+      "当前模型版本（DWD / 二采）不支持自定义长视频分窗": "This model version (DWD / two-stage) does not support custom long-video windows",
+      "不开启时使用 Tela 默认长视频处理；开启后使用自定义窗口参数": "When off, uses Tela's default long-video handling; when enabled, uses custom window parameters",
+      "窗口帧数": "Window frames",
+      "窗口重叠帧数": "Window overlap frames",
+      "窗口融合方式": "Window blend mode",
+      "融合参数（可选）": "Blend parameters (optional)",
+      "窗口 RoPE": "Window RoPE",
+      "窗口帧数会由 Tela 吸附到 17n+5（最低 39），过短片段仍可能单次生成；average / warmup 需要无历史采样器。": "Tela snaps window frames to 17n+5 (minimum 39), and clips shorter than a window may still render in one pass; average / warmup requires a 0-history sampler.",
+      "窗口帧数必须填写正整数": "Window frames must be a positive integer",
+      "窗口重叠帧数必须填写非负整数": "Window overlap frames must be a non-negative integer",
+      "当前模型版本（DWD / 二采）不支持自定义长视频分窗，请关闭该选项或切换其他 H3 版本": "This model version (DWD / two-stage) does not support custom long-video windows; turn it off or switch to another H3 version",
+      "窗口融合方式无效": "Invalid window blend mode",
+      "窗口 RoPE 只能是 local 或 global": "Window RoPE must be local or global",
+      "自定义长视频分窗仅支持首尾帧或参考图": "Custom long-video windows are only available for First/Last frame or Reference",
       "长视频片段数量与每段时长由界面字段决定；输出使用 片段1：、片段2：… 标记。": "The number of Long video clips and the per-clip duration are determined by the UI fields; output uses 片段1：、片段2：… markers.",
       "长视频使用首尾帧（FL2VA）的模型配置。请先在「首尾帧」功能完成配置。": "Long video uses the model configuration for First/Last frame (FL2VA). Complete the configuration in the “First/Last frame” feature first.",
       "长视频与首尾帧共用模型版本；这里切换会同时作用于两个页签。": "Long video and First/Last frame share model versions; switching here affects both tabs.",
       "长视频暂不支持二采，请先在首尾帧页切回 Pika H3 或其他 H3": "Long video does not support two-stage yet; switch back to Pika H3 or other H3 on the First/Last frame page first",
       "长视频暂不支持二采；请先在首尾帧页切换回 Pika H3 或其他 H3。": "Long video does not support two-stage yet; switch back to Pika H3 or other H3 on the First/Last frame page first.",
       "找不到": "Cannot find ",
-      "找不到这个风格，请返回风格列表。": "This style was not found; return to the style list.",
+      "找不到这个 Skill，请返回 Skill 列表。": "This Skill was not found; return to the Skill list.",
       "找不到这个功能": "This feature was not found",
       "找不到这个功能的模型配置": "Model configuration for this feature was not found",
       "找不到这个模型版本": "This model version was not found",
@@ -1075,7 +1115,6 @@ window.__ModuleLoader__.load({
       "指定 megapixels 时还需要可确定的输出比例": "When megapixels is specified, a determinable output aspect ratio is also required",
       "至少放一张参考图": "Place at least one reference image",
       "至少要保留一个模型版本": "Keep at least one model version",
-      "中文": "Chinese",
       "重绘参数": "Redraw parameters",
       "重绘模型说明": "Redraw model notes",
       "重试": "Retry",
@@ -1217,6 +1256,7 @@ window.__ModuleLoader__.load({
       [/^生成第 (\d+) 段$/, (match) => 'Generating clip ' + match[1]],
       [/^保存第 (\d+) 段$/, (match) => 'Saving clip ' + match[1]],
       [/^提取第 (\d+) 段尾帧$/, (match) => 'Extracting the last frame of clip ' + match[1]],
+      [/^保存位置：(.+)$/, (match) => 'Save location: ' + match[1]],
       [/^第 (\d+) 段生成失败$/, (match) => 'Clip ' + match[1] + ' failed to generate'],
       [/^第 (\d+) 段还没有提示词$/, (match) => 'Clip ' + match[1] + ' has no prompt yet'],
       [/^第 (\d+) 段没有提示词$/, (match) => 'Clip ' + match[1] + ' has no prompt'],
@@ -1329,6 +1369,7 @@ const readRemakeDraft = () => {
 }
 const SCENE_KEY = 'tela-workbench.scene.v1'
 const LONG_KEY = 'tela-workbench.long.v1'
+const STORYBOARD_KEY = 'tela-workbench.storyboard.v1'
 const IMAGE_KEY = 'tela-workbench.image.v1'
 const IMAGE_RESULTS_KEY = 'tela-workbench.image-results.v1'
 const IMAGE_PROMPT_SETTINGS_KEY = 'tela-workbench.image-prompt-settings.v1'
@@ -1429,7 +1470,7 @@ const sanitizeImageTemplates = (input) => {
 }
 const readImagePromptSettings = () => {
   const fallbackLanguage = uiLang === 'en' ? 'en' : 'zh'
-  const blank = () => ({ language: fallbackLanguage, fixedBaseId: '', templates: [] })
+  const blank = () => ({ language: fallbackLanguage, templates: [] })
   const next = { text: blank(), edit: blank(), redraw: blank() }
   try {
     const raw = JSON.parse(window.localStorage.getItem(IMAGE_PROMPT_SETTINGS_KEY) || 'null')
@@ -1439,8 +1480,6 @@ const readImagePromptSettings = () => {
         if (!src || typeof src !== 'object') continue
         if (src.language === 'zh' || src.language === 'en') next[mode].language = src.language
         next[mode].templates = sanitizeImageTemplates(src.templates)
-        const baseId = typeof src.fixedBaseId === 'string' ? src.fixedBaseId : ''
-        next[mode].fixedBaseId = next[mode].templates.some((item) => item.id === baseId) ? baseId : ''
       }
     }
   } catch { /* use defaults */ }
@@ -1488,8 +1527,9 @@ const normalizeRefSlots = (refs, limit) => {
     const MODEL_PAGE_FOR_TAB = {
       fl: 'fl', ref: 'ref', image: 'image', imgedit: 'imgedit', redraw: 'repaint',
       remake: 'remake', scene: 'scene', upscale: 'upscale',
+      feature: 'fl', feature_ref: 'ref',
     }
-    const NAV_PAGE_FOR_TAB = Object.assign({}, MODEL_PAGE_FOR_TAB, { feature: 'fl' })
+    const NAV_PAGE_FOR_TAB = Object.assign({}, MODEL_PAGE_FOR_TAB)
     const MODEL_PAGES = [
       { id: 'fl', label: '首尾帧' },
       { id: 'ref', label: '参考图' },
@@ -1507,7 +1547,8 @@ const normalizeRefSlots = (refs, limit) => {
       { id: 'image', label: '文生图', pageId: 'image', tab: 'image' },
       { id: 'imgedit', label: '图生图', pageId: 'imgedit', tab: 'imgedit' },
       { id: 'redraw', label: '重绘', pageId: 'repaint', tab: 'redraw' },
-      { id: 'feature', label: '长视频', pageId: 'fl', tab: 'feature' },
+      { id: 'feature', label: '分镜·首尾帧', pageId: 'fl', tab: 'feature' },
+      { id: 'feature_ref', label: '分镜·参考图', pageId: 'ref', tab: 'feature_ref' },
       { id: 'remake', label: '人物替换', pageId: 'remake', tab: 'remake' },
       { id: 'scene', label: '场景替换', pageId: 'scene', tab: 'scene' },
       { id: 'upscale', label: '超分', pageId: 'upscale', tab: 'upscale' },
@@ -1515,18 +1556,19 @@ const normalizeRefSlots = (refs, limit) => {
     const FUNCTION_BY_ID = Object.fromEntries(START_FUNCTIONS.map((item) => [item.id, item]))
     const FUNCTION_BY_TAB = Object.fromEntries(START_FUNCTIONS.map((item) => [item.tab, item]))
     const TAB_HINTS = {
-      fl: '支持仅首帧、仅尾帧、首尾都给，或纯文本生成。',
-      ref: '放人物 / 场景 / 道具图或参考视频，走参考图管线。',
-      image: '用 MiniMax-H3-Image 从文字生成图片；生成结果保存在输出目录的 image 文件夹。',
-      imgedit: '用 MiniMax-H3-Image 按参考图改图；结果和文生图保存在同一个 image 文件夹。',
-      redraw: '官方重绘：Ref2VA 单张底图 + 降噪；结果保存在同一个 image 文件夹。',
-      feature: '长视频与首尾帧共用模型版本；这里切换会同时作用于两个页签。',
-          remake: '用引导视频和参考图替换人物；钉帧可选，按步骤完成后提交。',
-      scene: '用引导视频和目标帧替换场景或背景；按步骤完成后提交。',
-      upscale: '放大已有视频或图片；不需要启动生成引擎，开始前若有引擎在运行则先停止。',
-      outputs: '播放、查看、删除和合并已经保存的视频。',
-      images: '查看、打开文件夹和删除已经保存的图片。',
-      logs: '查看引擎运行日志；启动或切换异常时先看这里。',
+      fl: '支持首帧、尾帧、首尾帧及纯文本生成。',
+      ref: '基于参考图片或参考视频生成视频。',
+      image: '根据文字提示生成图片，支持 H3-Image 与 Ideogram 4.6 模型。',
+      imgedit: '根据参考图片和提示词编辑图片，支持 H3-Image 与 Ideogram 4.6 模型。',
+      redraw: '上传底图并绘制遮罩，对选中区域进行局部重绘。',
+      feature: '把故事写成多个镜头，一次生成一整条视频。',
+      feature_ref: '把故事写成多个镜头，可以给镜头加参考图片或视频，一次生成一整条视频。',
+      remake: '根据引导视频和人物参考图进行人物替换，可选钉帧。',
+      scene: '根据引导视频和目标帧替换场景或背景。',
+      upscale: '对已有视频或图片进行超分辨率放大，无需启动生成引擎。',
+      outputs: '浏览、播放、合并或删除已保存的视频。',
+      images: '浏览已保存的图片，可打开所在文件夹或删除。',
+      logs: '查看引擎运行日志，排查启动或切换问题。',
     }
     function engineSessionText(pages, engine) {
       const session = (engine && engine.session) || {}
@@ -1588,8 +1630,14 @@ const normalizeRefSlots = (refs, limit) => {
         { id: 'latent', label: '二采' },
         { id: 'standard', label: '其他 H3' },
       ],
-      image: [{ id: 'image', label: 'H3-Image' }],
-      imgedit: [{ id: 'image', label: 'H3-Image' }],
+      image: [
+        { id: 'image', label: 'H3-Image' },
+        { id: 'ideogram', label: 'Ideogram 4.6' },
+      ],
+      imgedit: [
+        { id: 'image', label: 'H3-Image' },
+        { id: 'ideogram', label: 'Ideogram 4.6' },
+      ],
       repaint: [{ id: 'ref2va', label: 'Ref2VA' }],
       remake: [{ id: 'standard', label: 'Viggle' }],
       scene: [{ id: 'standard', label: 'Viggle' }],
@@ -1645,6 +1693,13 @@ const normalizeRefSlots = (refs, limit) => {
           { role: 'imageVae', required: true },
         ]
       }
+      if (pageId === 'imgedit' && kind === 'ideogram') {
+        return [
+          { role: 'checkpoint', required: true },
+          { role: 'textEncoder', required: true },
+          { role: 'imageVae', required: true },
+        ]
+      }
       if (pageId === 'imgedit' || pageId === 'repaint') {
         return [
           { role: 'checkpoint', required: true },
@@ -1668,6 +1723,7 @@ const normalizeRefSlots = (refs, limit) => {
       border: 'var(--dsw-alias-border-l1)',
       borderStrong: 'var(--dsw-alias-border-l2)',
       brand: 'var(--dsw-alias-brand-primary)',
+      accent: 'var(--dsw-alias-state-business-primary, #4176e6)',
       text: 'var(--dsw-alias-label-primary)',
       text2: 'var(--dsw-alias-label-secondary)',
       error: 'var(--dsw-alias-state-error-primary)',
@@ -1797,6 +1853,7 @@ const normalizeRefSlots = (refs, limit) => {
       if (kind === 'remake') return en ? 'person-replacement-' : '人物替换-'
       if (kind === 'scene') return en ? 'scene-replacement-' : '场景替换-'
       if (kind === 'long') return en ? 'long-video-' : '长视频-'
+      if (kind === 'storyboard') return en ? 'storyboard-' : '分镜-'
       if (kind === 'lastFrame') return en ? 'last-frame-' : '尾帧-'
       return ''
     }
@@ -1878,6 +1935,10 @@ const normalizeRefSlots = (refs, limit) => {
         '.tw-panel .tw-form>*{min-width:0;box-sizing:border-box}',
         '.tw-panel .tw-form label{min-width:0}',
         '.tw-panel .tw-form select{max-width:100%}',
+        '.tw-panel input.tw-resource-slider[type=range]{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;height:18px!important;width:180px;accent-color:var(--dsw-alias-state-business-primary, #4176e6)}',
+        '.tw-panel input.tw-resource-slider[type=range]:hover,.tw-panel input.tw-resource-slider[type=range]:focus{border:0!important;box-shadow:none!important;outline:2px solid color-mix(in srgb,var(--dsw-alias-state-business-primary, #4176e6) 45%,transparent);outline-offset:2px}',
+        '.tw-panel input.tw-resource-input.is-invalid{border-color:var(--dsw-alias-state-error-primary)!important}',
+        '.tw-panel input.tw-resource-input.is-invalid:hover,.tw-panel input.tw-resource-input.is-invalid:focus{border-color:var(--dsw-alias-state-error-primary)!important}',
         // Indeterminate stripe: tela gives no percentage when stderr is a pipe.
         '.tw-indet{position:relative;overflow:hidden;background:var(--dsw-alias-bg-layer-2);border-radius:999px}',
         '.tw-indet::after{content:"";position:absolute;top:0;bottom:0;width:38%;border-radius:999px;',
@@ -2065,6 +2126,10 @@ const normalizeRefSlots = (refs, limit) => {
       document.head.appendChild(style)
     }
     let shotCounter = 0
+    const WINDOW_BLEND_MODES = ['auto', 'average', 'pin', 'warmup']
+    const WINDOW_DEFAULTS = {
+      frames: '124', overlap: '22', blendMode: 'warmup', blendParam: '4:5', rope: 'local',
+    }
     // Stable across reloads: the id is persisted with the draft and sent to the
     // Host, so a clip keeps its task list after a refresh.
     const freshShotId = () => 's' + (++shotCounter) + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
@@ -2072,6 +2137,9 @@ const normalizeRefSlots = (refs, limit) => {
   id: freshShotId(), name: '', first: '', last: '', prompt: '', seconds: 15, seed: '-1',
   ratio: '9:16', mp: 1, audio, manual: false, sizeText: '', framesText: '',
   latentSplit: '4+2', latentScale: '2',
+  windowEnabled: false, windowFrames: WINDOW_DEFAULTS.frames, windowOverlap: WINDOW_DEFAULTS.overlap,
+  windowBlendMode: WINDOW_DEFAULTS.blendMode, windowBlendParam: WINDOW_DEFAULTS.blendParam,
+  windowRope: WINDOW_DEFAULTS.rope,
   ref1: '', ref2: '', ref3: '', ref4: '', ref5: '', ref6: '', ref7: '', ref8: '', ref9: '',
   audio1: '', audio2: '', audio3: '', audio4: '',
   })
@@ -2085,40 +2153,79 @@ const normalizeRefSlots = (refs, limit) => {
       shot,
       { id: shot && shot.id ? shot.id : freshShotId() },
     )
-    // Long video has its own segment list; it no longer borrows the 首尾帧 queue.
-    const newLongSegment = (seconds) => ({
-      id: freshShotId(), prompt: '', seconds: seconds === undefined ? 5 : seconds,
+    const STORYBOARD_MAX_SHOTS = 64
+    const STORYBOARD_DRAFT_VERSION = 2
+    const STORYBOARD_REF_ACCEPT = 'image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,audio/wav,audio/mpeg,audio/flac,audio/ogg'
+    const isStoryboardImagePath = (value) => /\.(png|jpe?g|webp)$/i.test(String(value || ''))
+    const storyboardRefKind = (value) => {
+      const file = String(value || '')
+      if (/\.(png|jpe?g|webp)$/i.test(file)) return 'image'
+      if (/\.(mp4|mov|webm)$/i.test(file)) return 'video'
+      if (/\.(wav|mp3|flac|ogg)$/i.test(file)) return 'audio'
+      return ''
+    }
+    const newStoryboardShot = () => ({
+      id: freshShotId(), prompt: '', seconds: '', chain: true,
+      first: '', last: '', refs: [], seed: '', cfg: '', promptNeg: '', refmod: '',
     })
-    const freshLongForm = () => ({
-      name: '', idea: '', master: '', first: '', ratio: '9:16', mp: 1, audio: 'generate',
-      segments: [newLongSegment(5), newLongSegment(5)],
-      mode: 'auto', plan: null, planMode: '',
+    const freshStoryboardForm = () => ({
+      name: '', idea: '', targetSeconds: '', ratio: '9:16', mp: 1,
+      audio: 'generate', seed: '', shots: [],
     })
-    // Split "片段1：... 片段2：..." (also tolerates 片段 1 / 第1段 / markdown
-    // headings and bold labels) into individual H3 prompts.
-    const parseLongSegments = (input) => {
-      const text = String(input || '').replace(/\r\n/g, '\n').replace(/^```[^\n]*$/gm, '')
-      const marker = /(?:^|\n)[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?[ \t]*(?:片段|第)[ \t]*([0-9]+|[一二三四五六七八九十]+)?[ \t]*(?:段)?[ \t]*(?:\*\*)?[ \t]*(?:[：:]|、|\.|—|-)?[ \t]*(?:\*\*)?[ \t]*/g
-      const found = []
-      let match
-      while ((match = marker.exec(text)) !== null) {
-        const label = String(match[1] || '')
-        // Only numeric or short Chinese ordinal labels; a story line starting
-        // with 第... would be too long to look like a label.
-        if (!/^([0-9]+|[一二三四五六七八九十]+)$/.test(label)) continue
-        found.push({ start: match.index, end: marker.lastIndex, index: match.index })
+    const normalizeStoryboardShot = (raw) => {
+      const saved = raw && typeof raw === 'object' ? raw : {}
+      return {
+        id: saved.id ? String(saved.id) : freshShotId(),
+        prompt: String(saved.prompt || ''),
+        seconds: saved.seconds === undefined || saved.seconds === null || saved.seconds === ''
+          ? '' : String(saved.seconds),
+        chain: saved.chain !== false,
+        first: String(saved.first || ''),
+        last: String(saved.last || ''),
+        refs: Array.isArray(saved.refs) ? saved.refs.map(String).filter(Boolean) : [],
+        seed: saved.seed === undefined || saved.seed === null ? '' : String(saved.seed),
+        cfg: saved.cfg === undefined || saved.cfg === null ? '' : String(saved.cfg),
+        promptNeg: String(saved.promptNeg || saved.prompt_neg || ''),
+        refmod: Array.isArray(saved.refmod) ? saved.refmod.join(', ') : String(saved.refmod || ''),
       }
-      const parts = []
-      for (let i = 0; i < found.length; i += 1) {
-        const bodyStart = found[i].end
-        const bodyEnd = i + 1 < found.length ? found[i + 1].index : text.length
-        const body = text.slice(bodyStart, bodyEnd)
-          .replace(/^\s*(?:```[^\n]*)?\s*/, '')
-          .replace(/\s*```\s*$/, '')
-          .trim()
-        if (body) parts.push(body)
+    }
+    const normalizeStoryboardForm = (raw) => {
+      const fallback = freshStoryboardForm()
+      const saved = raw && typeof raw === 'object' ? raw : {}
+      const savedShots = Array.isArray(saved.shots) ? saved.shots.slice(0, STORYBOARD_MAX_SHOTS) : []
+      return {
+        name: String(saved.name || ''),
+        idea: String(saved.idea || ''),
+        targetSeconds: saved.targetSeconds === undefined || saved.targetSeconds === null ? '' : String(saved.targetSeconds),
+        ratio: typeof saved.ratio === 'string' && saved.ratio ? saved.ratio : fallback.ratio,
+        mp: saved.mp === undefined || saved.mp === '' ? fallback.mp : saved.mp,
+        audio: saved.audio === 'none' ? 'none' : 'generate',
+        seed: saved.seed === undefined || saved.seed === null ? '' : String(saved.seed),
+        shots: savedShots.length ? savedShots.map(normalizeStoryboardShot) : fallback.shots,
       }
-      return parts
+    }
+    const isBlankStoryboardShot = (raw) => {
+      const saved = raw && typeof raw === 'object' ? raw : {}
+      const seconds = saved.seconds
+      return !String(saved.prompt || '').trim()
+        && !String(saved.first || '')
+        && !String(saved.last || '')
+        && !(Array.isArray(saved.refs) && saved.refs.length)
+        && !String(saved.seed || '').trim()
+        && !String(saved.cfg || '').trim()
+        && !String(saved.promptNeg || saved.prompt_neg || '').trim()
+        && !String(saved.refmod || '').trim()
+        && saved.chain !== false
+        && (seconds === undefined || seconds === null || seconds === ''
+          || seconds === '5' || seconds === 5 || seconds === '5.0')
+    }
+    const normalizeStoryboardDraft = (raw, legacy) => {
+      const saved = raw && typeof raw === 'object' ? raw : {}
+      if (legacy && Array.isArray(saved.shots) && saved.shots.length === 1
+        && isBlankStoryboardShot(saved.shots[0])) {
+        return normalizeStoryboardForm(Object.assign({}, saved, { shots: [] }))
+      }
+      return normalizeStoryboardForm(saved)
     }
     const FPS = 24
     const RATIOS = [['9:16', [9, 16]], ['16:9', [16, 9]], ['1:1', [1, 1]], ['4:3', [4, 3]], ['3:4', [3, 4]], ['21:9', [21, 9]], ['3:2', [3, 2]], ['2:3', [2, 3]]]
@@ -2148,6 +2255,33 @@ const normalizeRefSlots = (refs, limit) => {
     function framesForSeconds(seconds) {
       const target = Math.max(5, Math.round((Number(seconds) || 15) * FPS))
       return snapFrameCount(target)
+    }
+    function windowFramesTextOf(shot) {
+      return shot && shot.windowFrames !== undefined && shot.windowFrames !== null
+        ? String(shot.windowFrames) : WINDOW_DEFAULTS.frames
+    }
+    function windowOverlapTextOf(shot) {
+      return shot && shot.windowOverlap !== undefined && shot.windowOverlap !== null
+        ? String(shot.windowOverlap) : WINDOW_DEFAULTS.overlap
+    }
+    function windowBlendModeOf(shot) {
+      return shot && WINDOW_BLEND_MODES.includes(shot.windowBlendMode)
+        ? shot.windowBlendMode : WINDOW_DEFAULTS.blendMode
+    }
+    function windowBlendParamOf(shot) {
+      if (shot && shot.windowBlendParam !== undefined && shot.windowBlendParam !== null) {
+        return String(shot.windowBlendParam)
+      }
+      return windowBlendModeOf(shot) === 'warmup' ? WINDOW_DEFAULTS.blendParam : ''
+    }
+    function windowBlendValueOf(shot) {
+      const mode = windowBlendModeOf(shot)
+      if (mode === 'auto' || mode === 'average') return mode
+      const param = windowBlendParamOf(shot).trim()
+      return param ? mode + ':' + param : mode
+    }
+    function windowRopeOf(shot) {
+      return shot && shot.windowRope === 'global' ? 'global' : WINDOW_DEFAULTS.rope
     }
 
       function normalizeSize(text) {
@@ -3775,7 +3909,7 @@ const normalizeRefSlots = (refs, limit) => {
     function PromptManagerEntryButton({ onClick, title }) {
       return h('button', {
         type: 'button', className: 'tw-prompt-quiet', onClick,
-        title: title || '管理 AI 扩写的提示词风格',
+        title: title || '管理扩写 Skill',
       },
       h('svg', {
         viewBox: '0 0 24 24', width: 14, height: 14, fill: 'none',
@@ -3788,7 +3922,7 @@ const normalizeRefSlots = (refs, limit) => {
       h('span', null, '提示词管理'))
     }
 
-    function PromptProfileMenuButton({ group, profile, profiles, onSelectProfile, onManage, panelRef, leadingAction, unified }) {
+    function PromptProfileMenuButton({ group, profile, profiles, onSelectProfile, onManage, panelRef, leadingAction, unified, buttonStyle }) {
       const [open, setOpen] = React.useState(false)
       const [menuPos, setMenuPos] = React.useState(null)
       const wrapRef = React.useRef(null)
@@ -3869,7 +4003,7 @@ const normalizeRefSlots = (refs, limit) => {
             flex: '0 1 auto', minWidth: 0, overflow: 'hidden',
             textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           },
-        }, '提示词风格：' + label)
+        }, '扩写 Skill：' + label)
         : h('span', {
           style: {
             display: 'grid', gap: 0, textAlign: 'left', minWidth: 0, maxWidth: '100%',
@@ -3880,7 +4014,7 @@ const normalizeRefSlots = (refs, limit) => {
             fontSize: 9.5, fontWeight: 600, lineHeight: 1,
             color: c.text2, whiteSpace: 'nowrap',
           },
-        }, '提示词风格'),
+        }, '扩写 Skill'),
         h('span', {
           style: {
             minWidth: 0, overflow: 'hidden', lineHeight: 1.15,
@@ -3903,9 +4037,9 @@ const normalizeRefSlots = (refs, limit) => {
           type: 'button', onClick: toggleMenu,
           className: combined ? 'tw-ai-pick' : (unifiedButton ? 'tw-btn' : 'tw-btn tw-soft'),
           'aria-haspopup': 'menu', 'aria-expanded': open,
-          title: '选择 AI 扩写使用的提示词风格（当前：' + label + '）；菜单底部可以管理提示词风格',
+          title: '选择 AI 扩写使用的扩写 Skill（当前：' + label + '）；菜单底部可以管理扩写 Skill',
           style: combined ? undefined : (unifiedButton
-            ? Object.assign({}, PROMPT_BUTTON_STYLE, { maxWidth: 260, minWidth: 0 })
+            ? Object.assign({}, PROMPT_BUTTON_STYLE, { maxWidth: 260, minWidth: 0 }, buttonStyle)
             : {
             maxWidth: 230, padding: '2px 6px', borderRadius: 8, fontSize: 11.5, lineHeight: 1.15,
             display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
@@ -3923,7 +4057,7 @@ const normalizeRefSlots = (refs, limit) => {
           },
         }, h('path', { d: 'M6 9l6 6 6-6' }))),
         open ? h('div', { className: 'tw-menu', role: 'menu', style: menuPos || undefined },
-          h('div', { className: 'tw-menu-head' }, '提示词风格'),
+          h('div', { className: 'tw-menu-head' }, '扩写 Skill'),
           (profiles || []).map((item) => h('button', {
             key: item.id, type: 'button', role: 'menuitemradio',
             'aria-checked': Boolean(profile && item.id === profile.id),
@@ -3938,7 +4072,7 @@ const normalizeRefSlots = (refs, limit) => {
             type: 'button', className: 'tw-menu-item', role: 'menuitem', onClick: manage,
           },
           h('span', { className: 'tw-menu-check' }, ''),
-          h('span', { className: 'tw-menu-name' }, '管理提示词风格…'))
+          h('span', { className: 'tw-menu-name' }, '管理扩写 Skill…'))
         ) : null)
     }
 
@@ -4005,7 +4139,7 @@ const normalizeRefSlots = (refs, limit) => {
         const copy = JSON.parse(JSON.stringify(item))
         copy.id = makeId('custom-' + group)
         copy.group = group
-        copy.name = uniqueName(String(item.name || '风格') + ' 副本', sourceList)
+        copy.name = uniqueName(String(item.name || '扩写 Skill') + ' 副本', sourceList)
         copy.rules = (copy.rules || []).map((rule) => Object.assign({}, rule, { id: makeId('rule') }))
         setDraft((prev) => {
           const next = JSON.parse(JSON.stringify(prev))
@@ -4023,7 +4157,7 @@ const normalizeRefSlots = (refs, limit) => {
         const profile = {
           id: makeId('custom-' + group),
           group,
-          name: uniqueName('新风格', list),
+          name: uniqueName('新 Skill', list),
           rules: [],
           extra: '',
         }
@@ -4041,7 +4175,7 @@ const normalizeRefSlots = (refs, limit) => {
       function deleteProfile(item) {
         if (!item || busy) return
         if (list.length <= 1) {
-          setError('每个功能至少保留一个风格')
+          setError('每个功能至少保留一个 Skill')
           return
         }
         setDraft((prev) => {
@@ -4095,7 +4229,7 @@ const normalizeRefSlots = (refs, limit) => {
             setGroup(groupId)
             setView('list')
             setProfileId('')
-            setError('每个功能至少保留一个风格')
+            setError('每个功能至少保留一个 Skill')
             return
           }
           const seenNames = new Set()
@@ -4105,14 +4239,14 @@ const normalizeRefSlots = (refs, limit) => {
               setGroup(groupId)
               setProfileId(item.id)
               setView('detail')
-              setError('风格名称不能为空')
+              setError('Skill 名称不能为空')
               return
             }
             if (seenNames.has(name)) {
               setGroup(groupId)
               setProfileId(item.id)
               setView('detail')
-              setError('同一功能下的风格名称不能重复：' + name)
+              setError('同一功能下的 Skill 名称不能重复：' + name)
               return
             }
             seenNames.add(name)
@@ -4186,18 +4320,18 @@ const normalizeRefSlots = (refs, limit) => {
 
       const listView = h('div', { style: { display: 'grid', gap: 10 } },
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-          h('div', { style: { fontSize: 13, fontWeight: 600, color: c.text } }, '风格列表'),
+          h('div', { style: { fontSize: 13, fontWeight: 600, color: c.text } }, 'Skill 列表'),
           h('span', { style: { fontSize: 11.5, color: c.text2 } }, '共 ' + list.length + ' 个'),
           h('div', { style: { flex: 1 } }),
           h('button', {
             type: 'button', onClick: newProfile, disabled: busy,
             style: primaryButtonStyle,
-          }, '＋ 新建风格')),
+          }, '＋ 新建 Skill')),
         h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.6 } },
-          '当前使用哪个风格仍在 AI 扩写旁的下拉中切换；这里负责新建和编辑。'),
+          '当前使用哪个 Skill 仍在 AI 扩写旁的下拉中切换；这里负责新建和编辑。'),
         !list.length ? h('div', {
           style: { padding: '18px 12px', border: '1px dashed ' + c.border, borderRadius: 10, fontSize: 12, color: c.text2 },
-        }, '还没有风格；点击右上角「＋ 新建风格」开始。') :
+        }, '还没有 Skill；点击右上角「＋ 新建 Skill」开始。') :
           list.map((item) => h('div', {
             key: item.id,
             style: {
@@ -4230,7 +4364,7 @@ const normalizeRefSlots = (refs, limit) => {
           }, '复制'),
           h('button', {
             type: 'button', onClick: () => deleteProfile(item), disabled: busy || list.length <= 1,
-            title: list.length <= 1 ? '每个功能至少保留一个风格' : '删除这个风格',
+            title: list.length <= 1 ? '每个功能至少保留一个 Skill' : '删除这个 Skill',
             style: Object.assign({}, smallButtonStyle, {
               color: c.error,
               opacity: busy || list.length <= 1 ? 0.55 : 1,
@@ -4246,11 +4380,11 @@ const normalizeRefSlots = (refs, limit) => {
               padding: 0, border: 'none', background: 'transparent', color: c.text2,
               fontSize: 12, cursor: busy ? 'default' : 'pointer',
             },
-          }, '← 返回风格列表'),
+          }, '← 返回 Skill 列表'),
           h('div', { style: { flex: 1 } }),
           activeId === current.id ? currentBadge() : null),
         h('div', { style: { display: 'grid', gap: 6 } },
-          h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } }, '风格名称'),
+          h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } }, 'Skill 名称'),
           h('input', {
             value: current.name || '',
             onChange: (event) => patchProfile({ name: event.target.value }),
@@ -4265,7 +4399,7 @@ const normalizeRefSlots = (refs, limit) => {
         },
         h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } }, 'H3 固定要求（官方 h3-prompt-writing）'),
         h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.6 } },
-          '按官方标准：字段、结构、标签、时间记法和原文保留规则不可修改，所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），标准风格 FL2VA 偏好单镜头；自定义风格可以调整内容、风格和镜头偏好，但不能改变正文语言。'),
+          '按官方标准：字段、结构、标签、时间记法和原文保留规则不可修改，所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），标准 Skill FL2VA 偏好单镜头；自定义 Skill 可以调整内容、风格和镜头偏好，但不能改变正文语言。'),
         h('ul', {
           style: {
             margin: 0, paddingLeft: 18, display: 'grid', gap: 4,
@@ -4280,7 +4414,7 @@ const normalizeRefSlots = (refs, limit) => {
         },
         h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } }, '插件固定约定'),
         h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.6 } },
-          '长视频拆分、续帧和合并使用的固定输出约定，不是 H3 官方要求。'),
+          '工作台固定约定；不是 H3 官方要求，扩写 Skill 也不能覆盖。'),
         h('ul', {
           style: {
             margin: 0, paddingLeft: 18, display: 'grid', gap: 4,
@@ -4343,8 +4477,8 @@ const normalizeRefSlots = (refs, limit) => {
             justifySelf: 'start', padding: 0, border: 'none', background: 'transparent',
             color: c.text2, fontSize: 12, cursor: busy ? 'default' : 'pointer',
           },
-        }, '← 返回风格列表'),
-        h('div', { style: { fontSize: 12, color: c.text2 } }, '找不到这个风格，请返回风格列表。'))
+        }, '← 返回 Skill 列表'),
+        h('div', { style: { fontSize: 12, color: c.text2 } }, '找不到这个 Skill，请返回 Skill 列表。'))
 
       return h('div', {
         className: 'tw-panel-overlay',
@@ -4359,8 +4493,8 @@ const normalizeRefSlots = (refs, limit) => {
       },
       h('div', { className: 'tw-cfg-head' },
         h('div', { style: { minWidth: 0, flex: 1 } },
-          h('div', { className: 'tw-cfg-title' }, '管理提示词风格'),
-          h('div', { className: 'tw-cfg-subtitle' }, '按功能管理提示词风格；H3 固定结构不变，其余可选和额外要求由你调整。')),
+          h('div', { className: 'tw-cfg-title' }, '管理扩写 Skill'),
+          h('div', { className: 'tw-cfg-subtitle' }, '按功能管理扩写 Skill；H3 固定结构不变，其余可选和额外要求由你调整。')),
         h('button', {
           type: 'button', className: 'tw-cfg-close', onClick: requestClose,
           disabled: busy, title: '关闭',
@@ -4370,7 +4504,7 @@ const normalizeRefSlots = (refs, limit) => {
         view === 'detail' ? detailView : listView),
       h('div', { className: 'tw-cfg-foot' },
         h('span', { style: { fontSize: 11.5, color: error ? c.error : c.text2, flex: '1 1 260px' } },
-          error || '修改风格后请点保存并关闭。'),
+          error || '修改 Skill 后请点保存并关闭。'),
         h('div', { style: { display: 'flex', gap: 8 } },
           h('button', {
             type: 'button', onClick: requestClose, disabled: busy,
@@ -4389,7 +4523,7 @@ const normalizeRefSlots = (refs, limit) => {
           }, busy ? '保存中…' : '保存并关闭')))),
       closeConfirm ? h(ConfirmDialog, {
         title: '放弃未保存的修改？',
-        detail: '提示词风格的修改还没有保存。',
+        detail: '扩写 Skill 的修改还没有保存。',
         confirmLabel: '放弃并关闭',
         cancelLabel: '继续编辑',
         onConfirm: () => { setCloseConfirm(false); onClose() },
@@ -4398,8 +4532,8 @@ const normalizeRefSlots = (refs, limit) => {
     }
 
     function ImagePromptTemplateModal({
-      modeLabel, templates, fixedBaseId, startNew, initialName, initialText,
-      onClose, onChange, onSetFixedBase,
+      modeLabel, templates, startNew, initialName, initialText,
+      onClose, onChange,
     }) {
       const list = Array.isArray(templates) ? templates : []
       const [view, setView] = React.useState(startNew ? 'edit' : 'list')
@@ -4467,7 +4601,6 @@ const normalizeRefSlots = (refs, limit) => {
           return
         }
         onChange(list.filter((item) => item.id !== id))
-        if (fixedBaseId === id) onSetFixedBase('')
         setPendingDelete('')
       }
       const title = view === 'edit'
@@ -4511,7 +4644,7 @@ const normalizeRefSlots = (refs, limit) => {
                 h('textarea', {
                   value: text, rows: 8, spellCheck: false,
                   onChange: (event) => setText(event.target.value),
-                  placeholder: '写入固定底稿或完整提示词；套用时会填入当前提示词。',
+                  placeholder: '写入提示词模板；套用时会填入当前提示词。',
                   style: Object.assign({}, inputStyle, { lineHeight: 1.7, resize: 'vertical', minHeight: 170 }),
                 })),
               error ? h('div', { style: { fontSize: 11.5, color: c.error } }, error) : null)
@@ -4524,9 +4657,7 @@ const normalizeRefSlots = (refs, limit) => {
                     border: '1px solid transparent', background: c.brand,
                     color: 'var(--dsw-alias-bg-base)', fontWeight: 600,
                   }),
-                }, '＋ 新建模板'),
-                h('span', { style: { fontSize: 11.5, color: c.text2 } },
-                  '固定底稿从当前模式的模板里选择；没有选择时为无。')),
+                }, '＋ 新建模板')),
               !list.length
                 ? h('div', { style: { fontSize: 12, color: c.text2, lineHeight: 1.7 } },
                   '还没有模板。可以先在提示词框写好后点「存为模板」，或者点上面的「新建模板」。')
@@ -4545,15 +4676,7 @@ const normalizeRefSlots = (refs, limit) => {
                           fontSize: 12.5, fontWeight: 600, color: c.text, minWidth: 0,
                           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                         },
-                      }, item.name || '未命名模板'),
-                      item.id === fixedBaseId
-                        ? h('span', {
-                          style: {
-                            flex: '0 0 auto', padding: '1px 6px', borderRadius: 999,
-                            fontSize: 10, color: c.text2, border: '1px solid ' + c.border,
-                          },
-                        }, '当前固定底稿')
-                        : null),
+                      }, item.name || '未命名模板')),
                     h('div', {
                       title: item.text || '',
                       style: {
@@ -4573,15 +4696,7 @@ const normalizeRefSlots = (refs, limit) => {
                           color: pendingDelete === item.id ? c.error : c.text,
                           borderColor: pendingDelete === item.id ? c.error : c.borderStrong,
                         }),
-                      }, pendingDelete === item.id ? '确认删除' : '删除'),
-                      h('button', {
-                        type: 'button',
-                        onClick: () => onSetFixedBase(item.id === fixedBaseId ? '' : item.id),
-                        style: Object.assign({}, smallButton, {
-                          borderColor: item.id === fixedBaseId ? c.brand : c.borderStrong,
-                          color: item.id === fixedBaseId ? c.brand : c.text,
-                        }),
-                      }, item.id === fixedBaseId ? '取消固定底稿' : '设为固定底稿'))))))),
+                      }, pendingDelete === item.id ? '确认删除' : '删除'))))))),
         h('div', { className: 'tw-cfg-foot' },
           h('span', { style: { fontSize: 11.5, color: error ? c.error : c.text2, flex: '1 1 260px' } },
             view === 'edit'
@@ -4760,6 +4875,45 @@ const normalizeRefSlots = (refs, limit) => {
     const docList = (items) => h('div', {
       style: { display: 'grid', gap: 4, fontSize: 12.5, color: c.text2, lineHeight: 1.85 },
     }, items.map((item, index) => h('div', { key: index }, item)))
+    const docTable = (headers, rows, widths) => {
+      const headStyle = {
+        padding: '7px 10px', textAlign: 'left', fontSize: 11.5, fontWeight: 600,
+        color: c.text2, background: c.layer1, borderBottom: '1px solid ' + c.borderStrong,
+      }
+      const cellStyle = {
+        padding: '7px 10px', verticalAlign: 'top', fontSize: 12, lineHeight: 1.65,
+        color: c.text2, borderBottom: '1px solid ' + c.border, wordBreak: 'break-word',
+        whiteSpace: 'pre-line',
+      }
+      return h('div', {
+        style: {
+          marginTop: 8, border: '1px solid ' + c.borderStrong, borderRadius: 10,
+          overflow: 'hidden', background: c.layer2,
+        },
+      },
+      h('table', {
+        style: {
+          width: '100%', borderCollapse: 'collapse', fontSize: 12,
+          tableLayout: Array.isArray(widths) ? 'fixed' : 'auto',
+        },
+      },
+      Array.isArray(widths) ? h('colgroup', null, widths.map((width, index) =>
+        h('col', { key: index, style: { width } }))) : null,
+      h('thead', null, h('tr', null, headers.map((header, index) =>
+        h('th', {
+          key: index,
+          style: Object.assign({}, headStyle, index === headers.length - 1
+            ? {} : { borderRight: '1px solid ' + c.border }),
+        }, header)))),
+      h('tbody', null, rows.map((row, rowIndex) => h('tr', { key: rowIndex },
+        row.map((cell, cellIndex) => h('td', {
+          key: cellIndex,
+          style: Object.assign({}, cellStyle, {
+            borderRight: cellIndex === row.length - 1 ? 'none' : '1px solid ' + c.border,
+            borderBottom: rowIndex === rows.length - 1 ? 'none' : '1px solid ' + c.border,
+          }),
+        }, cell)))))))
+    }
     const docLinkTable = (rows) => {
       const headStyle = {
         padding: '7px 10px', textAlign: 'left', fontSize: 11.5, fontWeight: 600,
@@ -4803,110 +4957,209 @@ const normalizeRefSlots = (refs, limit) => {
     }
 
     function GuideDoc({ onModels }) {
-      return h('div', {
-        style: {
-          padding: '10px 12px', borderRadius: 10, border: '1px solid ' + c.borderStrong,
-          background: c.layer2, fontSize: 12.5, color: c.text2, lineHeight: 1.85,
-        },
-      },
-      docLine(h('b', { style: { color: c.text } }, 'Tela 工作台'),
-        ' 把本地 tela（MiniMax-H3 的本地视频生成引擎）接进 DSH。装好后可以在面板里点鼠标完成'
-        + '安装引擎、配置模型、生成视频、超分、保存和管理成片，不用敲命令。'),
-      docList([
-        uiLang === 'en'
-          ? '· Local generation: videos are rendered by the local tela engine; long-video AI planning, AI prompt writing, person-replacement and similar chat-model features send the necessary text and first/last-frame images to the configured DSH model provider.'
-          : '· 本地生成：视频由本机 tela 引擎生成；长视频 AI 规划、AI 写提示词、人物替换等对话模型功能会把必要的文字、首帧/尾帧图片发给当前 DSH 模型提供方。',
-        '· 引擎常驻：模型权重只加载一次，连续生成不用反复加载。',
-        '· 自动管理：tela、ffmpeg、工作目录和缓存都放在你选的安装盘。',
-        '· 功能齐全：首尾帧、参考图、文生图、图生图、重绘、长视频、人物替换、场景替换、超分、图片库、视频库。',
-        '· 提示词辅助：规范提示词、AI 扩写（能否读参考图取决于当前 DSH 模型）。AI 扩写旁可选择提示词风格。',
-      ]),
-      docHeading('怎么打开这个面板'),
-      docList([
-        '· 左侧边栏点「Tela」图标：在主区域打开完整面板。',
-        '· 对话顶部点「Tela 工作台」按钮：在右侧边栏打开同一个工作台，可以一边看对话一边生成视频。',
-        '· 右侧边栏的引导页里也有「Tela 工作台」卡片；已经打开的页签可以关掉再重新打开。',
-      ]),
-      docHeading('新用户怎么开始'),
-      docList([
-        '1. 在引擎区点「一键下载并安装」，选一个安装文件夹（建议 D 盘）。插件会自动装 tela 和 ffmpeg。',
-        '2. 点顶栏「说明文档」旁的「模型下载」，按显存档位下载模型；里面每个文件都有国内（HF 镜像）和国外（Hugging Face）地址。模型可以放到「安装目录\\model」对应子文件夹，也可以选择任意已有路径。',
-        '3. 点页签栏右边醒目的「修改模型配置」，打开模型配置主页；主页列出各个功能和功能下的模型版本，可以新增、修改、删除或切换当前版本。进入某个版本后填写文件路径和参数，路径可以直接输入，也可以点「选择文件」。版本名字自己起，例如 Pika H3、Pi-H3 1.5（DWD）。',
-        '4. 点「保存并检查」；必填项没填完或文件检查未通过时不能保存，只能返回修改或取消。保存通过后新版本会自动设为当前版本，之后在页签旁切换版本并提交视频即可。',
-        '5. 引擎区的「启动当前功能引擎」会启动当前功能选中的模型。点右边的选择框会打开「功能选择」：先选首尾帧 / 参考图 / 文生图 / 图生图 / 重绘 / 长视频 / 人物替换 / 场景替换 / 超分，再选具体模型版本；选版本只会切换当前功能和版本，不会自动启动，需要再点「启动当前功能引擎」。超分也会列在这里，可直接跳到超分功能并修改超分配置，但超分不需要启动生成引擎。模型配置未完成时，主按钮会变成「先完成模型配置」。',
-      ]),
-      docHeading('ComfyUI 用户怎么用'),
-      docList([
-        '1. 打开「修改模型配置」，顶部会扫描 Tela 模型目录；如果模型在 ComfyUI 里，点「添加 ComfyUI 目录」选择 ComfyUI 的 models 文件夹，再点「重新扫描」。在对应版本里可从候选下拉选择，也可以直接填写或选择任意文件。',
-        '2. 主模型、LoRA、文本编码器和 VAE 都可以留在 ComfyUI 原来的目录里，不需要复制；VAE 也可以直接选嵌套子文件夹里的文件。',
-        '3. 「修改模型配置」里每个文件都有地址输入框、「选择文件」按钮和候选下拉；文件选择器会从当前路径附近开始。',
-        '4. 保存并检查通过后，在页签旁选择版本并提交生成。',
-        '5. 生图（H3-Image）不能直接用 ComfyUI 里普通的 NVFP4 主模型；必须使用顶栏「模型下载」里列出的 Tela 支持版本（Comfy-Org H3-Image INT8 convrot、Sfumato INT4 或 Sfumato NVFP4）。',
-      ]),
-      docHeading('原来就用 tela 的用户'),
-      docList([
-        '1. 插件升级后的首次加载会读取旧配置和固定预设，生成「首尾帧 / 参考图 / 人物替换 / 场景替换 / 超分」各功能的初始版本（长视频共用首尾帧版本），并自动备份旧配置。',
-        '2. 旧的模型预设文件不会被修改。迁移出来的版本会带「请确认」标记；打开「修改模型配置」，核对文件路径和参数并勾选确认，之后才能用于启动引擎。',
-        '3. 如果旧预设引用的文件找不到，可以在版本配置里直接输入或选择新的文件。同一个功能可以保存多个版本（例如 Pika H3、Pi-H3 1.5（DWD）），在页签旁的下拉里切换；新增版本时可以自己填写名字和类型。',
-        '4. 你的 tela 缓存、成片、输入、日志仍在安装目录下；显存释放、停止引擎等原有控制保留。',
-      ]),
-      docHeading('提示词风格'),
-      docList([
-        '· AI 扩写旁的提示词风格按钮用来选择当前使用的提示词风格；菜单底部是「管理提示词风格…」。',
-        '· 管理窗口按「首尾帧 / 参考图 / 长视频」分页。每个分页是风格列表，可以新建风格、复制或删除；点风格进入详情。当前使用哪个风格仍在 AI 扩写旁的提示词风格按钮里切换。',
-        '· 标准 H3 按官方视频 skill h3-prompt-writing：标准风格不预置额外的可选要求；H3 字段、结构、标签、时间格式和原文保留规则只读。可选要求由你在风格里自行添加。',
-        '· 详情里的可选要求可以勾选、改名、改内容、增加或移除；额外的 skill 要求可以直接粘贴。长视频的片段标记和续帧属于插件固定约定，与 H3 官方要求分开显示。',
-        '· 故事/整体想法里明确写了切镜头或镜头切换时，标准 H3 也会使用多镜头并写 [Shot N]。自定义风格可以调整内容、风格和镜头偏好；所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），风格里的要求不能把正文换成其他语言。H3 字段、结构、标签和时间格式不能改。「规范提示词」不套用这些风格。',
-      ]),
-      docHeading('各个功能怎么用'),
-      docList([
-        h('b', { style: { color: c.text } }, '首尾帧：'),
-        ' 填提示词，可以只给首帧、只给尾帧、首尾都给或纯文字；点「规范提示词」可整理提示词；提交后自动保存，可在视频库播放。',
-        h('b', { style: { color: c.text } }, '参考图：'),
-        ' 放参考图（最多 9 张）和参考视频；参考视频自带的声音会自动成为参考原声。需要另外上传声音时点“添加额外音频”。写完提示词后可以点“规范提示词”，把口语化的素材引用改成正确标签。',
-        h('b', { style: { color: c.text } }, '文生图 / 图生图 / 重绘：'),
-        ' 文生图和图生图现在各有独立的模型版本。两者都使用 H3-Image 主模型 + 文本编码器 + 图片 VAE；图生图版本可再选一个视频 VAE（用来编码参考图），LoRA 也可按两个页面分别配置。重绘使用 Ref2VA 主模型 + 文本编码器 + 图片 VAE + 视频 VAE。生图 H3-Image 必须使用 Tela 支持的模型，普通的 ComfyUI / Comfy-Org NVFP4 生图主模型不能用，详见顶栏「模型下载」。',
-        h('b', { style: { color: c.text } }, '长视频：'),
-        uiLang === 'en'
-          ? " AI dynamic mode (default): pick a first frame (optional) → write the overall idea → click 'Text-only AI plan' or 'AI plan from first frame' → review the AI-chosen clip count and frame counts → click 'Start generating long video'. Each segment prompt is written at generation time from the real last frame (or the first frame in clip 1 of first-frame mode). Switch to 'Manual storyboard' to write the segment prompts yourself; it still uses the selected FL2VA engine and the same last-frame chaining."
-          : ' 默认是 AI 动态模式：选第 1 段首帧（可不选）→ 写整体想法 → 点「纯文字 AI 规划」或「AI 根据首帧规划」→ 检查 AI 决定的段数和每段帧数 → 点「开始生成长视频」。每段提示词会在生成时按上一段真实最后一帧（首帧模式的首段用首帧）逐段写出。切到「手动分镜」可以自己写片段提示词；手动模式仍然使用选中的 FL2VA 引擎和同样的尾帧续接。',
-        h('b', { style: { color: c.text } }, '人物替换 / 场景替换：'),
-        ' 上传引导视频或源视频，按步骤添加参考图/目标帧、提示词；人物替换时底图和钉帧都可选。放 1–4 张参考图，在「目标与参考图映射」里写清每张参考图对应哪个人，再点「AI 读图生成」：模型读取对应 skill 写官方六段式，harness 校验并最多自动修复一次。旁边的 ffmpeg 工具可以改帧率、裁剪、转码。',
-        h('b', { style: { color: c.text } }, '超分：'),
-        ' 源文件可来自视频库、图片库，也可拖入或选择视频/图片；先停止生成引擎，选定后开始超分。模型、VAE 和倍率由超分功能自己的模型版本决定（支持 RelayVSR 与 SeedVR2），在「修改模型配置」里设置。',
-        h('b', { style: { color: c.text } }, '视频库：'),
-        ' 播放、在文件夹中打开、删除；勾选多条后可以「合并所选」并调整拼接顺序；每行的「续首尾帧」「续参考图」会把这条视频的最后一帧放进新镜头。',
-        h('b', { style: { color: c.text } }, '顶栏：'),
-        uiLang === 'en'
-          ? ' The top bar has English / 中文, Documentation, Model downloads, Credits, Refresh, and Clear draft. Refresh only reloads data and does not leave the current tab; Clear draft removes what was filled in the workbench, completed upscale records, and Person replacement results, and does not touch configurations, models, or generated files.'
-          : ' 顶栏有 English / 中文、说明文档、模型下载、致谢、刷新和清空草稿。刷新只重新读取数据，不会离开当前页签；清空草稿只清掉工作台里填的内容、已完成的超分任务记录和人物替换页的生成结果，不会动配置、模型和已生成的文件。',
-      ]),
-      docHeading('下载地址'),
-      docLinkTable([
-        ['tela 安装包 / 更新', 'https://github.com/sfumato-ai/tela/releases/latest'],
-        ['tela 项目主页', 'https://github.com/sfumato-ai/tela'],
-        ['ffmpeg（手动下载）', 'https://www.gyan.dev/ffmpeg/builds/'],
-      ]),
-      h('div', {
-        style: { marginTop: 8, fontSize: 11.5, color: c.text2, lineHeight: 1.7, opacity: 0.85 },
-      },
-      '模型地址已经单独整理到顶栏「模型下载」：每个文件都有国内（HF 镜像）和国外（Hugging Face）两个直链，按功能分组。',
-      h('br'),
-      '生图（文生图 / 图生图）必须使用 Tela 支持的 H3-Image 模型；普通的 ComfyUI / Comfy-Org NVFP4 H3-Image 主模型不能用于 Tela。NVFP4 只支持 Blackwell 显卡。'),
-      typeof onModels === 'function' ? h('button', {
-        type: 'button',
-        className: 'tw-btn tw-ghost',
-        onClick: onModels,
-        style: {
-          marginTop: 10, padding: '5px 12px', borderRadius: 8, fontSize: 12,
-          cursor: 'pointer', color: c.text,
-        },
-      }, '打开模型下载地址') : null)
+      const L = (zh, en) => (uiLang === 'en' ? en : zh)
+      const introStyle = {
+        padding: '10px 12px', borderRadius: 10, border: '1px solid ' + c.borderStrong,
+        background: c.layer2, fontSize: 12.5, color: c.text2, lineHeight: 1.8,
+      }
+      const noteStyle = {
+        padding: '8px 10px', borderRadius: 8, border: '1px solid ' + c.border,
+        background: c.layer2, fontSize: 11.5, color: c.text2, lineHeight: 1.7,
+        whiteSpace: 'pre-line',
+      }
+      return h('div', { style: { display: 'grid', gap: 10 } },
+        h('div', { style: introStyle },
+          h('div', { style: { fontSize: 14, fontWeight: 600, color: c.text } },
+            L('Tela 工作台', 'Tela Workbench')),
+          h('div', { style: { marginTop: 2 } },
+            L('在 DSH 里安装、配置并运行本地 Tela 生成引擎：首尾帧、参考图、分镜剧本、文生图、图生图、重绘、人物替换、场景替换和超分。',
+              'Install, configure, and run the local Tela generation engine inside DSH: First/Last frame, Reference, Storyboard, Text to image, Image edit, Redraw, Person replacement, Scene replacement, and Upscale.')),
+          h('div', {
+            style: {
+              marginTop: 6, paddingTop: 6, borderTop: '1px solid ' + c.border,
+              fontSize: 11.5, lineHeight: 1.7,
+            },
+          },
+          L('视频和图片由本机 Tela 生成。AI 分镜、AI 写提示词、人物替换等会调用当前 DSH 对话模型，并把必要的文字和首帧/尾帧或参考图发给模型提供方。',
+            'Videos and images are generated locally by Tela. AI storyboards, AI prompt writing, Person replacement, and similar features use the current DSH chat model and send the necessary text and first/last-frame or reference images to the model provider.'))),
+        docHeading(L('快速开始', 'Quick start')),
+        docTable([L('步骤', 'Step'), L('做什么', 'What to do'), L('说明', 'Notes')], [
+          [
+            L('1. 安装', '1. Install'),
+            L('引擎区点「一键下载并安装」，选择安装目录。', 'In the Engine area, click "Download and install", then choose an install folder.'),
+            L('建议选空间大的盘；会自动安装 Tela 和 ffmpeg。', 'Pick a drive with free space; Tela and ffmpeg are installed automatically.'),
+          ],
+          [
+            L('2. 下载模型', '2. Download models'),
+            L('点顶栏「模型下载」，按显存档位下载。', 'Click "Model downloads" in the top bar and download by VRAM tier.'),
+            L('文件放到「安装目录\\model」对应子目录，也可以选择任意已有路径。', 'Place files in the matching subfolder under "Install folder\\model", or choose any existing path.'),
+          ],
+          [
+            L('3. 配置模型', '3. Configure models'),
+            L('点「修改模型配置」→ 新建版本 → 选主模型、文本编码器、VAE → 保存并检查。',
+              'Click "Edit model configuration" → new version → choose the main model, text encoder, and VAE → Save and check.'),
+            L('必填项或文件检查不通过时不能保存。', 'You cannot save until required fields and file checks pass.'),
+          ],
+          [
+            L('4. 启动', '4. Start'),
+            L('在引擎区选择功能和模型版本，点「启动当前功能引擎」。',
+              'In the Engine area, choose the feature and model version, then click "Start current feature engine".'),
+            L('超分不需要启动生成引擎。', 'Upscale does not need the generation engine.'),
+          ],
+        ], ['18%', '42%', '40%']),
+        docHeading(L('模型怎么选', 'Model guide')),
+        docTable([L('功能', 'Feature'), L('主模型', 'Main model'), L('还需要', 'Also needs')], [
+          [
+            L('首尾帧 / 分镜剧本（FL2VA）', 'First/Last frame / Storyboard (FL2VA)'), 'FL2VA',
+            L('32B 文本编码器 + 视频 VAE + 音频 VAE', '32B text encoder + Video VAE + Audio VAE'),
+          ],
+          [
+            L('参考图', 'Reference'), 'Ref2VA',
+            L('32B 文本编码器 + 视频 VAE + 音频 VAE', '32B text encoder + Video VAE + Audio VAE'),
+          ],
+          [
+            L('重绘', 'Redraw'), 'Ref2VA',
+            L('32B 文本编码器 + 图片 VAE + 视频 VAE', '32B text encoder + Image VAE + Video VAE'),
+          ],
+          [
+            L('人物替换 / 场景替换', 'Person replacement / Scene replacement'), 'Viggle',
+            L('32B 文本编码器 + 视频 VAE + 音频 VAE', '32B text encoder + Video VAE + Audio VAE'),
+          ],
+          [
+            L('文生图 / 图生图', 'Text to image / Image edit'),
+            L('H3-Image 或 Ideogram 4.6', 'H3-Image or Ideogram 4.6'),
+            L('H3-Image：32B 文本编码器 + 图片 VAE；图生图可加视频 VAE\nIdeogram 4.6：Qwen3-VL 8B + Flux.2 VAE',
+              'H3-Image: 32B text encoder + Image VAE; Image edit can also use a Video VAE\nIdeogram 4.6: Qwen3-VL 8B + Flux.2 VAE'),
+          ],
+          [
+            L('超分', 'Upscale'),
+            L('RelayVSR / SeedVR2', 'RelayVSR / SeedVR2'),
+            L('匹配的超分 VAE；不用启动生成引擎', 'Matching upscale VAE; no generation engine needed'),
+          ],
+        ], ['26%', '27%', '47%']),
+        h('div', { style: noteStyle },
+          L('H3-Image 使用 Tela 支持的版本，不能直接用普通的 ComfyUI / Comfy-Org NVFP4 主模型；H3-Image 与 Ideogram 4.6 的模型文件不能混用。\n模型文件不随插件分发，下载链接和兼容性说明见顶栏「模型下载」。',
+            'H3-Image must use a Tela-supported version; ordinary ComfyUI / Comfy-Org NVFP4 main models cannot be used. H3-Image and Ideogram 4.6 files cannot be mixed.\nModels are not bundled with the plugin; see "Model downloads" in the top bar for links and compatibility notes.')),
+        typeof onModels === 'function' ? h('button', {
+          type: 'button',
+          className: 'tw-btn tw-ghost',
+          onClick: onModels,
+          style: {
+            marginTop: 8, padding: '5px 12px', borderRadius: 8, fontSize: 12,
+            cursor: 'pointer', color: c.text,
+          },
+        }, L('打开模型下载', 'Open model downloads')) : null,
+        docHeading(L('已有模型或已有 Tela', 'Existing models or Tela')),
+        docTable([L('你的情况', 'Situation'), L('怎么做', 'How to')], [
+          [
+            L('ComfyUI 里已有模型', 'Models already in ComfyUI'),
+            L('在「修改模型配置」顶部点「添加 ComfyUI 目录」，选择 models 文件夹，再点「重新扫描」。主模型、LoRA、文本编码器和 VAE 可以留在原处，不用复制；VAE 可以在嵌套子文件夹里。',
+              'At the top of "Edit model configuration", click "Add ComfyUI directory", choose the models folder, then click "Rescan". Main models, LoRA, text encoders, and VAEs can stay where they are; no need to copy them. VAEs can be in nested subfolders.'),
+          ],
+          [
+            L('原来就用 Tela', 'Used Tela before'),
+            L('首次加载会迁移旧配置并自动备份；核对带「请确认」的版本并勾选确认后再启动。旧预设文件不会被修改。',
+              'On first load, old configuration is migrated and backed up automatically; review versions marked "Please confirm", confirm them, then start. Existing preset files are not modified.'),
+          ],
+        ], ['26%', '74%']),
+        docHeading(L('功能速查', 'Features at a glance')),
+        docTable([L('功能', 'Feature'), L('怎么用', 'How to use')], [
+          [
+            L('首尾帧', 'First/Last frame'),
+            L('填提示词；可以只给首帧、只给尾帧、首尾都给或纯文字；提交后自动保存。',
+              'Write a prompt; use start frame only, end frame only, both, or text only. Finished results are saved automatically.'),
+          ],
+          [
+            L('参考图', 'Reference'),
+            L('最多 9 张参考图 + 参考视频；原声自动带入，可「添加额外音频」。',
+              'Up to 9 reference images plus reference videos; the original audio is carried over automatically, and you can add extra audio.'),
+          ],
+          [
+            L('文生图 / 图生图', 'Text to image / Image edit'),
+            L('文生图直接写提示词；图生图最多 16 张参考图。可用 H3-Image 或 Ideogram 4.6。',
+              'Text to image uses a prompt; Image edit supports up to 16 reference images. Use H3-Image or Ideogram 4.6.'),
+          ],
+          [
+            L('重绘', 'Redraw'),
+            L('Ref2VA 底图 + 遮罩/降噪；适合局部重画。',
+              'Ref2VA base image + mask/denoise; suited to local redrawing.'),
+          ],
+          [
+            L('分镜·首尾帧 / 分镜·参考图', 'Storyboard · First/Last frame / Storyboard · Reference'),
+            L('Tela Multi-Shot Storyboard：每镜编辑提示词、时长、首尾帧、参考素材、种子、CFG、负面提示词等，整份分镜一次提交；Tela 按顺序独立渲染、接帧并拼成一条成片。AI 可在提交前写好整份分镜剧本。需要 Tela 0.6.0 或更高版本。',
+              'Tela Multi-Shot Storyboard: edit each shot prompt, duration, first/last frames, references, seed, CFG, negative prompt, and more, then submit the whole storyboard at once. Tela renders each shot independently, chains frames, and concatenates one video. AI can write the whole storyboard before submission. Requires Tela 0.6.0 or newer.'),
+          ],
+          [
+            L('人物替换', 'Person replacement'),
+            L('上传引导视频、1–4 张参考图并写清目标映射；AI 读图写六段式，可编辑后提交。钉帧/底图可选。',
+              'Upload the guide video and 1–4 reference images, and write the target mapping. AI reads the images and writes the six-part prompt; edit it if needed, then submit. Pinned frames/base image are optional.'),
+          ],
+          [
+            L('场景替换', 'Scene replacement'),
+            L('上传源视频和目标帧；钉帧可以锁定构图。',
+              'Upload the source video and target frame; pinned frames lock the composition.'),
+          ],
+          [
+            L('超分', 'Upscale'),
+            L('先停生成引擎；选视频/图片、超分模型和倍率。支持 RelayVSR 和 SeedVR2。',
+              'Stop the generation engine first; choose videos/images, the upscale model, and the scale. RelayVSR and SeedVR2 are supported.'),
+          ],
+          [
+            L('图片库 / 视频库', 'Image / Video library'),
+            L('播放、打开文件夹、删除；视频库可以合并所选，并续首尾帧/续参考图。',
+              'Play, open the folder, and delete; in the Video library you can merge selected clips and continue from the first/last frame or with reference images.'),
+          ],
+          [
+            L('DSH 生图 / 改图', 'DSH image tools'),
+            L('顶栏硬件状态行右侧打开「DSH 本地生图 / 改图能力」开关；两个图片模型页都检查通过后，对话里会出现 tela_generate_image 和 tela_edit_image。',
+              'Turn on the "DSH local image generation/editing" switch on the right side of the top hardware row. Once both image model pages pass their checks, tela_generate_image and tela_edit_image become available in chat.'),
+          ],
+        ], ['22%', '78%']),
+        docHeading(L('提示词与 AI', 'Prompts and AI')),
+        docTable([L('项目', 'Item'), L('说明', 'Notes')], [
+          [
+            L('规范提示词', 'Format prompt'),
+            L('整理已有提示词；不套用扩写 Skill。',
+              'Tidies an existing prompt; does not apply the Expansion Skill.'),
+          ],
+          [
+            L('AI 扩写', 'AI expand'),
+            L('使用当前 DSH 对话模型；图片扩写可选中文/英文，视频扩写正文固定英文。能否读参考图取决于当前模型。',
+              'Uses the current DSH chat model. Image expansion can output Chinese or English; video expansion prose is always English. Whether reference images can be read depends on the current model.'),
+          ],
+          [
+            L('扩写 Skill', 'Expansion Skill'),
+            L('在 AI 扩写旁的按钮选择；菜单底部「管理扩写 Skill…」。按首尾帧 / 参考图 / 分镜剧本分页，可新建、复制、删除。',
+              'Choose with the button beside AI expand; "Manage Expansion Skill..." is at the bottom of the menu. Tabs for First/Last frame, Reference, and Storyboard; create, copy, or delete Skills.'),
+          ],
+          [
+            L('固定规则', 'Fixed rules'),
+            L('对白、画面文字等保留原文；H3 字段、结构、标签和时间格式不可修改。首尾帧的每个时间区间单独一行；首尾帧和参考图的时长按界面请求值执行。分镜剧本采用 Tela shots：1–64 镜、每镜独立提示词、默认接上一镜实际末帧，整份一次提交。',
+              'Dialogue, on-screen text, and other source text stay verbatim; H3 fields, structure, tags, and time notation cannot be changed. First/Last frame time ranges each go on their own line; First/Last frame and Reference durations follow the requested value. Storyboards use Tela shots: 1–64 shots, one complete prompt per shot, default chaining from the previous shot\'s actual final frame, submitted as one job.'),
+          ],
+        ], ['26%', '74%']),
+        docHeading(L('相关链接', 'Links')),
+        docLinkTable([
+          [L('Tela 安装包 / 更新', 'Tela installer / updates'), 'https://github.com/sfumato-ai/tela/releases/latest'],
+          [L('Tela 项目主页', 'Tela project'), 'https://github.com/sfumato-ai/tela'],
+          [L('ffmpeg（手动下载）', 'ffmpeg (manual download)'), 'https://www.gyan.dev/ffmpeg/builds/'],
+        ]),
+        h('div', { style: noteStyle },
+          L('刷新只重新读取数据，不会离开当前页签；\n清空草稿会清掉工作台表单，并隐藏已完成/已失败的超分、人物替换和分镜生成记录；正在执行或排队中的任务及已生成文件保持不变。',
+            'Refresh only reloads data and stays on the current tab;\nClear draft removes workbench forms and hides completed/failed upscale, Person replacement, and Storyboard records; running or queued jobs and generated files remain untouched.'))
+      )
     }
 
     function ModelDownloadDoc() {
       const mirrorBase = 'https://hf-mirror.com'
       const hfBase = 'https://huggingface.co'
+      const L = (zh, en) => (uiLang === 'en' ? en : zh)
+      const categoryLabels = {
+        '公共模型': ['公共模型', 'Shared models'],
+        '主模型': ['主模型', 'Main models'],
+        '超分': ['超分', 'Upscale'],
+        '可选组件': ['可选组件', 'Optional components'],
+      }
       const groups = [
         {
           category: '公共模型',
@@ -4916,6 +5169,7 @@ const normalizeRefSlots = (refs, limit) => {
             { name: 'INT8 · 默认', repo: 'Comfy-Org/MiniMax-H3', path: 'text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors', note: '27.14 GB；配 INT8 主模型。' },
             { name: 'INT4 · 低内存', repo: 'sfumato-ai/MiniMax-H3-INT4', path: 'text_encoders/qwen3vl_32b_minimax_h3_int4.safetensors', note: '14.73 GB；配 INT4/W4A8 主模型。' },
             { name: 'NVFP4-AWQ · 仅 Blackwell', repo: 'Comfy-Org/MiniMax-H3', path: 'text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors', note: '15.69 GB；配 NVFP4 主模型。' },
+            { name: 'Qwen3-VL 8B · Ideogram 4.6', repo: 'ideogram-ai/Ideogram-4.6-dev-Comfy', path: 'text_encoders/qwen3vl_8b_int8_convrot.safetensors', note: '8.8 GB；Ideogram 4.6 专用，需先接受模型许可证。' },
           ],
         },
         {
@@ -4927,11 +5181,12 @@ const normalizeRefSlots = (refs, limit) => {
             { name: '音频 VAE', repo: 'Comfy-Org/MiniMax-H3', path: 'vae/minimax_h3_audio_vae_fp32.safetensors' },
             { name: '图片 VAE · 推荐（2D）', repo: 'ostris/ostris_h3_image_vae', path: 'ostris_h3_image_vae_fp16.safetensors' },
             { name: '图片 VAE · 官方备用（2D）', repo: 'Comfy-Org/MiniMax-H3-Image', path: 'vae/minimax_h3_image_vae_fp16.safetensors' },
+            { name: 'Flux.2 VAE · Ideogram 4.6', repo: 'ideogram-ai/Ideogram-4.6-dev-Comfy', path: 'vae/flux2-vae.safetensors', note: '321 MB；Ideogram 4.6 专用。' },
           ],
         },
         {
           category: '主模型',
-          title: '首尾帧 / 长视频（FL2VA）',
+          title: '首尾帧 / 分镜剧本（FL2VA）',
           folder: 'model\\diffusion_models\\',
           rows: [
             { name: 'INT8', repo: 'Comfy-Org/MiniMax-H3', path: 'diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors', note: '21 GB。' },
@@ -4941,7 +5196,7 @@ const normalizeRefSlots = (refs, limit) => {
         },
         {
           category: '主模型',
-          title: '参考图 / 重绘（Ref2VA）',
+          title: '参考图 / 分镜剧本 / 重绘（Ref2VA）',
           folder: 'model\\diffusion_models\\',
           rows: [
             { name: 'INT8 · 官方基础版', repo: 'Comfy-Org/MiniMax-H3', path: 'diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors', note: '21 GB。' },
@@ -4958,6 +5213,15 @@ const normalizeRefSlots = (refs, limit) => {
             { name: 'INT8 · Comfy-Org', repo: 'Comfy-Org/MiniMax-H3-Image', path: 'diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors', note: '21 GB；Tela 支持的 Comfy-Org 版本。' },
             { name: 'INT4/W4A8 · Sfumato', repo: 'sfumato-ai/MiniMax-H3-INT4', path: 'dit/minimax-h3-image-int4.safetensors', note: '11.78 GB；Tela 校准版。' },
             { name: 'NVFP4 · Sfumato · 仅 Blackwell', repo: 'sfumato-ai/MiniMax-H3-NVFP4', path: 'dit/minimax-h3-image-nvfp4.safetensors', note: '12.83 GB；Tela 校准版。' },
+          ],
+        },
+        {
+          category: '主模型',
+          title: '文生图 / 图生图（Ideogram 4.6）',
+          folder: 'model\\diffusion_models\\',
+          rows: [
+            { name: 'INT8 ConvRot · 推荐', repo: 'ideogram-ai/Ideogram-4.6-dev-Comfy', path: 'diffusion_models/ideogram_4.6_int8_convrot.safetensors', note: '9.0 GB；需先接受模型许可证。' },
+            { name: 'BF16 · 80GB 显存', repo: 'ideogram-ai/Ideogram-4.6-dev-Comfy', path: 'diffusion_models/ideogram_4.6_bf16.safetensors', note: '18 GB；大显存可选。' },
           ],
         },
         {
@@ -4994,149 +5258,174 @@ const normalizeRefSlots = (refs, limit) => {
           ],
         },
       ]
-      const warningStyle = {
-        padding: '8px 10px', borderRadius: 8,
-        border: '1px solid color-mix(in srgb, ' + c.warn + ' 45%, transparent)',
-        background: 'color-mix(in srgb, ' + c.warn + ' 8%, transparent)',
-        color: c.text, fontSize: 11.5, lineHeight: 1.65, marginTop: 8,
+      const noteStyle = {
+        padding: '8px 10px', borderRadius: 8, border: '1px solid ' + c.border,
+        background: c.layer2, fontSize: 11.5, color: c.text2, lineHeight: 1.7,
+        whiteSpace: 'pre-line',
+      }
+      const sectionHeadStyle = {
+        marginTop: 12, paddingBottom: 4, borderBottom: '1px solid ' + c.border,
+        fontSize: 13, fontWeight: 600, color: c.text,
       }
       const tableHeadStyle = {
         padding: '7px 9px', textAlign: 'left', verticalAlign: 'bottom',
-        fontSize: 10.5, fontWeight: 600, color: c.text2, background: c.layer2,
+        fontSize: 11, fontWeight: 600, color: c.text2, background: c.layer2,
         borderBottom: '1px solid ' + c.borderStrong, whiteSpace: 'normal',
       }
       const tableCellStyle = {
         padding: '7px 9px', verticalAlign: 'top', fontSize: 11.5, color: c.text2,
         borderBottom: '1px solid ' + c.border, wordBreak: 'break-word',
       }
-      const choiceCards = [
-        {
-          title: 'INT8 · 画质优先',
-          desc: 'RTX 30 / 40 / 50 系\n24GB 显存左右最舒服',
-        },
-        {
-          title: 'INT4/W4A8 · 省显存',
-          desc: 'RTX 30 / 40 / 50 系\n16GB 或更低优先',
-        },
-        {
-          title: 'NVFP4 · Blackwell 专用',
-          desc: 'RTX 50 系 / RTX PRO 6000 / GB10\n必须用 Sfumato Tela 校准版',
-        },
-      ]
-      return h('div', {
-        style: {
-          padding: '10px 12px', borderRadius: 10, border: '1px solid ' + c.borderStrong,
-          background: c.layer2, fontSize: 12.5, color: c.text2, lineHeight: 1.8,
-        },
-      },
-      docLine('模型文件由上游发布，插件不附带。每个模型都同时列出国内（hf-mirror.com 镜像）和国外（Hugging Face）直链，两边是同一个文件。文件名不要改。也可以去魔搭上自行下载。'),
-      h('div', { style: { marginTop: 8, fontSize: 13.5, fontWeight: 600, color: c.text } }, '先选一套'),
-      h('div', {
-        style: {
-          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-          gap: 8, marginTop: 6,
-        },
-      },
-      choiceCards.map((card, index) => h('div', {
-        key: index,
-        style: {
-          padding: '8px 10px', borderRadius: 9, border: '1px solid ' + c.borderStrong,
-          background: c.layer1, display: 'grid', gap: 3,
-        },
-      },
-      h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } }, card.title),
-      h('div', {
-        style: { fontSize: 10.5, lineHeight: 1.55, color: c.text2, whiteSpace: 'pre-wrap' },
-      }, card.desc)))),
-      h('div', { style: { marginTop: 6, fontSize: 11, lineHeight: 1.6, color: c.text2 } },
-        '主模型和文本编码器要按同档配套：INT8 配 INT8、INT4 配 INT4、NVFP4 配 NVFP4-AWQ；VAE 三套通用；LoRA 可选。人物替换 / 场景替换还需要文本编码器、视频 VAE、音频 VAE。'),
-      h('div', { style: warningStyle },
-        h('div', { style: { fontWeight: 600, color: c.text } }, '⚠ 生图 H3-Image 特别注意'),
-        h('div', null,
-          '普通的 ComfyUI / Comfy-Org NVFP4 H3-Image 主模型不能用于 Tela。例如 ',
-          h('span', { style: { fontFamily: mono, fontSize: 11 } }, 'Comfy-Org/MiniMax-H3-Image'),
-          ' 的 ',
-          h('span', { style: { fontFamily: mono, fontSize: 11 } }, 'diffusion_models/minimax_h3_image_pruned_nvfp4.safetensors'),
-          '。'),
-        h('div', null,
-          '文生图 / 图生图只能用：Comfy-Org 的 H3-Image INT8 convrot、Sfumato 的 INT4/W4A8，或 Sfumato 的 NVFP4（仅 Blackwell）。重绘使用 Ref2VA + 图片 VAE，不要选成 H3-Image。'),
-        h('div', null,
-          'Comfy-Org 的 NVFP4-AWQ 文本编码器在 Tela 支持清单里，可以用；不能用的是普通 ComfyUI 的 NVFP4 生图主模型。')),
-      groups.map((group, groupIndex) => h('div', {
-        key: groupIndex, style: { display: 'grid', gap: 4, marginTop: 6 },
-      },
-      h('div', {
-        style: {
-          display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
-          gap: 8, flexWrap: 'wrap',
-        },
-      },
-      h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 7, flexWrap: 'wrap', minWidth: 0 } },
-        h('span', {
-          style: {
-            padding: '1px 6px', borderRadius: 999,
-            background: 'color-mix(in srgb, ' + c.text2 + ' 9%, transparent)',
-            fontSize: 10, fontWeight: 600, color: c.text2, whiteSpace: 'nowrap',
+      const sections = []
+      for (const group of groups) {
+        const last = sections[sections.length - 1]
+        if (last && last.category === group.category) last.groups.push(group)
+        else sections.push({ category: group.category, groups: [group] })
+      }
+      const renderGroup = (group, groupIndex) => {
+        const rows = group.rows.map((item, index) => {
+          const mirrorUrl = mirrorBase + '/' + item.repo + '/resolve/main/' + item.path
+          const hfUrl = hfBase + '/' + item.repo + '/resolve/main/' + item.path
+          const last = index === group.rows.length - 1
+          const cellStyle = Object.assign({}, tableCellStyle, {
+            borderBottom: last ? 'none' : tableCellStyle.borderBottom,
+          })
+          return h('tr', {
+            key: index,
+            style: {
+              background: index % 2 === 1
+                ? 'color-mix(in srgb, ' + c.text2 + ' 4%, transparent)'
+                : 'transparent',
+            },
           },
-        }, group.category),
-        h('span', { style: { fontSize: 13.5, fontWeight: 600, color: c.text } }, group.title)),
-      group.folder ? h('span', {
-        style: { fontFamily: mono, fontSize: 10, color: c.text2, wordBreak: 'break-all' },
-      }, group.folder) : null),
-      h('div', {
-        style: {
-          border: '1px solid ' + c.borderStrong, borderRadius: 10,
-          overflowX: 'auto', overflowY: 'hidden', background: c.layer1,
-        },
-      },
-      h('table', {
-        style: {
-          width: '100%', minWidth: 620, borderCollapse: 'collapse',
-          tableLayout: 'fixed', fontSize: 11.5,
-        },
-      },
-      h('colgroup', null,
-        h('col', { style: { width: '25%' } }),
-        h('col', { style: { width: '41%' } }),
-        h('col', { style: { width: '17%' } }),
-        h('col', { style: { width: '17%' } })),
-      h('thead', null, h('tr', null,
-        h('th', { style: tableHeadStyle, scope: 'col' }, '版本 / 来源'),
-        h('th', { style: tableHeadStyle, scope: 'col' }, '文件'),
-        h('th', { style: tableHeadStyle, scope: 'col' }, '国内（hf-mirror）'),
-        h('th', { style: tableHeadStyle, scope: 'col' }, '国外（Hugging Face）'))),
-      h('tbody', null, group.rows.map((item, index) => {
-        const mirrorUrl = mirrorBase + '/' + item.repo + '/resolve/main/' + item.path
-        const hfUrl = hfBase + '/' + item.repo + '/resolve/main/' + item.path
-        const last = index === group.rows.length - 1
-        const cellStyle = Object.assign({}, tableCellStyle, {
-          borderBottom: last ? 'none' : tableCellStyle.borderBottom,
+          h('td', { style: cellStyle },
+            h('div', { style: { fontSize: 11.5, fontWeight: 600, color: c.text } }, item.name),
+            h('div', {
+              style: {
+                marginTop: 2, fontSize: 10.5, lineHeight: 1.45,
+                color: c.text2, wordBreak: 'break-all',
+              },
+            }, item.repo)),
+          h('td', { style: cellStyle },
+            h('div', {
+              style: {
+                fontFamily: mono, fontSize: 10.5, lineHeight: 1.45,
+                color: c.text, wordBreak: 'break-all',
+              },
+            }, item.path.split('/').pop()),
+            item.note ? h('div', {
+              style: { marginTop: 2, fontSize: 10.5, lineHeight: 1.45, color: c.text2 },
+            }, item.note) : null),
+          h('td', { style: cellStyle },
+            docLink(mirrorUrl, L('国内', 'Mirror')), ' · ',
+            docLink(hfUrl, L('国外', 'Hugging Face'))))
         })
-        return h('tr', {
-          key: index,
-          style: {
-            background: index % 2 === 1
-              ? 'color-mix(in srgb, ' + c.text2 + ' 4%, transparent)'
-              : 'transparent',
+        return h('div', { key: groupIndex, style: { display: 'grid', gap: 4 } },
+          h('div', {
+            style: {
+              display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
+              gap: 8, flexWrap: 'wrap',
+            },
           },
+          h('div', { style: { fontSize: 13.5, fontWeight: 600, color: c.text } }, group.title),
+          group.folder ? h('span', {
+            style: { fontFamily: mono, fontSize: 10, color: c.text2, wordBreak: 'break-all' },
+          }, group.folder) : null),
+          h('div', {
+            style: {
+              border: '1px solid ' + c.borderStrong, borderRadius: 10,
+              overflowX: 'auto', overflowY: 'hidden', background: c.layer1,
+            },
+          },
+          h('table', {
+            style: {
+              width: '100%', minWidth: 560, borderCollapse: 'collapse',
+              tableLayout: 'fixed', fontSize: 11.5,
+            },
+          },
+          h('colgroup', null,
+            h('col', { style: { width: '27%' } }),
+            h('col', { style: { width: '47%' } }),
+            h('col', { style: { width: '26%' } })),
+          h('thead', null, h('tr', null,
+            h('th', { style: tableHeadStyle, scope: 'col' }, L('版本 / 来源', 'Version / source')),
+            h('th', { style: tableHeadStyle, scope: 'col' }, L('文件', 'File')),
+            h('th', { style: tableHeadStyle, scope: 'col' }, L('下载', 'Download')))),
+          h('tbody', null, rows))))
+      }
+      return h('div', { style: { display: 'grid', gap: 10 } },
+        h('div', { style: noteStyle },
+          L('模型文件不随插件分发。每个文件都有国内（hf-mirror）和国外（Hugging Face）两个下载链接；文件名不要改。下载后放到「安装目录\\model」对应子目录，也可以在模型配置里选择任意路径。',
+            'Models are not bundled with the plugin. Each file has domestic (hf-mirror) and international (Hugging Face) download links. Do not rename the files. Put them in the matching subfolder under "Install folder\\model", or choose any existing path in model configuration.')),
+        docHeading(L('先选显存档位（H3 / H3-Image）', 'Pick a VRAM tier (H3 / H3-Image)')),
+        docTable([L('显存 / 硬件', 'VRAM / hardware'), L('推荐档位', 'Recommended tier'), L('说明', 'Notes')], [
+          [
+            L('RTX 30 / 40 / 50，24GB 左右', 'RTX 30 / 40 / 50, around 24GB'), 'INT8',
+            L('画质优先', 'Quality first'),
+          ],
+          [
+            L('16GB 或更低', '16GB or lower'), 'INT4/W4A8',
+            L('省显存优先', 'Lower VRAM first'),
+          ],
+          [
+            L('RTX 50 系 / RTX PRO 6000 / GB10', 'RTX 50 series / RTX PRO 6000 / GB10'), 'NVFP4',
+            L('仅 Blackwell；必须用本页的 Sfumato Tela 校准版', 'Blackwell only; use the Sfumato Tela-calibrated version listed here'),
+          ],
+        ], ['33%', '22%', '45%']),
+        h('div', {
+          style: { marginTop: 2, fontSize: 11.5, color: c.text2, lineHeight: 1.7 },
         },
-        h('td', { style: cellStyle },
-          h('div', { style: { fontSize: 11.5, fontWeight: 600, color: c.text } }, item.name),
-          h('div', {
-            style: { marginTop: 2, fontSize: 10.5, lineHeight: 1.45, color: c.text2, wordBreak: 'break-all' },
-          }, item.repo)),
-        h('td', { style: cellStyle },
-          h('div', {
-            style: { fontFamily: mono, fontSize: 10.5, lineHeight: 1.45, color: c.text, wordBreak: 'break-all' },
-          }, item.path.split('/').pop()),
-          item.note ? h('div', {
-            style: { marginTop: 2, fontSize: 10.5, lineHeight: 1.45, color: c.text2 },
-          }, item.note) : null),
-        h('td', { style: cellStyle }, docLink(mirrorUrl, '下载')),
-        h('td', { style: cellStyle }, docLink(hfUrl, '下载')))
-      })))))),
-      docLine('更详细的模型说明见项目里的 docs/MODELS.md；Tela 官方支持清单：',
-        docLink('https://github.com/sfumato-ai/tela/blob/main/docs/cli.md', 'tela CLI 文档')))
+        L('Ideogram 4.6 不用这张档位表：它固定使用 INT8 ConvRot（推荐）或 BF16，见下方。',
+          'Ideogram 4.6 does not use this tier table: it uses INT8 ConvRot (recommended) or BF16, listed below.')),
+        docHeading(L('配套规则', 'Matching rules')),
+        docTable([L('模型族', 'Model family'), L('固定配套', 'Matching files')], [
+          [
+            L('H3 / H3-Image', 'H3 / H3-Image'),
+            L('主模型 + 同档 32B 文本编码器（INT8 / INT4 / NVFP4-AWQ）+ 对应功能的 VAE（视频 / 音频 / 图片）；LoRA 可选。',
+              'Main model + matching-tier 32B text encoder (INT8 / INT4 / NVFP4-AWQ) + the relevant VAE (Video / Audio / Image); LoRA optional.'),
+          ],
+          [
+            L('Viggle（人物替换 / 场景替换）', 'Viggle (Person replacement / Scene replacement)'),
+            L('Viggle 主模型 + 32B 文本编码器 + 视频 VAE + 音频 VAE。',
+              'Viggle main model + 32B text encoder + Video VAE + Audio VAE.'),
+          ],
+          [
+            L('Ideogram 4.6', 'Ideogram 4.6'),
+            L('ideogram_4.6_int8_convrot + qwen3vl_8b_int8_convrot + flux2-vae；不能与 H3 文件混用。',
+              'ideogram_4.6_int8_convrot + qwen3vl_8b_int8_convrot + flux2-vae; do not mix with H3 files.'),
+          ],
+        ], ['27%', '73%']),
+        docHeading(L('⚠ 配置提醒', '⚠ Watch out')),
+        docTable([L('事项', 'Item'), L('说明', 'Notes')], [
+          [
+            L('H3-Image', 'H3-Image'),
+            L('不要用普通 ComfyUI / Comfy-Org NVFP4 生图主模型；使用本页列出的 Comfy-Org INT8 convrot、Sfumato INT4/W4A8 或 Sfumato NVFP4（仅 Blackwell）。Comfy-Org 的 NVFP4-AWQ 文本编码器可以用。',
+              'Do not use ordinary ComfyUI / Comfy-Org NVFP4 image-generation main models. Use the Comfy-Org INT8 convrot, Sfumato INT4/W4A8, or Sfumato NVFP4 (Blackwell only) listed here. The Comfy-Org NVFP4-AWQ text encoder is fine.'),
+          ],
+          [
+            L('Ideogram 4.6', 'Ideogram 4.6'),
+            L('先在 Hugging Face 接受许可证；主模型、Qwen3-VL 8B、Flux.2 VAE 必须配套，不能换成 H3 文件。',
+              'Accept the license on Hugging Face first; the main model, Qwen3-VL 8B, and Flux.2 VAE must be used together and cannot be swapped for H3 files.'),
+          ],
+          [
+            L('重绘', 'Redraw'),
+            L('使用 Ref2VA + 图片 VAE，不要选成 H3-Image 或 Ideogram。',
+              'Use Ref2VA + Image VAE; do not choose H3-Image or Ideogram.'),
+          ],
+        ], ['19%', '81%']),
+        sections.map((section, sectionIndex) => h('div', {
+          key: sectionIndex, style: { display: 'grid', gap: 8 },
+        },
+        h('div', { style: sectionHeadStyle },
+          L(...(categoryLabels[section.category] || [section.category, section.category]))),
+        section.groups.map(renderGroup))),
+        h('div', {
+          style: { marginTop: 2, fontSize: 11.5, color: c.text2, lineHeight: 1.7 },
+        },
+        L('更详细的模型说明见项目里的 docs/MODELS.md；Tela 官方支持清单：',
+          'More detail: docs/MODELS.md in the project. Tela official support list: '),
+        docLink('https://github.com/sfumato-ai/tela/blob/main/docs/cli.md', L('tela CLI 文档', 'Tela CLI docs')))
+      )
     }
 
     function ThanksDoc() {
@@ -5290,8 +5579,65 @@ const normalizeRefSlots = (refs, limit) => {
       }, file))
     }
 
-    function EngineCard({ engine, onStart, onStop, onCheck, checking, busy, onScan, scanning, onPreset, onFree, resources, onResources, vramTotalMB, onSettings, onPresetConfig, onInstallTela, installingTela, onPickTela, onCancelInstall, onInstallFfmpeg, onCancelFfmpeg, modelStatus, startControl, startDisabled, startTitle, utilityTabs, activeTab, onSetTab }) {
+    const ENGINE_VRAM_FALLBACK_MAX_GB = 80
+    const parseEngineVramBudget = (value) => {
+      const text = String(value === undefined || value === null ? '' : value).trim().toLowerCase()
+      if (!text || text === 'auto') return null
+      const match = /^(\d+(?:\.\d+)?)(gib|gb|mib|mb)$/.exec(text)
+      if (!match) return null
+      let numericText = match[1]
+      if (numericText.includes('.')) numericText = numericText.replace(/0+$/, '').replace(/\.$/, '')
+      numericText = numericText.replace(/^0+(?=\d)/, '')
+      return {
+        amount: numericText,
+        unit: /(?:mib|mb)$/.test(match[2]) ? 'mb' : 'gb',
+      }
+    }
+    const engineVramGb = (value) => {
+      const parsed = parseEngineVramBudget(value)
+      if (!parsed) return null
+      const amount = Number(parsed.amount)
+      if (!Number.isFinite(amount)) return null
+      return parsed.unit === 'mb' ? amount / 1024 : amount
+    }
+
+    function EngineCard({ engine, onStart, onStop, busy, onScan, scanning, onPreset, onFree, resources, onResources, vramTotalMB, onSettings, onPresetConfig, onInstallTela, installingTela, onPickTela, onCancelInstall, onInstallFfmpeg, onCancelFfmpeg, modelStatus, startControl, startDisabled, startTitle, utilityTabs, activeTab, onSetTab }) {
       const [installDir, setInstallDir] = React.useState('')
+      const maxVramGb = vramTotalMB && vramTotalMB > 0
+        ? Math.max(1, Math.round((vramTotalMB / 1024) * 100) / 100)
+        : ENGINE_VRAM_FALLBACK_MAX_GB
+      const currentVramBudget = String(resources.vramBudget || 'auto')
+      const currentGpuLimit = Number.isFinite(Number(resources.gpuLimit)) ? Number(resources.gpuLimit) : 100
+      const currentVramAuto = currentVramBudget === 'auto'
+      const currentVramGb = engineVramGb(currentVramBudget)
+      const initialVramGb = currentVramAuto
+        ? maxVramGb
+        : Math.min(currentVramGb === null ? maxVramGb : currentVramGb, maxVramGb)
+      const [vramAuto, setVramAuto] = React.useState(currentVramAuto)
+      const [vramDraft, setVramDraft] = React.useState(
+        currentVramAuto ? '' : String(Number(initialVramGb.toFixed(2))),
+      )
+      const [gpuDraft, setGpuDraft] = React.useState(String(currentGpuLimit))
+      const vramDirtyRef = React.useRef(false)
+      const gpuDirtyRef = React.useRef(false)
+      const [vramSliderOpen, setVramSliderOpen] = React.useState(false)
+      const [gpuSliderOpen, setGpuSliderOpen] = React.useState(false)
+      React.useEffect(() => {
+        vramDirtyRef.current = false
+        if (currentVramAuto) {
+          setVramAuto(true)
+          setVramDraft('')
+          return
+        }
+        setVramAuto(false)
+        if (currentVramGb !== null) {
+          setVramDraft(String(Number(Math.min(currentVramGb, maxVramGb).toFixed(2))))
+        }
+      }, [currentVramAuto, currentVramBudget, currentVramGb, maxVramGb])
+      React.useEffect(() => {
+        gpuDirtyRef.current = false
+        setGpuDraft(String(currentGpuLimit))
+      }, [currentGpuLimit])
       const installRoot = String(engine.exe || '').replace(/[\\/]bin[\\/]tela\.exe$/i, '')
       const relPath = (value) => {
         const text = String(value || '')
@@ -5304,10 +5650,186 @@ const normalizeRefSlots = (refs, limit) => {
       // `parked` = process alive, VRAM returned to the system by POST /free. It is
       // still "running", so it must not read as stopped.
       const parked = Boolean(engine.parked) && engine.status === 'ready'
-      const selectStyle = {
+      const resourceInputStyle = {
         padding: '3px 8px', borderRadius: 8, fontSize: 11.5,
         color: c.text, background: c.layer2, border: '1px solid ' + c.border,
+        width: 64, boxSizing: 'border-box',
       }
+      const autoButtonStyle = {
+        padding: '3px 9px', borderRadius: 8, fontSize: 11.5, fontWeight: 600,
+        cursor: vramAuto ? 'default' : 'pointer',
+        border: '1px solid ' + (vramAuto ? c.accent : c.borderStrong),
+        background: vramAuto ? 'color-mix(in srgb, ' + c.accent + ' 16%, transparent)' : c.layer2,
+        color: vramAuto ? c.accent : c.text,
+      }
+      const vramDraftText = String(vramDraft).trim()
+      const vramDraftNumber = Number(vramDraftText)
+      const vramDraftValid = /^\d+(?:\.\d+)?$/.test(vramDraftText)
+        && Number.isFinite(vramDraftNumber) && vramDraftNumber >= 1
+        && vramDraftNumber <= maxVramGb
+      const gpuDraftText = String(gpuDraft).trim()
+      const gpuDraftNumber = Number(gpuDraftText)
+      const gpuDraftValid = /^\d+$/.test(gpuDraftText)
+        && Number.isInteger(gpuDraftNumber) && gpuDraftNumber >= 10 && gpuDraftNumber <= 100
+      const vramSliderValue = vramDraftValid ? vramDraftNumber : maxVramGb
+      const gpuSliderValue = gpuDraftValid ? gpuDraftNumber : currentGpuLimit
+      const commitVram = () => {
+        if (!vramDirtyRef.current || vramAuto || !vramDraftValid) return
+        vramDirtyRef.current = false
+        onResources({ vramBudget: vramDraftText + 'gb' })
+      }
+      const commitGpu = () => {
+        if (!gpuDirtyRef.current || !gpuDraftValid) return
+        gpuDirtyRef.current = false
+        onResources({ gpuLimit: gpuDraftNumber })
+      }
+      const setVramAutoMode = () => {
+        setVramSliderOpen(false)
+        if (vramAuto) return
+        vramDirtyRef.current = false
+        setVramAuto(true)
+        setVramDraft('')
+        onResources({ vramBudget: 'auto' })
+      }
+      const cancelVramEdit = () => {
+        vramDirtyRef.current = false
+        setVramAuto(currentVramAuto)
+        if (currentVramAuto) {
+          setVramDraft('')
+        } else {
+          setVramDraft(currentVramGb === null
+            ? String(maxVramGb)
+            : String(Number(Math.min(currentVramGb, maxVramGb).toFixed(2))))
+        }
+        setVramSliderOpen(false)
+      }
+      const cancelGpuEdit = () => {
+        gpuDirtyRef.current = false
+        setGpuDraft(String(currentGpuLimit))
+        setGpuSliderOpen(false)
+      }
+      const closeVramControl = (event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return
+        if (vramDirtyRef.current) cancelVramEdit()
+        else setVramSliderOpen(false)
+      }
+      const closeGpuControl = (event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return
+        if (gpuDirtyRef.current) cancelGpuEdit()
+        else setGpuSliderOpen(false)
+      }
+      const confirmVram = () => {
+        commitVram()
+        setVramSliderOpen(false)
+      }
+      const confirmGpu = () => {
+        commitGpu()
+        setGpuSliderOpen(false)
+      }
+      const sliderPopoverStyle = {
+        position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 1200,
+        display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
+        borderRadius: 10, border: '1px solid ' + c.borderStrong,
+        background: c.layer1, boxShadow: '0 12px 28px rgba(0,0,0,.35)',
+        whiteSpace: 'nowrap',
+      }
+      const confirmButtonStyle = {
+        padding: '3px 9px', borderRadius: 8, fontSize: 11.5, fontWeight: 600,
+        cursor: 'pointer', border: '1px solid transparent',
+        background: c.accent, color: 'var(--dsw-alias-label-primary-foreground)',
+      }
+      const vramControl = h('span', {
+        style: {
+          position: 'relative', display: 'inline-flex', alignItems: 'center',
+          gap: 4, fontSize: 11.5, color: c.text2,
+        },
+        onBlur: closeVramControl,
+      },
+      h('span', { style: { fontWeight: 600, color: c.text } }, uiLang === 'en' ? 'VRAM' : '显存'),
+      h('input', {
+        type: 'number', value: vramDraft, min: 1, max: maxVramGb, step: 'any',
+        inputMode: 'decimal',
+        placeholder: vramAuto ? (uiLang === 'en' ? 'Auto' : '自动') : undefined,
+        className: 'tw-resource-input' + (vramDraftText !== '' && !vramDraftValid ? ' is-invalid' : ''),
+        title: uiLang === 'en'
+          ? 'VRAM cap in GB (1–' + maxVramGb + '); focus to adjust with the slider'
+          : '显存上限，单位 GB（1–' + maxVramGb + '）；聚焦后可用滑杆调整',
+        'aria-label': uiLang === 'en' ? 'VRAM cap in GB' : '显存上限，单位 GB',
+        onFocus: () => setVramSliderOpen(true),
+        onClick: () => setVramSliderOpen(true),
+        onChange: (event) => {
+          vramDirtyRef.current = true
+          if (vramAuto) setVramAuto(false)
+          setVramDraft(event.target.value)
+          setVramSliderOpen(true)
+        },
+        onKeyDown: (event) => { if (event.key === 'Enter') confirmVram() },
+        style: Object.assign({}, resourceInputStyle, { width: 64 }),
+      }),
+      h('span', null, 'GB'),
+      vramSliderOpen ? h('div', { style: sliderPopoverStyle },
+        h('input', {
+          type: 'range', min: 1, max: maxVramGb, step: 0.1, value: vramSliderValue,
+          className: 'tw-resource-slider',
+          title: uiLang === 'en' ? 'Drag to set the VRAM cap' : '拖动设置显存上限',
+          'aria-label': uiLang === 'en' ? 'VRAM cap slider' : '显存上限滑杆',
+          onChange: (event) => {
+            vramDirtyRef.current = true
+            if (vramAuto) setVramAuto(false)
+            setVramDraft(event.target.value)
+          },
+          onKeyDown: (event) => { if (event.key === 'Enter') confirmVram() },
+        }),
+        h('button', {
+          type: 'button', onClick: setVramAutoMode,
+          onMouseDown: (event) => event.preventDefault(),
+          'aria-pressed': vramAuto,
+          title: uiLang === 'en' ? 'Use Tela auto VRAM planning' : '使用 Tela 自动显存规划',
+          style: autoButtonStyle,
+        }, uiLang === 'en' ? 'Auto' : '自动'),
+        h('button', {
+          type: 'button', onClick: confirmVram, style: confirmButtonStyle,
+        }, uiLang === 'en' ? 'Done' : '确定')) : null)
+      const gpuControl = h('span', {
+        style: {
+          position: 'relative', display: 'inline-flex', alignItems: 'center',
+          gap: 4, fontSize: 11.5, color: c.text2,
+        },
+        onBlur: closeGpuControl,
+      },
+      h('span', { style: { fontWeight: 600, color: c.text } }, 'GPU'),
+      h('input', {
+        type: 'number', value: gpuDraft, min: 10, max: 100, step: 1,
+        inputMode: 'numeric',
+        className: 'tw-resource-input' + (gpuDraftText !== '' && !gpuDraftValid ? ' is-invalid' : ''),
+        title: '10–100%',
+        'aria-label': uiLang === 'en' ? 'GPU limit percentage' : 'GPU 上限百分比',
+        onFocus: () => setGpuSliderOpen(true),
+        onClick: () => setGpuSliderOpen(true),
+        onChange: (event) => {
+          gpuDirtyRef.current = true
+          setGpuDraft(event.target.value)
+          setGpuSliderOpen(true)
+        },
+        onKeyDown: (event) => { if (event.key === 'Enter') confirmGpu() },
+        style: Object.assign({}, resourceInputStyle, { width: 54 }),
+      }),
+      h('span', null, '%'),
+      gpuSliderOpen ? h('div', { style: sliderPopoverStyle },
+        h('input', {
+          type: 'range', min: 10, max: 100, step: 1, value: gpuSliderValue,
+          className: 'tw-resource-slider',
+          title: uiLang === 'en' ? 'Drag to set the GPU limit' : '拖动设置 GPU 上限',
+          'aria-label': uiLang === 'en' ? 'GPU limit slider' : 'GPU 上限滑杆',
+          onChange: (event) => {
+            gpuDirtyRef.current = true
+            setGpuDraft(event.target.value)
+          },
+          onKeyDown: (event) => { if (event.key === 'Enter') confirmGpu() },
+        }),
+        h('button', {
+          type: 'button', onClick: confirmGpu, style: confirmButtonStyle,
+        }, uiLang === 'en' ? 'Done' : '确定')) : null)
       const tone = engine.status === 'ready' ? (parked ? c.text2 : c.ok) : (engine.status === 'starting' ? c.warn : (engine.status === 'error' ? c.error : c.idle))
       const label = engine.status === 'ready'
         ? (parked ? '就绪 · 显存已释放' : '就绪')
@@ -5329,74 +5851,26 @@ const normalizeRefSlots = (refs, limit) => {
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
         h('div', { style: { fontSize: 14, fontWeight: 600, color: c.text } }, '引擎'),
         chip(label, tone),
-        // Resource caps sit beside the status because they describe how the engine
-        // is allowed to behave, and they only apply on the next start.
-        h('select', {
-          value: resources.vramBudget,
-          onChange: (event) => onResources({ vramBudget: event.target.value }),
-          title: '显存上限：限制引擎占用，给别的程序留空间（重启引擎生效）',
-          style: selectStyle,
-        }, (() => {
-          // Offer only caps this card can actually honour; a 16G card must not be
-          // offered 24G. Unknown total → show the common steps.
-          const total = vramTotalMB ? vramTotalMB / 1024 : 0
-          const steps = [3, 4, 6, 8, 12, 16, 24, 32, 40, 48, 64, 80]
-          const usable = total ? steps.filter((size) => size < total + 0.5) : steps
-          return [h('option', { key: 'auto', value: 'auto' }, '显存 自动')].concat(
-            usable.map((size) => h('option', { key: size, value: size + 'gb' }, '显存 ' + size + 'G')),
-          )
-        })()),
-        h('select', {
-          value: String(resources.gpuLimit),
-          onChange: (event) => onResources({ gpuLimit: Number(event.target.value) }),
-          title: 'GPU 上限：降低占用可以边跑边用电脑，代价是变慢（重启引擎生效）',
-          style: selectStyle,
-        }, [[100, 'GPU 100%'], [80, 'GPU 80%'], [60, 'GPU 60%'], [40, 'GPU 40%']]
-          .map(([value, text]) => h('option', { key: value, value: String(value) }, text))),
+        vramControl,
+        gpuControl,
         health ? h('span', { style: { fontSize: 12, color: c.text2 } },
           '显存 ' + Math.round((health.vram_total_mb - health.vram_free_mb) / 1024 * 10) / 10 + ' / '
           + Math.round(health.vram_total_mb / 1024 * 10) / 10 + ' GB') : null,
         h('div', { style: { flex: 1 } }),
-        engine.version ? h('span', {
-          style: { fontSize: 12, color: c.text2, fontFamily: mono },
-        },
-        h('a', {
-          href: 'https://github.com/sfumato-ai/tela',
-          target: '_blank',
-          rel: 'noreferrer noopener',
-          title: '打开 tela 官方项目主页',
-          style: { color: c.brand, textDecoration: 'none' },
-        }, 'tela'),
-        ' 版本 v' + engine.version) : null,
-        h('button', {
-          type: 'button', onClick: onCheck, disabled: checking, className: 'tw-btn tw-ghost',
-          title: '只读检查：读取本地版本并比对 GitHub 最新发布',
-          style: {
-            padding: '4px 10px', borderRadius: 8, fontSize: 12,
-            cursor: checking ? 'default' : 'pointer', opacity: checking ? 0.55 : 1,
-            color: c.text,
-          },
-        }, checking ? '检查中…' : '检查更新'),
-        onSettings ? h('button', {
-          type: 'button', onClick: onSettings, className: 'tw-btn tw-ghost',
-          title: 'tela.exe 与 ffmpeg 的本机路径',
-          style: { padding: '4px 10px', borderRadius: 8, fontSize: 12, cursor: 'pointer', color: c.text },
-        }, '引擎设置') : null,
+        onSettings ? button('引擎设置', onSettings, {
+          title: 'tela.exe 的本机路径',
+          style: { height: 36 },
+        }) : null,
         // Same idea as ComfyUI's "free model and node cache": give the VRAM back
         // without paying a 20–40 s reload, because the process stays warm.
         engine.status === 'ready'
-          ? h('button', {
-              type: 'button', onClick: onFree, disabled: busy || parked, className: 'tw-btn tw-ghost',
+          ? button(parked ? '显存已释放' : '释放显存', onFree, {
+              disabled: busy || parked,
               title: parked
                 ? '显存已释放；下次出片会自动恢复（约 0.5 秒）'
                 : '释放权重占用的显存，进程保留；下次出片约 0.5 秒恢复',
-              style: {
-                padding: '4px 10px', borderRadius: 8, fontSize: 12,
-                cursor: busy || parked ? 'default' : 'pointer',
-                opacity: busy || parked ? 0.55 : 1,
-                color: c.text,
-              },
-            }, parked ? '显存已释放' : '释放显存')
+              style: { height: 36 },
+            })
           : null,
         engine.status === 'ready'
           ? button('停止', onStop, { disabled: busy, style: { height: 36 } })
@@ -5703,19 +6177,6 @@ const normalizeRefSlots = (refs, limit) => {
     }
 
     function PageModelSummary({ tab, pages, engine, busy, workRunning, onEdit, onManage, onEnsure, onSetTab }) {
-      if (tab === 'feature') {
-        return h('div', {
-          style: {
-            marginTop: 10, padding: '10px 12px', borderRadius: 10,
-            border: '1px solid ' + c.borderStrong, background: c.layer2,
-            display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
-            fontSize: 12, color: c.text2, lineHeight: 1.7,
-          },
-        },
-        h('span', { style: { color: c.text } }, '长视频使用首尾帧（FL2VA）的模型配置。请先在「首尾帧」功能完成配置。'),
-        h('div', { style: { flex: 1 } }),
-        button('前往首尾帧', () => onSetTab('fl'), { style: { padding: '5px 12px', fontSize: 12 } }))
-      }
       const pageId = MODEL_PAGE_FOR_TAB[tab]
       if (!pageId || !pages || !pages[pageId]) return null
       const page = pages[pageId]
@@ -6680,7 +7141,7 @@ const normalizeRefSlots = (refs, limit) => {
     }
 
     function EngineModelBar({ tab, pages, engine, busy, workRunning, onSwitch }) {
-      const pageId = tab === 'feature' ? 'fl' : MODEL_PAGE_FOR_TAB[tab]
+      const pageId = MODEL_PAGE_FOR_TAB[tab]
       const functionInfo = FUNCTION_BY_TAB[tab] || null
       const status = (engine && engine.status) || 'stopped'
       const starting = status === 'starting'
@@ -6938,11 +7399,10 @@ const normalizeRefSlots = (refs, limit) => {
       const submenuPageId = submenuFunction.pageId
       const submenuMeta = pages && pages[submenuPageId]
       const submenuUpscale = submenuFunction.id === 'upscale'
-      const submenuFeature = submenuFunction.id === 'feature'
       const submenuPageLabel = submenuFunction.label
       const submenuHead = submenuUpscale
         ? '超分 · 模型配置'
-        : (submenuFeature ? '长视频 · 共用首尾帧版本' : submenuPageLabel + ' · 模型版本')
+        : (submenuPageLabel + ' · 模型版本')
       const submenuVersions = submenuMeta && Array.isArray(submenuMeta.versions)
         ? submenuMeta.versions : []
       const versionRow = (version) => h('button', {
@@ -8654,45 +9114,42 @@ const normalizeRefSlots = (refs, limit) => {
       const [imageRedrawPromptSettings, setImageRedrawPromptSettings] = React.useState(() => readImagePromptSettings().redraw)
       const [imageTemplateManager, setImageTemplateManager] = React.useState(null)
       const [imageResults, setImageResults] = React.useState(() => readImageResults())
-      const [longForm, setLongForm] = React.useState(() => {
-        const fallback = freshLongForm()
+      const [storyForms, setStoryForms] = React.useState(() => {
+        const fallback = { fl: freshStoryboardForm(), ref: freshStoryboardForm() }
         try {
-          const raw = window.localStorage.getItem(LONG_KEY)
+          const raw = window.localStorage.getItem(STORYBOARD_KEY)
           if (!raw) return fallback
           const saved = JSON.parse(raw) || {}
-          const segments = Array.isArray(saved.segments) && saved.segments.length
-            ? saved.segments.map((seg) => ({
-                id: seg && seg.id ? seg.id : freshShotId(),
-                prompt: String(seg && seg.prompt || ''),
-                seconds: seg && seg.seconds !== undefined && seg.seconds !== '' ? seg.seconds : 5,
-              }))
-            : fallback.segments
+          const legacy = Number(saved.version || 0) < STORYBOARD_DRAFT_VERSION
           return {
-            name: String(saved.name || ''),
-            idea: String(saved.idea || ''), master: String(saved.master || ''),
-            first: String(saved.first || ''), ratio: saved.ratio || fallback.ratio,
-            mp: saved.mp === undefined || saved.mp === '' ? fallback.mp : saved.mp,
-            audio: ['generate', 'none'].includes(saved.audio) ? saved.audio : fallback.audio,
-            segments,
-            mode: saved.mode === 'manual' ? 'manual' : 'auto',
-            plan: saved.plan && Array.isArray(saved.plan.segments) ? saved.plan : null,
-            planMode: saved.plan && Array.isArray(saved.plan.segments)
-              ? (saved.planMode === 'firstframe' ? 'firstframe' : 'text')
-              : '',
+            fl: normalizeStoryboardDraft(saved.fl, legacy),
+            ref: normalizeStoryboardDraft(saved.ref, legacy),
           }
         } catch { return fallback }
       })
       const [longPromptBusy, setLongPromptBusy] = React.useState(false)
+      const [storyboardImageTarget, setStoryboardImageTarget] = React.useState(null)
+      const storyPipeline = tab === 'feature_ref' ? 'ref' : 'fl'
+      const longForm = storyForms[storyPipeline]
+      const setLongForm = (updater) => setStoryForms((prev) => {
+        const current = prev[storyPipeline]
+        const next = typeof updater === 'function' ? updater(current) : updater
+        return Object.assign({}, prev, { [storyPipeline]: next })
+      })
+      const setStoryFormFor = (pipeline, updater) => setStoryForms((prev) => {
+        const key = pipeline === 'ref' ? 'ref' : 'fl'
+        const current = prev[key]
+        const next = typeof updater === 'function' ? updater(current) : updater
+        return Object.assign({}, prev, { [key]: next })
+      })
       React.useEffect(() => {
         try {
-          window.localStorage.setItem(LONG_KEY, JSON.stringify({
-            name: longForm.name, idea: longForm.idea, master: longForm.master, first: longForm.first,
-            ratio: longForm.ratio, mp: longForm.mp, audio: longForm.audio,
-            segments: longForm.segments,
-            mode: longForm.mode, plan: longForm.plan, planMode: longForm.planMode,
+          window.localStorage.setItem(STORYBOARD_KEY, JSON.stringify({
+            version: STORYBOARD_DRAFT_VERSION, fl: storyForms.fl, ref: storyForms.ref,
           }))
+          window.localStorage.removeItem(LONG_KEY)
         } catch { /* storage blocked */ }
-      }, [longForm])
+      }, [storyForms])
       React.useEffect(() => {
         try {
           window.localStorage.setItem(SCENE_KEY, JSON.stringify({
@@ -8769,6 +9226,7 @@ const normalizeRefSlots = (refs, limit) => {
       const [promptBusy, setPromptBusy] = React.useState(null)
       const [undoMap, setUndoMap] = React.useState({})
       const [checkingUpdate, setCheckingUpdate] = React.useState(false)
+      const [checkingPluginUpdate, setCheckingPluginUpdate] = React.useState(false)
       const [scanning, setScanning] = React.useState(false)
       const [clips, setClips] = React.useState(null)
       const [selected, setSelected] = React.useState({})
@@ -8882,7 +9340,7 @@ const normalizeRefSlots = (refs, limit) => {
       }
       function openPromptManager(group) {
         if (!state || !state.promptProfiles) {
-          flash('提示词风格还在读取，请稍后再试', c.warn)
+          flash('扩写 Skill 还在读取，请稍后再试', c.warn)
           return
         }
         setPromptManager({
@@ -8895,22 +9353,12 @@ const normalizeRefSlots = (refs, limit) => {
         if (out && out.promptProfiles) {
           setState((prev) => (prev ? Object.assign({}, prev, { promptProfiles: out.promptProfiles }) : prev))
         }
-        flash('提示词风格已保存', c.ok)
+        flash('扩写 Skill 已保存', c.ok)
       }
       const updateImagePromptTemplates = (mode, templates) => {
-        const apply = (setter) => setter((prev) => {
-          const nextTemplates = sanitizeImageTemplates(templates)
-          return Object.assign({}, prev, {
-            templates: nextTemplates,
-            fixedBaseId: nextTemplates.some((item) => item.id === prev.fixedBaseId) ? prev.fixedBaseId : '',
-          })
-        })
-        if (mode === 'edit') apply(setImageEditPromptSettings)
-        else if (mode === 'redraw') apply(setImageRedrawPromptSettings)
-        else apply(setImageTextPromptSettings)
-      }
-      const setImagePromptFixedBase = (mode, fixedBaseId) => {
-        const apply = (setter) => setter((prev) => Object.assign({}, prev, { fixedBaseId }))
+        const apply = (setter) => setter((prev) => Object.assign({}, prev, {
+          templates: sanitizeImageTemplates(templates),
+        }))
         if (mode === 'edit') apply(setImageEditPromptSettings)
         else if (mode === 'redraw') apply(setImageRedrawPromptSettings)
         else apply(setImageTextPromptSettings)
@@ -8999,7 +9447,6 @@ const normalizeRefSlots = (refs, limit) => {
       }, [bucket])
       const [slot, setSlot] = React.useState(null)
       React.useEffect(() => { setSlot(null) }, [tab])
-      const [longSlot, setLongSlot] = React.useState(false)
       const [videoAudioMeta, setVideoAudioMeta] = React.useState({})
       const [audioPanelsOpen, setAudioPanelsOpen] = React.useState({})
       const referenceVideoKey = ((form && form.shots) || [])
@@ -9197,10 +9644,13 @@ const normalizeRefSlots = (refs, limit) => {
         } catch { /* quota */ }
       }, [drafts, tab])
 
-      // Ctrl+V on the long-video tab drops a screenshot into segment 1's first
+      // Ctrl+V on a storyboard tab drops a screenshot into shot 1's first
       // frame (the same affordance the keyframe/remake/scene slots have).
       React.useEffect(() => {
-        if (tab !== 'feature') return undefined
+        if (tab !== 'feature' && tab !== 'feature_ref') return undefined
+        const pipeline = tab === 'feature_ref' ? 'ref' : 'fl'
+        const target = storyboardImageTarget && storyboardImageTarget.pipeline === pipeline
+          ? storyboardImageTarget : null
         const onPaste = (event) => {
           if (!workbenchOwnsPaste(event)) return
           const items = event.clipboardData && event.clipboardData.items
@@ -9219,14 +9669,25 @@ const normalizeRefSlots = (refs, limit) => {
             .then((response) => response.json())
             .then((payload) => {
               if (!payload || !payload.path) return
-              setLongForm((prev) => Object.assign({}, prev, { first: payload.path }))
-              flash('已粘贴为第 1 段首帧', c.ok)
+              setStoryForms((prev) => {
+                const form = prev[pipeline]
+                if (!form || !Array.isArray(form.shots) || !form.shots.length) return prev
+                const wanted = target ? form.shots.findIndex((shot) => shot.id === target.shotId) : 0
+                const index = wanted >= 0 ? wanted : 0
+                const field = target && wanted >= 0 ? target.field : 'first'
+                const shots = form.shots.slice()
+                shots[index] = Object.assign({}, shots[index], { [field]: payload.path })
+                return Object.assign({}, prev, { [pipeline]: Object.assign({}, form, { shots }) })
+              })
+              flash(uiLang === 'en'
+                ? (target ? 'Pasted into the selected first/last-frame slot' : 'Pasted into shot 1 first frame')
+                : (target ? '已粘贴到选中的首帧/尾帧槽位' : '已粘贴为第 1 镜首帧'), c.ok)
             })
             .catch(() => undefined)
         }
         window.addEventListener('paste', onPaste)
         return () => window.removeEventListener('paste', onPaste)
-      }, [tab])
+      }, [tab, storyboardImageTarget])
 
       const refresh = React.useCallback(async () => {
         try {
@@ -9283,7 +9744,6 @@ const normalizeRefSlots = (refs, limit) => {
               // Without this the upscale list only refreshed on a full /state,
               // so a running job looked frozen at "排队中".
               upscales: Array.isArray(frame.upscales) ? frame.upscales : prev.upscales,
-              longFilm: frame.longFilm || prev.longFilm,
             })
           })
         }
@@ -9559,6 +10019,7 @@ const normalizeRefSlots = (refs, limit) => {
           window.localStorage.removeItem(REMAKE_KEY)
           window.localStorage.removeItem(SCENE_KEY)
           window.localStorage.removeItem(LONG_KEY)
+          window.localStorage.removeItem(STORYBOARD_KEY)
           window.localStorage.removeItem(IMAGE_KEY)
           window.sessionStorage.removeItem(IMAGE_RESULTS_KEY)
         } catch { /* storage blocked */ }
@@ -9642,7 +10103,8 @@ const normalizeRefSlots = (refs, limit) => {
         setUpscaleSel({})
         setUpscaleExtra([])
         setSelected({})
-        setLongForm(freshLongForm())
+        setStoryForms({ fl: freshStoryboardForm(), ref: freshStoryboardForm() })
+        setLongPromptBusy(false)
         setZoom(null)
         setClearOpen(false)
         const en = uiLang === 'en'
@@ -9651,15 +10113,19 @@ const normalizeRefSlots = (refs, limit) => {
         Promise.all([
           clearRecords('/upscale/clear'),
           clearRecords('/jobs/clear', { kind: 'remake' }),
-        ]).then(([upscale, remake]) => {
+          clearRecords('/jobs/clear', { kind: 'storyboard' }),
+        ]).then(([upscale, remake, storyboard]) => {
           const removed = Number(upscale && upscale.removed) || 0
           const cleared = Number(remake && remake.cleared) || 0
+          const clearedStoryboard = Number(storyboard && storyboard.cleared) || 0
           const parts = [en ? 'Draft cleared; configuration and files untouched' : '草稿已清空，配置和文件没动']
           if (removed) parts.push(en ? 'cleared ' + removed + ' upscale record(s)' : '已清除 ' + removed + ' 条超分任务记录')
           if (cleared) parts.push(en ? 'cleared ' + cleared + ' Person replacement result(s)' : '已清空 ' + cleared + ' 条人物替换结果')
+          if (clearedStoryboard) parts.push(en ? 'cleared ' + clearedStoryboard + ' Storyboard generation record(s)' : '已清除 ' + clearedStoryboard + ' 条分镜生成记录')
           const failures = []
           if (upscale && upscale.error) failures.push((en ? 'upscale records: ' : '超分任务记录：') + upscale.error)
           if (remake && remake.error) failures.push((en ? 'Person replacement results: ' : '人物替换结果：') + remake.error)
+          if (storyboard && storyboard.error) failures.push((en ? 'Storyboard generation records: ' : '分镜生成记录：') + storyboard.error)
           if (failures.length) {
             flash((en ? 'Draft cleared, but not cleared: ' : '草稿已清空，但没清掉：')
               + failures.join(en ? '; ' : '；'), c.error)
@@ -9789,200 +10255,188 @@ const normalizeRefSlots = (refs, limit) => {
         })
       }
 
-      const startLongFilm = () => run(async () => {
-        if (longForm.mode !== 'manual') {
-          const plan = longForm.plan
-          if (!plan || !Array.isArray(plan.segments)) {
-            throw new Error(uiLang === 'en' ? 'Generate an AI plan first' : '先生成 AI 动态计划')
-          }
-          if (longForm.planMode === 'firstframe' && !String(longForm.first || '').trim()) {
-            throw new Error(uiLang === 'en'
-              ? 'Upload the first frame for clip 1 first, or regenerate the plan with text-only mode'
-              : '先上传「第 1 段首帧」，或改用纯文字规划重新生成计划')
-          }
-          await ensureEngineForPage('fl')
-          const shots = plan.segments.map((segment, index) => {
-            const settingShot = longShotOf({ seconds: Number(segment.frames) / 24, frames: segment.frames })
-            return {
-              source: 'long-film-plan-' + index,
-              name: '',
-              prompt: '',
-              first: index === 0 && longForm.planMode === 'firstframe' ? String(longForm.first || '') : '',
-              last: '',
-              size: sizeFor(settingShot),
-              frames: segment.frames,
-              seed: '-1',
-              audio: longForm.audio || 'generate',
-            }
-          })
-          const dynamic = {
-            plan,
-            mode: longForm.planMode === 'firstframe' ? 'firstframe' : 'text',
-            idea: String(longForm.idea || ''),
-            promptProfileId: activePromptProfile('long').id,
-          }
-          await call('POST', '/long-film/start', {
-            shots,
-            name: longForm.name || (uiLang === 'en' ? defaultNamePrefix('long') + shortStamp() : ''),
-            lang: uiLang,
-            dynamic,
-          })
-          flash(uiLang === 'en'
-            ? 'Dynamic long-video generation started'
-            : '长视频开始动态生成', c.ok)
-          return
+      // Tela Multi-Shot Storyboard editing. The AI writes the whole shots array
+      // before rendering; Tela itself chains frames and concatenates the clips.
+      const patchStoryboardShot = (id, patch) => setLongForm((prev) => Object.assign({}, prev, {
+        shots: prev.shots.map((shot) => (shot.id === id ? Object.assign({}, shot, patch) : shot)),
+      }))
+
+      const addStoryboardShot = () => setLongForm((prev) => {
+        if (prev.shots.length >= STORYBOARD_MAX_SHOTS) {
+          flash(uiLang === 'en' ? 'Add at most 64 shots' : '最多添加 64 个镜头', c.warn)
+          return prev
         }
-        const segments = longForm.segments || []
-        if (segments.length < 2) throw new Error('长视频至少需要 2 个片段')
-        for (let i = 0; i < segments.length; i += 1) {
-          if (!String(segments[i].prompt || '').trim()) throw new Error('第 ' + (i + 1) + ' 段还没有提示词')
-        }
-        await ensureEngineForPage('fl')
-        const shots = segments.map((segment, index) => {
-          const shot = Object.assign({}, segment, {
-            ratio: longForm.ratio, mp: longForm.mp, audio: longForm.audio,
-            manual: false, sizeText: '', framesText: '',
-          })
-          return {
-            source: segment.id, name: '',
-            prompt: shot.prompt,
-            first: index === 0 ? String(longForm.first || '') : '',
-            last: '',
-            size: sizeFor(shot), frames: framesFor(shot), seed: '-1', audio: longForm.audio || 'generate',
-          }
-        })
-        await call('POST', '/long-film/start', {
-          shots,
-          name: longForm.name || (uiLang === 'en' ? defaultNamePrefix('long') + shortStamp() : ''),
-          lang: uiLang,
-        })
-        flash('长视频开始生成', c.ok)
+        return Object.assign({}, prev, { shots: prev.shots.concat([newStoryboardShot()]) })
       })
 
-      const cancelLongFilm = () => run(async () => {
-        await call('POST', '/long-film/cancel', {})
-        flash('已请求停止：当前这段跑完后会停', c.warn)
+      const removeStoryboardShot = (id) => setLongForm((prev) => Object.assign({}, prev, {
+        shots: prev.shots.filter((shot) => shot.id !== id),
+      }))
+
+      const moveStoryboardShot = (id, delta) => setLongForm((prev) => {
+        const index = prev.shots.findIndex((shot) => shot.id === id)
+        const to = index + delta
+        if (index < 0 || to < 0 || to >= prev.shots.length) return prev
+        const shots = prev.shots.slice()
+        const item = shots.splice(index, 1)[0]
+        shots.splice(to, 0, item)
+        return Object.assign({}, prev, { shots })
       })
 
-      const uploadLongFirst = (file) => run(async () => {
-        if (!file) throw new Error('没有读到文件')
+      const uploadStoryboardImage = (pipeline, shotId, field, file) => run(async () => {
+        if (!file) throw new Error('没有读到图片')
+        if (!/^image\//.test(file.type || '') && !isStoryboardImagePath(file.name)) {
+          throw new Error(uiLang === 'en' ? 'Only PNG / JPEG / WebP images are supported' : '首帧和尾帧只支持 PNG / JPEG / WebP 图片')
+        }
         const payload = await uploadWithProgress(file, () => undefined)
-        setLongForm((prev) => Object.assign({}, prev, { first: payload.path || payload.name || '' }))
-        flash('已上传第 1 段首帧', c.ok)
+        if (!payload || !payload.path) throw new Error('上传后没有返回文件路径')
+        setStoryFormFor(pipeline, (prev) => Object.assign({}, prev, {
+          shots: prev.shots.map((shot) => (shot.id === shotId
+            ? Object.assign({}, shot, { [field]: payload.path })
+            : shot)),
+        }))
+        flash(uiLang === 'en'
+          ? (field === 'first' ? 'First frame uploaded' : 'Last frame uploaded')
+          : (field === 'first' ? '首帧已上传' : '尾帧已上传'), c.ok)
       })
 
-      const longWriteSegments = (withFirst) => run(async () => {
-        const idea = String(longForm.idea || '').trim()
-        if (!withFirst && !idea) {
+      const uploadStoryboardRefs = (pipeline, shotId, files) => run(async () => {
+        const list = Array.from(files || []).filter(Boolean)
+        if (!list.length) return
+        const allowed = /\.(png|jpe?g|webp|mp4|mov|webm|wav|mp3|flac|ogg)$/i
+        for (const file of list) {
+          if (!allowed.test(file.name || '')) {
+            throw new Error(uiLang === 'en'
+              ? 'Unsupported reference file: ' + (file.name || 'unknown')
+              : '参考素材只支持 PNG / JPEG / WebP、MP4 / MOV / WebM、WAV / MP3 / FLAC / OGG：' + (file.name || '未知文件'))
+          }
+        }
+        const paths = []
+        for (const file of list) {
+          const payload = await uploadWithProgress(file, () => undefined)
+          if (!payload || !payload.path) throw new Error('上传后没有返回文件路径')
+          paths.push(payload.path)
+        }
+        setStoryFormFor(pipeline, (prev) => Object.assign({}, prev, {
+          shots: prev.shots.map((shot) => (shot.id === shotId
+            ? Object.assign({}, shot, { refs: (shot.refs || []).concat(paths) })
+            : shot)),
+        }))
+        flash(uiLang === 'en'
+          ? 'Added ' + paths.length + ' reference file(s)'
+          : '已添加 ' + paths.length + ' 个参考素材', c.ok)
+      })
+
+      const runStoryboardAi = () => run(async () => {
+        const pipeline = storyPipeline
+        const form = storyForms[pipeline]
+        const idea = String(form.idea || '').trim()
+        if (!idea) {
           flash(uiLang === 'en'
-            ? 'Write the overall story idea first.'
-            : '先在「整体想法」里写一句或一段故事', c.warn)
+            ? 'Write a story or idea first.'
+            : '先写故事或想法，再让 AI 帮你生成分镜。', c.warn)
           return
         }
-        if (withFirst && !String(longForm.first || '').trim()) {
-          flash(uiLang === 'en'
-            ? 'Upload the first frame for clip 1 first, or use the text-only plan.'
-            : '先上传「第 1 段首帧」，或者改用纯文字规划', c.warn)
-          return
+        if ((form.shots || []).length && !window.confirm(uiLang === 'en'
+          ? 'AI will replace all current shots. Continue?'
+          : 'AI 生成会替换当前所有镜头，继续吗？')) return
+        const targetText = String(form.targetSeconds || '').trim()
+        let targetSeconds = 0
+        if (targetText) {
+          targetSeconds = Number(targetText)
+          if (!Number.isFinite(targetSeconds) || targetSeconds <= 0) {
+            throw new Error(uiLang === 'en'
+              ? 'Video length must be greater than 0 seconds'
+              : '视频时长必须大于 0 秒')
+          }
         }
         setLongPromptBusy(true)
         try {
-          const out = await call('POST', '/long-video/plan', {
-            mode: withFirst ? 'firstframe' : 'text',
+          const out = await call('POST', '/storyboard/plan', {
+            pipeline: pipeline === 'ref' ? 'ref2va' : 'fl2va',
             idea,
-            first: withFirst ? longForm.first : '',
+            targetSeconds: targetSeconds || '',
+            promptProfileId: activePromptProfile('long').id,
             language: uiLang === 'en' ? 'en' : 'zh',
           })
-          const plan = out.plan
-          const planSegments = plan && Array.isArray(plan.segments) ? plan.segments : []
-          const totalFrames = planSegments.reduce((sum, segment) => sum + (Number(segment.frames) || 0), 0)
-          setLongForm((prev) => Object.assign({}, prev, {
-            plan,
-            planMode: out.mode === 'firstframe' ? 'firstframe' : 'text',
+          const incoming = Array.isArray(out && out.shots) ? out.shots : []
+          if (!incoming.length) throw new Error(uiLang === 'en' ? 'AI returned no shots' : 'AI 没有返回镜头')
+          const shots = incoming.map((shot) => normalizeStoryboardShot({
+            prompt: shot.prompt,
+            seconds: shot.seconds,
+            chain: shot.chain,
           }))
+          setStoryFormFor(pipeline, (prev) => Object.assign({}, prev, { shots }))
           flash(uiLang === 'en'
-            ? 'AI plan ready: ' + planSegments.length + ' clips · ' + (totalFrames / 24).toFixed(2) + ' s total; review it, then start generation.'
-            : 'AI 计划已生成：' + planSegments.length + ' 段 · 总时长约 ' + (totalFrames / 24).toFixed(2) + ' 秒；检查后开始生成',
-          c.ok)
+            ? 'AI storyboard ready: ' + shots.length + ' shots. Review them, then generate when ready.'
+            : 'AI 分镜已生成：' + shots.length + ' 个镜头；检查后可以继续修改，准备好了再生成。', c.ok)
         } finally {
           setLongPromptBusy(false)
         }
       })
 
-      const splitLongMaster = () => {
-        try {
-          const parts = parseLongSegments(longForm.master)
-          if (!parts.length) throw new Error('没有找到「片段1：」「片段2：」这样的分段标记')
-          if (parts.length < 2) throw new Error('至少要拆出 2 个片段')
-          setLongForm((prev) => {
-            const old = prev.segments || []
-            const fallbackSeconds = old[0] && Number(old[0].seconds) ? old[0].seconds : 5
-            const segments = parts.map((prompt, index) => {
-              const previous = old[index]
-              return {
-                id: previous ? previous.id : freshShotId(),
-                prompt,
-                seconds: previous && previous.seconds !== undefined ? previous.seconds : fallbackSeconds,
-              }
-            })
-            return Object.assign({}, prev, { segments })
-          })
-          flash('已拆分 ' + parts.length + ' 段，填进下面的片段提示词框', c.ok)
-        } catch (error) {
-          flash(String((error && error.message) || error), c.error)
+      const submitStoryboardJob = () => run(async () => {
+        const pipeline = storyPipeline
+        const form = storyForms[pipeline]
+        const pageId = pipeline
+        const summary = (modelPages[pageId] || {}).summary || {}
+        if (summary.kind === 'latent') {
+          throw new Error(uiLang === 'en'
+            ? 'The current model does not support storyboards. Switch back to Pika H3 or another H3 model first.'
+            : '当前模型不支持分镜。请切换回 Pika H3 或其他 H3 模型后再试。')
         }
-      }
-
-      const patchLongSegment = (id, patch) => setLongForm((prev) => Object.assign({}, prev, {
-        segments: prev.segments.map((seg) => (seg.id === id ? Object.assign({}, seg, patch) : seg)),
-      }))
-
-      const addLongSegment = () => setLongForm((prev) => {
-        const last = prev.segments[prev.segments.length - 1]
-        return Object.assign({}, prev, {
-          segments: prev.segments.concat([newLongSegment(last ? last.seconds : 5)]),
+        const shots = (form.shots || []).map((shot, index) => {
+          const label = (uiLang === 'en' ? 'Shot ' : '镜头 ') + (index + 1)
+          const prompt = String(shot.prompt || '').trim()
+          if (!prompt) throw new Error(uiLang === 'en'
+            ? label + ' has no prompt'
+            : label + '还没有提示词')
+          const seconds = Number(shot.seconds)
+          if (!Number.isFinite(seconds) || seconds <= 0) {
+            throw new Error(uiLang === 'en'
+              ? label + ' needs a duration greater than 0'
+              : label + '的时长必须大于 0')
+          }
+          const cfgText = String(shot.cfg || '').trim()
+          if (cfgText && Number(shot.cfg) > 1 && !String(shot.promptNeg || '').trim()) {
+            throw new Error(uiLang === 'en'
+              ? label + ': CFG is above 1, so fill in a negative prompt'
+              : label + '：调高提示词贴合度（CFG）后，需要填写「不想出现的内容（负面提示词）」')
+          }
+          return {
+            prompt,
+            seconds,
+            chain: shot.chain !== false,
+            seed: String(shot.seed || ''),
+            cfg: String(shot.cfg || ''),
+            promptNeg: String(shot.promptNeg || ''),
+            refmod: String(shot.refmod || ''),
+            first: shot.first || '',
+            last: shot.last || '',
+            refs: Array.isArray(shot.refs) ? shot.refs.filter(Boolean) : [],
+          }
         })
-      })
-
-      const setLongSegmentCount = (value) => {
-        const raw = Math.max(2, Math.min(12, Math.round(Number(value) || longForm.segments.length)))
-        const current = longForm.segments
-        if (raw === current.length) return
-        if (raw > current.length) {
-          const last = current[current.length - 1]
-          const extra = []
-          for (let i = current.length; i < raw; i += 1) extra.push(newLongSegment(last ? last.seconds : 5))
-          setLongForm((prev) => Object.assign({}, prev, { segments: prev.segments.concat(extra) }))
-          return
+        if (!shots.length) throw new Error(uiLang === 'en' ? 'Add at least one shot' : '至少添加 1 个镜头')
+        if (shots.length > STORYBOARD_MAX_SHOTS) throw new Error(uiLang === 'en' ? 'Add at most 64 shots' : '最多支持 64 个镜头')
+        const seedText = String(form.seed || '').trim()
+        if (seedText && seedText !== '-1' && !/^-?\d+$/.test(seedText)) {
+          throw new Error(uiLang === 'en' ? 'The base seed must be an integer' : '基础种子必须是整数')
         }
-        const removed = current.slice(raw)
-        if (removed.some((seg) => String(seg.prompt || '').trim())) {
-          flash('后面还有填了提示词的片段；先在片段列表里清空或删除，再减少片段数量', c.warn)
-          return
-        }
-        setLongForm((prev) => Object.assign({}, prev, { segments: prev.segments.slice(0, raw) }))
-      }
-
-      const setAllLongSeconds = (value) => {
-        const raw = String(value || '').trim()
-        if (!raw) return
-        setLongForm((prev) => Object.assign({}, prev, {
-          segments: prev.segments.map((seg) => Object.assign({}, seg, { seconds: raw })),
-        }))
-      }
-
-      const removeLongSegment = (id) => setLongForm((prev) => (prev.segments.length <= 1
-        ? prev
-        : Object.assign({}, prev, { segments: prev.segments.filter((seg) => seg.id !== id) })))
-
-      const moveLongSegment = (id, delta) => setLongForm((prev) => {
-        const index = prev.segments.findIndex((seg) => seg.id === id)
-        const to = index + delta
-        if (index < 0 || to < 0 || to >= prev.segments.length) return prev
-        const segments = prev.segments.slice()
-        const item = segments.splice(index, 1)[0]
-        segments.splice(to, 0, item)
-        return Object.assign({}, prev, { segments })
+        await ensureEngineForPage(pageId)
+        const name = String(form.name || '').trim() || (defaultNamePrefix('storyboard') + shortStamp())
+        await call('POST', '/storyboard/jobs', {
+          page: pageId,
+          language: uiLang === 'en' ? 'en' : 'zh',
+          name,
+          source: 'storyboard',
+          size: sizeFor({ ratio: form.ratio, mp: form.mp }),
+          audio: form.audio === 'none' ? 'none' : 'generate',
+          seed: seedText,
+          shots,
+        })
+        flash(uiLang === 'en'
+          ? 'Submitted. The shots will be generated in order and combined into one video.'
+          : '已提交。会按镜头顺序生成，完成后合成一条视频。', c.ok)
       })
 
       // A pasted or dropped image is uploaded to the Host, saved under
@@ -10361,13 +10815,53 @@ const normalizeRefSlots = (refs, limit) => {
         setCheckingUpdate(true)
         try {
           const info = await call('GET', '/update')
-          if (info.error) throw new Error('检查失败：' + info.error)
-          if (!info.installed) throw new Error('读不到本地 tela 版本')
+          if (info.error) {
+            throw new Error(uiLang === 'en'
+              ? 'Tela engine update check failed: ' + info.error
+              : '检查 Tela 引擎更新失败：' + info.error)
+          }
+          if (!info.installed) {
+            throw new Error(uiLang === 'en'
+              ? 'Could not read the local Tela engine version'
+              : '读不到本地 Tela 引擎版本')
+          }
           flash(info.upToDate
-            ? '已是最新 v' + info.installed
-            : '发现新版本 v' + info.latest + '（当前 v' + info.installed + '）')
+            ? (uiLang === 'en'
+                ? 'Tela engine is up to date (v' + info.installed + ')'
+                : 'Tela 引擎已是最新 v' + info.installed)
+            : (uiLang === 'en'
+                ? 'Tela engine update available: v' + info.latest + ' (current v' + info.installed + ')'
+                : 'Tela 引擎有新版本 v' + info.latest + '（当前 v' + info.installed + '）'),
+            info.upToDate ? c.ok : c.warn)
         } finally {
           setCheckingUpdate(false)
+        }
+      })
+
+      const checkPluginUpdate = () => run(async () => {
+        setCheckingPluginUpdate(true)
+        try {
+          const info = await call('GET', '/plugin-update')
+          if (info.error) {
+            throw new Error(uiLang === 'en'
+              ? 'Plugin update check failed: ' + info.error
+              : '检查插件更新失败：' + info.error)
+          }
+          if (!info.installed || !info.latest) {
+            throw new Error(uiLang === 'en'
+              ? 'Could not compare the plugin version'
+              : '无法比较插件版本')
+          }
+          flash(info.upToDate
+            ? (uiLang === 'en'
+                ? 'Workbench plugin is up to date (v' + info.installed + ')'
+                : 'Tela 工作台插件已是最新 v' + info.installed)
+            : (uiLang === 'en'
+                ? 'Workbench plugin update available: v' + info.latest + ' (current v' + info.installed + ')'
+                : 'Tela 工作台插件有新版本 v' + info.latest + '（当前 v' + info.installed + '）'),
+            info.upToDate ? c.ok : c.warn)
+        } finally {
+          setCheckingPluginUpdate(false)
         }
       })
 
@@ -10393,516 +10887,391 @@ const normalizeRefSlots = (refs, limit) => {
       const log = state ? state.log : []
       const modelPages = (state && state.modelPages) || {}
 
-      const longFilmInfo = (state && state.longFilm) || {
-        running: false, stage: '', index: 0, total: 0, clips: [], error: '',
-        output: '', outputName: '', currentJobId: '', cancelRequested: false, cancelled: false, mode: '',
-      }
-      const longFilmJob = longFilmInfo.currentJobId
-        ? jobs.find((job) => job.id === longFilmInfo.currentJobId)
-        : null
-      const longFilmFinishedAt = longFilmInfo.finishedAt || 0
-      React.useEffect(() => {
-        if (!longFilmFinishedAt) return undefined
-        // quickState does not carry the output list; refresh once the run ends
-        // so the finished long video shows up in the record area.
-        refresh()
-        return undefined
-      }, [longFilmFinishedAt, refresh])
-      const longShotOf = (segment) => Object.assign({}, segment, {
-        ratio: longForm.ratio, mp: longForm.mp, audio: longForm.audio,
-        manual: false, sizeText: '', framesText: '',
-      })
-      const longMode = longForm.mode === 'manual' ? 'manual' : 'auto'
-      const longPlan = longForm.plan && Array.isArray(longForm.plan.segments) ? longForm.plan : null
-      const longPlanSummaryText = () => {
-        if (!longPlan) return ''
-        const en = uiLang === 'en'
-        const plan = longPlan
-        const lines = []
-        lines.push((en ? 'Plan mode: ' : '规划模式：')
-          + (longForm.planMode === 'firstframe'
-            ? (en ? 'first frame' : '首帧')
-            : (en ? 'text only' : '纯文字')))
-        const totalFrames = plan.segments.reduce((sum, segment) => sum + (Number(segment.frames) || 0), 0)
-        lines.push((en ? 'Clips: ' : '片段数：') + plan.segments.length
-          + (en ? ' · ' : ' · 总时长约 ') + (totalFrames / 24).toFixed(2) + (en ? ' s' : ' 秒'))
-        if (Array.isArray(plan.characters) && plan.characters.length) {
-          lines.push('', en ? 'Characters:' : '角色：')
-          plan.characters.forEach((item) => lines.push('- ' + item))
-        }
-        if (plan.setting) lines.push('', (en ? 'Setting: ' : '场景：') + plan.setting)
-        if (plan.lighting) lines.push((en ? 'Lighting: ' : '光线：') + plan.lighting)
-        if (plan.camera) lines.push((en ? 'Camera: ' : '镜头：') + plan.camera)
-        if (plan.audio) lines.push((en ? 'Audio: ' : '声音：') + plan.audio)
-        if (Array.isArray(plan.anchors) && plan.anchors.length) {
-          lines.push((en ? 'Anchors: ' : '锚点：') + plan.anchors.join(', '))
-        }
-        plan.segments.forEach((segment, index) => {
-          lines.push('', (en ? 'Clip ' : '片段 ') + (index + 1)
-            + ' · ' + segment.frames + (en ? ' frames' : ' 帧')
-            + ' / ' + (Number(segment.frames) / 24).toFixed(2) + (en ? ' s' : ' 秒'))
-          lines.push((en ? 'Start: ' : '起始：') + segment.start)
-          lines.push((en ? 'Beat: ' : '动作：') + segment.beat)
-          lines.push((en ? 'End: ' : '结束：') + segment.end)
-        })
-        return lines.join('\n')
-      }
-      const longPromptMissing = longForm.segments.findIndex((seg) => !String(seg.prompt || '').trim())
       const imageBusyNow = Boolean(state && state.imageBusy)
       const upscalesActiveNow = Boolean(state && Array.isArray(state.upscales)
         && state.upscales.some((row) => row.status === 'running' || row.status === 'queued' || row.status === 'orphan'))
-      const longProblems = []
-      if (longMode === 'auto') {
-        if (!longPlan) {
-          longProblems.push(uiLang === 'en' ? 'Generate the AI plan first' : '先生成 AI 动态计划')
-        } else {
-          if (longPlan.segments.length < 2) {
-            longProblems.push(uiLang === 'en' ? 'The plan needs at least 2 clips' : '计划至少需要 2 个片段')
-          }
-          if (longPlan.segments.length > 12) {
-            longProblems.push(uiLang === 'en' ? 'The plan has too many clips (max 12)' : '计划片段太多（最多 12 段）')
-          }
-          if (longForm.planMode === 'firstframe' && !String(longForm.first || '').trim()) {
-            longProblems.push(uiLang === 'en'
-              ? 'Upload the first frame for clip 1, or regenerate the plan with text-only mode'
-              : '先上传「第 1 段首帧」，或改用纯文字规划重新生成计划')
-          }
-        }
-      } else {
-        if (longForm.segments.length < 2) longProblems.push('至少需要 2 个片段')
-        if (longPromptMissing >= 0) longProblems.push('第 ' + (longPromptMissing + 1) + ' 段还没有提示词')
-      }
-      if ((((modelPages.fl || {}).summary || {}).kind) === 'latent') {
-      longProblems.push('长视频暂不支持二采，请先在首尾帧页切回 Pika H3 或其他 H3')
-      }
-      if (imageBusyNow) longProblems.push('图片生成还在占用引擎，等它完成后再开始长视频')
-      if (upscalesActiveNow) longProblems.push('超分还在使用显卡，等它完成后再开始长视频')
-      const longStartBlocked = Boolean(longFilmInfo.running) || Boolean(longPromptBusy) || longProblems.length > 0
-      const workInProgress = Boolean(longFilmInfo.running
+      const workInProgress = Boolean(longPromptBusy
         || jobs.some((job) => job.status !== 'completed' && job.status !== 'failed')
         || imageBusyNow
         || upscalesActiveNow)
-      const smallAction = {
-        padding: '5px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
-        border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-      }
-      const longTextArea = {
-        width: '100%', minHeight: 130, padding: '8px 10px', borderRadius: 8, fontSize: 13,
-        fontFamily: mono, color: c.text, background: c.layer1,
-        border: '1px solid ' + c.borderStrong, resize: 'vertical', boxSizing: 'border-box',
-      }
-      const segmentAction = {
-        padding: '4px 10px', borderRadius: 7, fontSize: 11.5, cursor: 'pointer',
-        border: '1px solid ' + c.borderStrong, background: c.layer1, color: c.text,
-      }
-      const longSectionStyle = {
+      const storyboardSectionStyle = {
         border: '1px solid ' + c.borderStrong, borderRadius: 12, background: c.layer1,
         boxShadow: '0 1px 3px rgba(0,0,0,0.07)', padding: 14, display: 'grid', gap: 10,
       }
-      const longPrimary = {
+      const storyboardTextArea = {
+        width: '100%', minHeight: 48, padding: '8px 10px', borderRadius: 8, fontSize: 13,
+        fontFamily: mono, color: c.text, background: c.layer1,
+        border: '1px solid ' + c.borderStrong, resize: 'vertical', boxSizing: 'border-box',
+      }
+      const storyboardPrimary = {
         padding: '8px 18px', borderRadius: 8, fontSize: 13, cursor: 'pointer',
         border: '1px solid transparent', background: c.brand, color: 'var(--dsw-alias-bg-base)',
         fontWeight: 600,
       }
-      const longSectionTitle = (number, title, hint) => h('div', {
-        style: { display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
-      },
-      h('span', { style: { fontSize: 13, fontWeight: 600, color: c.text } }, number + '. ' + title),
-      hint ? h('span', { style: { fontSize: 11.5, color: c.text2 } }, hint) : null)
-      const longSecondValues = longForm.segments.map((seg) => String(seg.seconds))
-      const longUniformSeconds = longSecondValues.every((value) => value === longSecondValues[0])
-        ? longSecondValues[0] : ''
-      const longTotalSeconds = longForm.segments
-        .reduce((sum, seg) => sum + framesFor(longShotOf(seg)) / 24, 0)
-      const finishedLongVideos = (outputs || [])
-        .filter((file) => (file.meta && file.meta.source === 'long-video')
-          || /^(?:长视频|long-video)-\d{4}-\d{4}(?:_\d+)?\.mp4$/i.test(String(file.name || '')))
-        .slice(0, 1)
-      const longVideoView = () => h('div', { style: { display: 'grid', gap: 14 } },
-        h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' } },
-          h('div', { style: { fontSize: 14, fontWeight: 600, color: c.text } }, '长视频'),
-          h('div', { style: { fontSize: 11.5, color: c.text2 } }, '多段自动串行生成，最后拼成一条；使用首尾帧功能当前选中的 FL2VA 模型版本')),
-        h('section', { style: longSectionStyle },
-          longSectionTitle(1, '首帧图与整体想法', '第 1 段可以只用文字，也可以用一张图当开头；后面的片段自动接上一段的最后一帧'),
-          h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
-            h('span', { style: { fontSize: 12, fontWeight: 600, color: c.text } },
-              uiLang === 'en' ? 'Generation mode' : '生成方式'),
-            h('select', {
-              value: longMode,
-              disabled: longPromptBusy || longFilmInfo.running,
-              onChange: (event) => setLongForm((prev) => Object.assign({}, prev, {
-                mode: event.target.value === 'manual' ? 'manual' : 'auto',
-              })),
-              style: {
-                padding: '6px 10px', borderRadius: 8, fontSize: 12.5, color: c.text,
-                background: c.layer1, border: '1px solid ' + c.borderStrong, boxSizing: 'border-box',
-              },
-            },
-            h('option', { value: 'auto' }, uiLang === 'en' ? 'AI dynamic (default)' : 'AI 动态（默认）'),
-            h('option', { value: 'manual' }, uiLang === 'en' ? 'Manual storyboard' : '手动分镜')),
-            longMode === 'auto'
-              ? h('span', { style: { fontSize: 11.5, color: c.text2 } },
-                uiLang === 'en'
-                  ? 'The AI chooses clip count and clip frames; prompts are written one by one from the real tail frame during generation.'
-                  : 'AI 自行决定段数和每段帧数；生成时按实际尾帧逐段写提示词')
-              : null),
-          h('div', { style: { display: 'flex', gap: 18, alignItems: 'flex-start', flexWrap: 'wrap' } },
-            h('div', { style: { flex: '0 0 auto', display: 'grid', gap: 6 } },
-              h(ImageSlot, {
-              label: '第 1 段首帧（可选）',
-              file: longForm.first,
-              active: longSlot,
-              onSelect: () => setLongSlot(true),
-                onFile: uploadLongFirst,
-                onOpen: () => { if (longForm.first) setZoom({ path: longForm.first }) },
-                onMeta: () => undefined,
-                onClear: () => setLongForm((prev) => Object.assign({}, prev, { first: '' })),
-              }),
-              h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.7, maxWidth: 190 } },
-                uiLang === 'en'
-                  ? "Used by the first-frame plan and manual storyboard for clip 1; the text-only plan ignores it. Drag in, click, or press Ctrl+V to paste; later clips continue from the previous clip's last frame."
-                  : '用于「AI 根据首帧规划」和手动分镜的第 1 段；纯文字规划不使用这张图。拖入、点击上传、Ctrl+V 粘贴都可以；后面的片段自动接上一段最后一帧。')),
-            h('div', { style: { flex: '1 1 340px', minWidth: 280, display: 'grid', gap: 8 } },
-              field('名称（可选）', input({
-                value: longForm.name,
-                placeholder: '比如：雨夜街头；留空自动用时间命名',
-                onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { name: event.target.value })),
-              })),
-              h('div', { style: { display: 'grid', gap: 6 } },
-                h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } }, '整体想法（你写一句或一段故事）'),
-                h('textarea', {
-                  value: longForm.idea,
-                  placeholder: '比如：一个女生在雨夜街头等人，看到男生走来，两人一起转身离开。',
-                  onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { idea: event.target.value })),
-                  style: Object.assign({}, longTextArea, { minHeight: 76 }),
-                })),
-              longMode === 'manual'
-                ? h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 } },
-                  field('片段数量（2–12）', h(NumberBox, {
-                    min: 2, max: 12, step: 1, value: longForm.segments.length, onCommit: setLongSegmentCount,
-                  })),
-                  field('每段时长（秒）', h(NumberBox, {
-                    min: 0.2, max: 15, step: 0.1, value: longUniformSeconds,
-                    placeholder: longUniformSeconds === '' ? '各段不同' : '',
-                    onCommit: setAllLongSeconds,
-                  })))
-                : null,
-              longMode === 'manual'
-                ? h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.7 } },
-                  uiLang === 'en'
-                    ? 'Clips: ' + longForm.segments.length + ' · total about ' + longTotalSeconds.toFixed(2)
-                      + ' s; each clip 0.2–15 s (5–15 s recommended); edit the prompts directly in manual mode.'
-                    : '共 ' + longForm.segments.length + ' 段 · 总时长约 ' + longTotalSeconds.toFixed(2)
-                      + ' 秒；每段 0.2–15 秒（建议 5–15 秒）；手动模式请直接编辑下方提示词')
-                : null,
-              longMode === 'auto'
-                ? h('div', { style: { display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' } },
-                  h('button', {
-                    type: 'button',
-                    disabled: longPromptBusy || longFilmInfo.running,
-                    onClick: () => longWriteSegments(false),
-                    title: uiLang === 'en'
-                      ? 'Plan without using the first frame; clip 1 is generated from the plan only'
-                      : '纯文字规划不使用首帧，第 1 段只按计划生成',
-                    style: Object.assign({}, longPrimary, {
-                      opacity: longPromptBusy || longFilmInfo.running ? 0.55 : 1,
-                      cursor: longPromptBusy || longFilmInfo.running ? 'default' : 'pointer',
-                    }),
-                  }, longPromptBusy
-                    ? (uiLang === 'en' ? 'AI is planning…' : 'AI 正在规划…')
-                    : (longPlan
-                      ? (uiLang === 'en' ? 'Re-plan (text)' : '重新规划（纯文字）')
-                      : (uiLang === 'en' ? 'Text-only AI plan' : '纯文字 AI 规划'))),
-                  h('button', {
-                    type: 'button',
-                    disabled: longPromptBusy || longFilmInfo.running,
-                    onClick: () => longWriteSegments(true),
-                    title: longForm.first
-                      ? (uiLang === 'en'
-                        ? 'Send the first frame to the AI so the plan starts from it'
-                        : '把第 1 段首帧发给 AI，让计划从这张图开始')
-                      : (uiLang === 'en'
-                        ? 'No first frame yet; click to get a reminder'
-                        : '还没有上传首帧，点击后会提示先上传'),
-                    style: Object.assign({}, longPrimary, {
-                      opacity: longPromptBusy || longFilmInfo.running ? 0.55 : 1,
-                      cursor: longPromptBusy || longFilmInfo.running ? 'default' : 'pointer',
-                    }),
-                  }, longPromptBusy
-                    ? (uiLang === 'en' ? 'AI is planning…' : 'AI 正在规划…')
-                    : (longPlan
-                      ? (uiLang === 'en' ? 'Re-plan (first frame)' : '重新规划（根据首帧）')
-                      : (uiLang === 'en' ? 'AI plan from first frame' : 'AI 根据首帧规划'))),
-                  h(PromptProfileMenuButton, {
-                    group: 'long',
-                    profile: activePromptProfile('long'),
-                    profiles: promptProfilesForGroup('long'),
-                    unified: true,
-                    onSelectProfile: (id) => changePromptProfile('long', id),
-                    onManage: () => openPromptManager('long'),
-                    panelRef: panelRootRef,
-                  }),
-                  h('span', { style: { fontSize: 11.5, color: c.text2 } },
-                    '台词保留原文语言，不翻译'))
-                : null),
-            )),
-        h('section', { style: longSectionStyle },
-          longMode === 'auto'
-            ? longSectionTitle(2,
-              uiLang === 'en' ? 'AI dynamic plan and picture settings' : 'AI 动态计划与画面设置',
-              longPlan
-                ? (uiLang === 'en'
-                  ? 'Review the AI-chosen clip count and lengths; each prompt is written from the real tail frame during generation.'
-                  : '先检查 AI 决定的段数和时长；生成时每段提示词会按实际尾帧写出。')
-                : (uiLang === 'en'
-                  ? 'Generate an AI plan with the buttons above.'
-                  : '先用上面的 AI 规划按钮生成计划。'))
-            : longSectionTitle(2, '分段长文与画面设置', '先检查或手动修改长文，再设置全片共用的画面参数'),
-          longMode === 'manual'
-            ? h('div', { style: { display: 'grid', gap: 6 } },
-              h('span', { style: { fontSize: 12, fontWeight: 600, color: c.text } }, '分段长文（每段以「片段1：」「片段2：」开头）'),
-              h('textarea', {
-                value: longForm.master,
-                placeholder: uiLang === 'en'
-                  ? 'You can write or edit it yourself:\nClip 1:\nintegrated_multimodal_description: ...\n\nClip 2:\n...'
-                  : '也可以自己写 / 修改：\n片段1：\nintegrated_multimodal_description: ...\n\n片段2：\n...',
-                onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { master: event.target.value })),
-                style: Object.assign({}, longTextArea, { minHeight: 190 }),
-              }))
-            : longPlan
-              ? h('div', { style: { display: 'grid', gap: 6 } },
-                h('span', { style: { fontSize: 12, fontWeight: 600, color: c.text } },
-                  uiLang === 'en' ? 'AI dynamic plan (read-only)' : 'AI 动态计划（只读）'),
-                h('textarea', {
-                  value: longPlanSummaryText(),
-                  readOnly: true,
-                  style: Object.assign({}, longTextArea, { minHeight: 190 }),
-                }))
-              : null,
-          h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12, alignItems: 'end' } },
-            field('画面比例', h('select', {
-              value: longForm.ratio,
-              onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { ratio: event.target.value })),
-              style: {
-                padding: '7px 10px', borderRadius: 8, fontSize: 13, color: c.text,
-                background: c.layer1, border: '1px solid ' + c.borderStrong, boxSizing: 'border-box',
-              },
-            }, RATIOS.map(([label]) => h('option', { key: label, value: label }, label)))),
-            field('清晰度（MP）', input({
-              type: 'number', step: '0.1', min: '0.1', value: longForm.mp,
-              onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { mp: event.target.value })),
-            })),
-            field('音频', h('select', {
-              value: longForm.audio,
-              onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { audio: event.target.value })),
-              style: {
-                padding: '7px 10px', borderRadius: 8, fontSize: 13, color: c.text,
-                background: c.layer1, border: '1px solid ' + c.borderStrong, boxSizing: 'border-box',
-              },
-            }, [['generate', '生成音频'], ['none', '无音频']].map(([value, label]) => h('option', { key: value, value }, label))))),
-          h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.7 } },
-            longMode === 'auto'
-              ? (uiLang === 'en'
-                ? "Picture ratio / resolution / audio are shared by the whole video; the AI plan sets each clip's length."
-                : '画面比例 / 清晰度 / 音频是全片共用的；每段时长由 AI 计划决定。')
-              : '画面比例 / 清晰度 / 音频 是全片共用的；每一段的时长在下面的片段卡片里单独设置。')),
-        longMode === 'manual' ? h('section', { style: longSectionStyle },
-          longSectionTitle(3, '拆分并编辑片段', '把长文拆成片段，检查后一次性生成整条长视频'),
-          h('div', { style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' } },
-            h('button', {
-              type: 'button', disabled: !String(longForm.master || '').trim(), onClick: splitLongMaster,
-              style: Object.assign({}, longPrimary, {
-                padding: '9px 22px', fontSize: 14,
-                opacity: !String(longForm.master || '').trim() ? 0.55 : 1,
-                cursor: !String(longForm.master || '').trim() ? 'default' : 'pointer',
-              }),
-            }, '拆分长文到片段'),
-            h('span', { style: { fontSize: 11.5, color: c.text2 } },
-              '点一下，自动拆成片段并填到下面的提示词框')),
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-            h('div', { style: { fontSize: 12.5, fontWeight: 600, color: c.text } }, '片段列表'),
-            h('div', { style: { fontSize: 11.5, color: c.text2, flex: 1 } }, '共 ' + longForm.segments.length + ' 段的 H3 三段式提示词'),
-            h('button', { type: 'button', onClick: addLongSegment, style: smallAction }, '添加片段')),
-          h('div', { style: { display: 'grid', gap: 10 } },
-            longForm.segments.map((segment, index) => {
-              const shot = longShotOf(segment)
-              const frames = framesFor(shot)
-              return h('div', {
-                key: segment.id,
-                style: {
-                  border: '1px solid ' + c.border, borderRadius: 10, background: c.layer1,
-                  padding: 10, display: 'grid', gap: 8,
-                },
-              },
-              h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-                h('span', { style: { fontSize: 12.5, fontWeight: 600, color: c.text } }, '片段 ' + (index + 1)),
-                index === 0
-                  ? h('span', { style: { fontSize: 11, color: c.text2 } },
-                    longForm.first ? '首帧：已上传' : '首帧：不用（纯文字开头）')
-                  : h('span', { style: { fontSize: 11, color: c.text2 } }, '首帧：自动接上一段尾帧'),
-                h('div', { style: { flex: 1 } }),
-                h('button', {
-                  type: 'button', disabled: index === 0, onClick: () => moveLongSegment(segment.id, -1),
-                  style: Object.assign({}, segmentAction, {
-                    opacity: index === 0 ? 0.55 : 1, cursor: index === 0 ? 'default' : 'pointer',
-                  }),
-                }, '上移'),
-                h('button', {
-                  type: 'button', disabled: index === longForm.segments.length - 1,
-                  onClick: () => moveLongSegment(segment.id, 1),
-                  style: Object.assign({}, segmentAction, {
-                    opacity: index === longForm.segments.length - 1 ? 0.55 : 1,
-                    cursor: index === longForm.segments.length - 1 ? 'default' : 'pointer',
-                  }),
-                }, '下移'),
-                h('button', { type: 'button', onClick: () => removeLongSegment(segment.id), style: segmentAction }, '删除')),
-              h('div', { style: { display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' } },
-                field('时长（秒）', h(NumberBox, {
-                  min: 0.2, max: 15, step: 0.1, value: segment.seconds,
-                  onCommit: (number) => patchLongSegment(segment.id, { seconds: number }),
-                })),
-                h('span', { style: { fontSize: 11.5, color: c.text2, paddingBottom: 8 } },
-                  '实际 ' + frames + ' 帧 / ' + (frames / 24).toFixed(2) + ' 秒；提示词时间范围要写到 '
-                    + (frames / 24).toFixed(2) + ' s')),
-              h('textarea', {
-                value: segment.prompt,
-                placeholder: uiLang === 'en'
-                  ? 'Standard H3 three-part prompt; paste it directly, or write above and split'
-                  : '标准 H3 三段式提示词；可以直接粘贴，或在上面手动编写后拆分',
-                onChange: (event) => patchLongSegment(segment.id, { prompt: event.target.value }),
-                style: Object.assign({}, longTextArea, { minHeight: 140 }),
-              }))
-            })),
-          h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.7 } },
-            '顺序就是拼接顺序；每段时长可单独改。尺寸、比例、音频全体共用，尺寸或编码不一致时会自动重新编码合并。')) : null,
-        h('section', { style: longSectionStyle },
-          longSectionTitle(4, '正在生成 / 已完成的视频', '下面的列表会随生成进度自动更新'),
-          !longFilmInfo.running ? h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
-            h('button', {
-              type: 'button', disabled: longStartBlocked, onClick: startLongFilm,
-              style: Object.assign({}, longPrimary, {
-                opacity: longStartBlocked ? 0.55 : 1,
-                cursor: longStartBlocked ? 'default' : 'pointer',
-              }),
-            }, '开始生成长视频'),
-            longProblems.length ? h('span', { style: { fontSize: 11.5, color: c.text2 } }, longProblems.join('；')) : null) : null,
-          !longFilmInfo.running
-            ? h(SubmitEngineHint, {
-                pageId: 'fl', taskLabel: '长视频', pages: modelPages,
-                engine, workRunning: workInProgress,
-              })
-            : null,
-          longFilmInfo.running ? h('div', {
+      const storyboardAction = {
+        padding: '4px 10px', borderRadius: 7, fontSize: 11.5, cursor: 'pointer',
+        border: '1px solid ' + c.borderStrong, background: c.layer1, color: c.text,
+      }
+      const storyboardSelectStyle = {
+        padding: '7px 10px', borderRadius: 8, fontSize: 13, color: c.text,
+        background: c.layer1, border: '1px solid ' + c.borderStrong, boxSizing: 'border-box',
+      }
+      const storyboardView = () => {
+        const en = uiLang === 'en'
+        const board = longForm
+        const shots = Array.isArray(board.shots) ? board.shots : []
+        let totalSeconds = 0
+        shots.forEach((shot) => {
+          const value = Number(shot.seconds)
+          if (Number.isFinite(value) && value > 0) totalSeconds += value
+        })
+        const allDurationsFilled = shots.length > 0 && shots.every((shot) => {
+          const value = Number(shot.seconds)
+          return Number.isFinite(value) && value > 0
+        })
+        const modelSummary = (modelPages[storyPipeline] || {}).summary || {}
+        const latentBlocked = modelSummary.kind === 'latent'
+        const storyboardJobs = jobs.filter((job) => job.kind === 'storyboard'
+          && job.storyboardPipeline === storyPipeline)
+        const compactButtonStyle = { height: 30, padding: '0 12px' }
+        const aiButtonStyle = Object.assign({}, PROMPT_BUTTON_STYLE, compactButtonStyle, {
+          background: c.brand, color: 'var(--dsw-alias-bg-base)', border: '1px solid transparent',
+        })
+        const titleRow = (number, title, hint) => h('div', {
+          style: { display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
+        },
+        h('span', { style: { fontSize: 13, fontWeight: 600, color: c.text } }, number + '. ' + title),
+        hint ? h('span', { style: { fontSize: 11.5, color: c.text2 } }, hint) : null)
+        const colorBlock = (content) => h('div', {
+          style: {
+            padding: '8px 10px', borderRadius: 8, border: '1px solid ' + c.error,
+            background: c.layer2, color: c.error, fontSize: 12, lineHeight: 1.65,
+          },
+        }, content)
+        const section = (number, title, hint, ...children) => h('section', {
+          style: storyboardSectionStyle,
+        }, titleRow(number, title, hint), ...children)
+        const shotCard = (shot, index) => {
+          const refs = Array.isArray(shot.refs) ? shot.refs : []
+          const refCounts = { image: 0, video: 0, audio: 0 }
+          const refEntries = refs.map((file, refIndex) => {
+            const kind = storyboardRefKind(file)
+            if (kind) refCounts[kind] += 1
+            return { file, refIndex, kind, number: refCounts[kind] || 0 }
+          })
+          const detailLabel = en
+            ? 'More settings: first/last frame, references, advanced options'
+            : '更多设置：首帧、尾帧、参考素材、高级参数'
+          const askRemove = () => {
+            const hasContent = Boolean(String(shot.prompt || '').trim() || shot.first || shot.last || refs.length)
+            if (hasContent && !window.confirm(en ? 'Delete this shot?' : '删除这个镜头？')) return
+            removeStoryboardShot(shot.id)
+          }
+          const imageSlot = (fieldName, label) => h(ImageSlot, {
+            label,
+            file: shot[fieldName],
+            active: Boolean(storyboardImageTarget
+              && storyboardImageTarget.pipeline === storyPipeline
+              && storyboardImageTarget.shotId === shot.id
+              && storyboardImageTarget.field === fieldName),
+            onSelect: () => setStoryboardImageTarget({ pipeline: storyPipeline, shotId: shot.id, field: fieldName }),
+            onFile: (file) => uploadStoryboardImage(storyPipeline, shot.id, fieldName, file),
+            onOpen: () => { if (shot[fieldName]) setZoom({ path: shot[fieldName] }) },
+            onMeta: () => undefined,
+            onClear: () => patchStoryboardShot(shot.id, { [fieldName]: '' }),
+            accept: 'image/png,image/jpeg,image/webp',
+          })
+          return h('div', {
+            key: shot.id,
             style: {
-              padding: '10px 12px', borderRadius: 10, border: '1px solid ' + c.borderStrong,
-              background: c.layer2, display: 'grid', gap: 8,
+              border: '1px solid ' + c.border, borderRadius: 10, background: c.layer2,
+              padding: 10, display: 'grid', gap: 8,
             },
           },
-          h('div', { style: { fontSize: 12.5, fontWeight: 600, color: c.text } },
-            '正在跑：' + (longFilmInfo.stage || '准备') + '（'
-              + Math.min(longFilmInfo.index + 1, longFilmInfo.total || 1) + ' / ' + (longFilmInfo.total || 0) + '）'),
-          longFilmJob ? h('div', { style: { fontSize: 11.5, color: c.text2, fontFamily: mono } },
-            '当前任务 ' + (longFilmJob.status || '') + ' · ' + Math.round(longFilmJob.progress || 0) + '%'
-              + (longFilmJob.error ? ' · ' + longFilmJob.error : '')) : null,
-          h('div', { style: { fontSize: 11.5, color: c.text2 } },
-            '已完成 ' + (longFilmInfo.clips || []).length + ' 段'
-              + (longFilmInfo.cancelRequested ? ' · 已请求停止（当前段跑完后停）' : '')),
-          h('div', { style: { display: 'flex', gap: 8 } },
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+            h('div', { style: { fontSize: 12.5, fontWeight: 600, color: c.text } },
+              (en ? 'Shot ' : '镜头 ') + (index + 1)),
+            index > 0
+              ? h('label', {
+                  title: en
+                    ? 'Continue from the previous shot. A first frame overrides this.'
+                    : '勾选后从上一镜结尾继续；填了首帧就以首帧为准。',
+                  style: {
+                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                    fontSize: 11.5, color: c.text2, cursor: 'pointer',
+                  },
+                },
+                h('input', {
+                  type: 'checkbox', checked: shot.chain !== false, disabled: longPromptBusy,
+                  onChange: (event) => patchStoryboardShot(shot.id, { chain: event.target.checked }),
+                }),
+                en ? 'Continue from the previous shot' : '接着上一镜结尾')
+              : h('span', { style: { fontSize: 11.5, color: c.text2 } }, en ? 'First shot' : '第一镜'),
+            h('div', { style: { flex: 1 } }),
             h('button', {
-              type: 'button', disabled: Boolean(longFilmInfo.cancelRequested), onClick: cancelLongFilm,
-              style: Object.assign({}, smallAction, {
-                opacity: longFilmInfo.cancelRequested ? 0.55 : 1,
-                cursor: longFilmInfo.cancelRequested ? 'default' : 'pointer',
+              type: 'button', disabled: index === 0 || busy || longPromptBusy,
+              title: en ? 'Move up' : '上移',
+              onClick: () => moveStoryboardShot(shot.id, -1),
+              style: Object.assign({}, storyboardAction, {
+                opacity: index === 0 || busy || longPromptBusy ? 0.45 : 1,
               }),
-            }, '停止长视频'))) : null,
-          !longFilmInfo.running && (longFilmInfo.stage || longFilmInfo.error || longFilmInfo.output)
-            ? h('div', {
-              style: {
-                padding: '10px 12px', borderRadius: 10, border: '1px solid ' + c.borderStrong,
-                background: c.layer2, display: 'grid', gap: 8,
-              },
+            }, '↑'),
+            h('button', {
+              type: 'button', disabled: index === shots.length - 1 || busy || longPromptBusy,
+              title: en ? 'Move down' : '下移',
+              onClick: () => moveStoryboardShot(shot.id, 1),
+              style: Object.assign({}, storyboardAction, {
+                opacity: index === shots.length - 1 || busy || longPromptBusy ? 0.45 : 1,
+              }),
+            }, '↓'),
+            h('button', {
+              type: 'button', disabled: busy || longPromptBusy,
+              onClick: askRemove,
+              style: Object.assign({}, storyboardAction, {
+                opacity: busy || longPromptBusy ? 0.45 : 1,
+              }),
+            }, en ? 'Delete' : '删除')),
+          h('textarea', {
+            value: shot.prompt, disabled: longPromptBusy,
+            placeholder: en
+              ? 'What happens in this shot, how the camera moves, and what we hear.'
+              : '这一镜拍什么、镜头怎么动、有什么声音，写在这里。',
+            onChange: (event) => patchStoryboardShot(shot.id, { prompt: event.target.value }),
+            style: Object.assign({}, storyboardTextArea, { minHeight: 112 }),
+          }),
+          h('div', { style: { display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' } },
+            h('div', { style: { width: 160 } },
+              field(en ? 'Duration (seconds)' : '时长（秒）', input({
+                type: 'number', min: '0.1', step: '0.1', value: shot.seconds,
+                placeholder: en ? 'e.g. 5' : '例如 5',
+                disabled: longPromptBusy,
+                onChange: (event) => patchStoryboardShot(shot.id, { seconds: event.target.value }),
+              })))),
+            h('div', { style: { width: 220 } },
+              field(en ? 'This shot\'s seed (optional)' : '本镜种子（可不填）', input({
+                type: 'number', step: '1', value: shot.seed,
+                placeholder: en ? 'uses the video seed' : '不填就沿用全片种子',
+                disabled: longPromptBusy,
+                onChange: (event) => patchStoryboardShot(shot.id, { seed: event.target.value }),
+              }))),
+          h('details', {
+            style: {
+              border: '1px solid ' + c.border, borderRadius: 8, padding: '8px 10px', background: c.layer1,
             },
-            longFilmInfo.error ? h('div', { style: { fontSize: 12, color: c.error } }, '失败：' + longFilmInfo.error) : null,
-            longFilmInfo.cancelled ? h('div', { style: { fontSize: 12, color: c.warn } },
-              '已停止；已经完成的段落保留在视频库。') : null,
-            longFilmInfo.output ? h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
-              h('span', { style: { fontSize: 12, color: c.text } },
-                '已合并：' + (longFilmInfo.outputName || String(longFilmInfo.output).split(/[\\/]/).pop())
-                  + (longFilmInfo.mode === 'reencode' ? '（参数不一致，已重新编码）' : (longFilmInfo.mode === 'copy' ? '（无损拼接）' : ''))),
-              h('button', {
-                type: 'button',
-                onClick: () => setPlaying({
-                  name: longFilmInfo.outputName || '长视频',
-                  url: API + '/clip?path=' + encodeURIComponent(longFilmInfo.output),
-                  saved: true, path: longFilmInfo.output,
-                }),
-                style: longPrimary,
-              }, '播放长视频'),
-              h('button', {
-                type: 'button',
-                onClick: () => run(async () => { await call('POST', '/reveal', { path: longFilmInfo.output }) }),
-                style: smallAction,
-              }, '在文件夹中查看')) : null) : null,
-          longFilmInfo.dynamic && Array.isArray(longFilmInfo.prompts)
-            && longFilmInfo.prompts.some((text) => String(text || '').trim())
-            ? h('details', {
-              style: {
-                border: '1px solid ' + c.border, borderRadius: 10, padding: '8px 10px', background: c.layer2,
-              },
+          },
+          h('summary', { style: { cursor: 'pointer', fontSize: 11.5, color: c.text2 } }, detailLabel),
+          h('div', {
+            style: {
+              display: 'grid', gap: 10, marginTop: 8,
+              pointerEvents: longPromptBusy ? 'none' : 'auto',
+              opacity: longPromptBusy ? 0.6 : 1,
             },
-            h('summary', { style: { cursor: 'pointer', fontSize: 12, fontWeight: 600, color: c.text } },
-              uiLang === 'en' ? 'Actual prompts for this run' : '本轮实际提示词'),
-            h('div', { style: { display: 'grid', gap: 8, marginTop: 8 } },
-              longFilmInfo.prompts.map((text, index) => String(text || '').trim()
-                ? h('div', { key: 'long-actual-prompt-' + index, style: { display: 'grid', gap: 4 } },
-                  h('div', { style: { fontSize: 11.5, color: c.text2 } },
-                    (uiLang === 'en' ? 'Clip ' : '片段 ') + (index + 1)),
-                  h('pre', {
-                    style: {
-                      margin: 0, padding: '8px 10px', borderRadius: 8, background: c.layer1,
-                      border: '1px solid ' + c.border, fontSize: 11.5, lineHeight: 1.6,
-                      whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: 240, overflow: 'auto',
-                      fontFamily: mono, color: c.text,
-                    },
-                  }, text))
-                : null)))
-            : null,
+          },
+          h('div', { style: { display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-start' } },
+            imageSlot('first', en ? 'First frame (optional)' : '首帧（可不填）'),
+            imageSlot('last', en ? 'Last frame (optional)' : '尾帧（可不填）')),
+          h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, alignItems: 'start' } },
+            field(en ? 'Prompt strength (CFG)' : '提示词贴合度（CFG）', input({
+              type: 'number', step: '0.1', min: '0.1', value: shot.cfg,
+              placeholder: en ? 'default' : '默认', disabled: longPromptBusy,
+              onChange: (event) => patchStoryboardShot(shot.id, { cfg: event.target.value }),
+            })),
+            field(en ? 'What to avoid (negative prompt)' : '不想出现的内容（负面提示词）', h('textarea', {
+              value: shot.promptNeg, disabled: longPromptBusy,
+              placeholder: en ? 'Optional' : '可不填',
+              onChange: (event) => patchStoryboardShot(shot.id, { promptNeg: event.target.value }),
+              style: Object.assign({}, storyboardTextArea, { minHeight: 36 }),
+            }))),
+          h('div', { style: { display: 'grid', gap: 4 } },
+            field(en ? 'Saved reference module (RefMod, optional)' : '已保存的参考模块（RefMod，可不填）', input({
+              value: shot.refmod, disabled: longPromptBusy,
+              placeholder: en ? 'Module name; leave blank if none' : '模块名称；没有就留空',
+              onChange: (event) => patchStoryboardShot(shot.id, { refmod: event.target.value }),
+            })),
+            h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.6 } },
+              en
+                ? 'If you already have a saved character, scene, or style module, enter its name here. Separate multiple names with commas.'
+                : '如果事先保存过人物、场景或风格模块，可以填名称；多个用逗号分隔。普通生成留空即可。')),
           h('div', { style: { display: 'grid', gap: 6 } },
-            h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } }, '已完成的长视频'),
-            finishedLongVideos.length
-              ? finishedLongVideos.map((file) => h('div', {
-                key: file.path,
-                style: {
-                  display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px', borderRadius: 8,
-                  border: '1px solid ' + c.border, background: c.layer2, fontSize: 12,
+            h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.6 } },
+              en
+                ? 'References for this shot (images, videos, or audio; added in order)'
+                : '参考素材（图片、视频或音频；按添加顺序生效）'),
+            refEntries.length
+              ? h('div', { style: { display: 'grid', gap: 4 } }, refEntries.map((item) => h('div', {
+                  key: item.file + ':' + item.refIndex,
+                  style: {
+                    display: 'flex', alignItems: 'center', gap: 6, padding: '4px 6px',
+                    borderRadius: 6, border: '1px solid ' + c.border, background: c.layer2, fontSize: 11.5,
+                  },
                 },
+                h('span', { style: { color: c.text2, whiteSpace: 'nowrap' } },
+                  item.kind === 'image'
+                    ? (en ? 'Image ' : '图片 ') + item.number
+                    : (item.kind === 'video'
+                      ? (en ? 'Video ' : '视频 ') + item.number
+                      : (en ? 'Audio ' : '音频 ') + item.number)),
+                h('span', {
+                  title: item.file,
+                  style: {
+                    flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap', fontFamily: mono, color: c.text,
+                  },
+                }, String(item.file).split(/[\\/]/).pop()),
+                h('button', {
+                  type: 'button', disabled: longPromptBusy,
+                  title: en ? 'Remove' : '移除',
+                  onClick: () => patchStoryboardShot(shot.id, {
+                    refs: refs.filter((_, at) => at !== item.refIndex),
+                  }),
+                  style: Object.assign({}, storyboardAction, { padding: '2px 8px' }),
+                }, '×'))))
+              : h('div', { style: { fontSize: 11.5, color: c.text2 } },
+                en ? 'No reference files yet' : '还没有参考素材'),
+            h('label', {
+              style: Object.assign({}, storyboardAction, {
+                display: 'inline-flex', alignItems: 'center', cursor: longPromptBusy ? 'default' : 'pointer',
+                opacity: longPromptBusy ? 0.55 : 1,
+              }),
+            },
+            en ? 'Add reference files' : '添加参考素材',
+            h('input', {
+              type: 'file', multiple: true, accept: STORYBOARD_REF_ACCEPT,
+              disabled: longPromptBusy, style: { display: 'none' },
+              onChange: (event) => {
+                const files = Array.from(event.target.files || [])
+                event.target.value = ''
+                uploadStoryboardRefs(storyPipeline, shot.id, files)
               },
-              h('span', {
-                title: file.path,
-                style: {
-                  flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap', fontFamily: mono, color: c.text,
-                },
-              }, file.name),
-              h('span', { style: { fontSize: 11, color: c.text2, whiteSpace: 'nowrap' } },
-                file.at ? new Date(file.at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''),
+            })))))
+          )
+        }
+        return h('div', { style: { display: 'grid', gap: 14 } },
+          h('div', { style: { fontSize: 14, fontWeight: 600, color: c.text } },
+            en ? 'Storyboard' : '分镜剧本'),
+          section(1, en ? 'Story' : '故事', '',
+            h('div', { style: { display: 'grid', gap: 6 } },
+              h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } },
+                en ? 'What do you want to make?' : '想拍什么'),
+              h('textarea', {
+                value: board.idea, disabled: longPromptBusy,
+                placeholder: en
+                  ? 'Write a story, or describe the shots you have in mind. AI can turn it into a full storyboard.'
+                  : '写一句故事，或者按镜头写下你的想法；AI 可以帮你扩写成整份分镜。',
+                onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { idea: event.target.value })),
+                style: Object.assign({}, storyboardTextArea, { minHeight: 90 }),
+              })),
+            h('div', { style: { display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' } },
+              h('div', { style: { flex: '0 1 210px', minWidth: 150 } },
+                field(en ? 'How long? (seconds, optional)' : '希望多长（秒，可不填）', input({
+                  type: 'number', min: '0.1', step: '1', value: board.targetSeconds,
+                  disabled: longPromptBusy, placeholder: en ? 'Let AI decide' : '留空由 AI 决定',
+                  onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { targetSeconds: event.target.value })),
+                }))),
               h('button', {
-                type: 'button',
-                onClick: () => setPlaying({
-                  name: file.name, url: API + '/clip?path=' + encodeURIComponent(file.path),
-                  saved: true, path: file.path,
+                type: 'button', disabled: busy || longPromptBusy, onClick: runStoryboardAi,
+                className: 'tw-btn',
+                title: en ? 'Let AI write the whole storyboard' : '让 AI 按你的想法写出整份分镜',
+                style: Object.assign({}, aiButtonStyle, {
+                  opacity: busy || longPromptBusy ? 0.55 : 1,
+                  cursor: busy || longPromptBusy ? 'default' : 'pointer',
                 }),
-                style: segmentAction,
-              }, '播放'),
+              }, longPromptBusy
+                ? (en ? 'AI is writing the storyboard…' : 'AI 正在写分镜…')
+                : (en ? 'AI expand' : 'AI 扩写')),
+              h(PromptProfileMenuButton, {
+                group: 'long',
+                profile: activePromptProfile('long'),
+                profiles: promptProfilesForGroup('long'),
+                unified: true,
+                buttonStyle: compactButtonStyle,
+                onSelectProfile: (id) => changePromptProfile('long', id),
+                onManage: () => openPromptManager('long'),
+                panelRef: panelRootRef,
+              })),
+            h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.7 } },
+              en
+                ? 'AI writes the whole storyboard, up to 64 shots. It does not read the media you add; add first/last frames, references, and advanced settings per shot afterward. It asks before replacing existing shots.'
+                : 'AI 会写好整份分镜，最多 64 个镜头；不会读取你上传的素材，生成后再逐镜添加首帧、参考素材等。已有镜头时会先确认是否替换。')),
+          section(2, en ? 'Video settings' : '视频设置',
+            en ? 'These settings apply to the whole video.' : '这些设置对整条视频生效。',
+            h('div', { style: { maxWidth: 260 } },
+              field(en ? 'Name (optional)' : '名称（可选）', input({
+                value: board.name,
+                placeholder: en ? 'e.g. Rainy street' : '比如：雨夜街头',
+                onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { name: event.target.value })),
+              }))),
+            h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, alignItems: 'end' } },
+              field(en ? 'Aspect' : '画面比例', h('select', {
+                value: board.ratio, style: storyboardSelectStyle,
+                onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { ratio: event.target.value })),
+              }, RATIOS.map(([label]) => h('option', { key: label, value: label }, label)))),
+              field(en ? 'Resolution (MP)' : '清晰度（MP）', input({
+                type: 'number', step: '0.1', min: '0.1', max: '16', value: board.mp,
+                onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { mp: event.target.value })),
+              })),
+              field(en ? 'Audio' : '音频', h('select', {
+                value: board.audio, style: storyboardSelectStyle,
+                onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { audio: event.target.value })),
+              }, [['generate', en ? 'Generate audio' : '生成音频'], ['none', en ? 'No audio' : '无音频']]
+                .map(([value, label]) => h('option', { key: value, value }, label)))),
+              field(en ? 'Whole-video seed (optional)' : '全片种子（可不填）', input({
+                type: 'number', step: '1', value: board.seed,
+                placeholder: en ? 'random' : '不填就自动随机',
+                onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { seed: event.target.value })),
+              }))),
+            h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.7 } },
+              en
+                ? 'Leave it blank to use a random seed. Each shot can also set its own seed.'
+                : '不填会自动随机；每个镜头也可以单独设置种子。')),
+          section(3, en ? 'Shots' : '镜头', '',
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+              shots.length
+                ? h('div', { style: { fontSize: 12.5, fontWeight: 600, color: c.text } },
+                  en ? shots.length + (shots.length === 1 ? ' shot' : ' shots') : '共 ' + shots.length + ' 个镜头')
+                : null,
+              allDurationsFilled
+                ? h('div', { style: { fontSize: 11.5, color: c.text2 } },
+                  en ? 'About ' + Number(totalSeconds.toFixed(2)) + ' s' : '总时长约 ' + Number(totalSeconds.toFixed(2)) + ' 秒')
+                : null,
+              h('div', { style: { flex: 1 } }),
               h('button', {
-                type: 'button',
-                onClick: () => run(async () => { await call('POST', '/reveal', { path: file.path }) }),
-                style: segmentAction,
-              }, '文件夹')))
-              : h('div', { style: { fontSize: 11.5, color: c.text2 } }, '还没有完成的长视频'))
+                type: 'button', disabled: shots.length >= STORYBOARD_MAX_SHOTS || busy || longPromptBusy,
+                onClick: addStoryboardShot,
+                title: en ? 'Up to 64 shots' : '最多 64 个镜头',
+                style: Object.assign({}, storyboardAction, {
+                  opacity: shots.length >= STORYBOARD_MAX_SHOTS || busy || longPromptBusy ? 0.55 : 1,
+                }),
+              }, en ? '＋ Add shot' : '＋ 添加镜头')),
+            shots.length
+              ? h('div', { style: { display: 'grid', gap: 10 } }, shots.map(shotCard))
+              : h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.7 } },
+                en ? 'No shots yet. Write a story for AI, or add a shot yourself.' : '还没有镜头。可以写故事让 AI 生成，也可以点「添加镜头」自己写。')),
+          section(4, en ? 'Generate' : '生成', '',
+            latentBlocked
+              ? colorBlock(en
+                ? 'The current model does not support storyboards. Switch back to Pika H3 or another H3 model first.'
+                : '当前模型不支持分镜。请切换回 Pika H3 或其他 H3 模型后再试。')
+              : null,
+            h('div', { style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' } },
+              h('button', {
+                type: 'button', disabled: busy || longPromptBusy || latentBlocked || !shots.length,
+                onClick: submitStoryboardJob,
+                style: Object.assign({}, storyboardPrimary, {
+                  opacity: busy || longPromptBusy || latentBlocked || !shots.length ? 0.55 : 1,
+                  cursor: busy || longPromptBusy || latentBlocked || !shots.length ? 'default' : 'pointer',
+                }),
+              }, en ? 'Generate video' : '生成整条视频'),
+              h('span', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.7, flex: '1 1 280px' } },
+                en
+                  ? 'Individual shots are not saved separately.'
+                  : '中间不会单独保存每个镜头。')),
+            storyboardJobs.length
+              ? renderTaskPanel(storyboardJobs, en ? 'Generation history' : '生成记录', undefined, false)
+              : h('div', { style: { fontSize: 11.5, color: c.text2 } },
+                en ? 'Progress and the finished video will appear here.' : '生成后会在这里显示进度和结果。'))
         )
-      )
-
+      }
       // One click, one clip: the segment owns its own submission.
       const submitShot = (shot) => run(async () => {
         if (!shot.prompt.trim()) throw new Error('这一段还没有提示词')
@@ -10917,6 +11286,23 @@ const normalizeRefSlots = (refs, limit) => {
         }
         const refs = ['ref1', 'ref2', 'ref3', 'ref4', 'ref5', 'ref6', 'ref7', 'ref8', 'ref9'].map((key) => shot[key]).filter(Boolean)
         const audios = ['audio1', 'audio2', 'audio3', 'audio4'].map((key) => shot[key]).filter(Boolean)
+        const windowPayload = (() => {
+          if ((pageId !== 'fl' && pageId !== 'ref') || !shot.windowEnabled) return {}
+          if (summary.kind === 'dwd' || summary.kind === 'latent') {
+            throw new Error('当前模型版本（DWD / 二采）不支持自定义长视频分窗，请关闭该选项或切换其他 H3 版本')
+          }
+          const windowFrames = windowFramesTextOf(shot).trim()
+          const windowOverlap = windowOverlapTextOf(shot).trim()
+          if (!/^\d+$/.test(windowFrames) || Number(windowFrames) < 1) throw new Error('窗口帧数必须填写正整数')
+          if (!/^\d+$/.test(windowOverlap)) throw new Error('窗口重叠帧数必须填写非负整数')
+          return {
+            windowEnabled: true,
+            windowFrames,
+            windowOverlap,
+            windowBlend: windowBlendValueOf(shot),
+            windowRope: windowRopeOf(shot),
+          }
+        })()
         await ensureEngineForPage(pageId)
   await call('POST', '/jobs', {
     name: shot.name || (defaultNamePrefix(tab === 'ref' ? 'ref' : 'fl') + shortStamp()),
@@ -10926,6 +11312,7 @@ const normalizeRefSlots = (refs, limit) => {
           size: sizeFor(shot), frames: framesFor(shot), seed: shot.seed, audio: shot.audio,
           latentSplit, latentScale: shot.latentScale || '2',
           refs, audios,
+          ...windowPayload,
         })
         flash(new Date().toLocaleTimeString() + ' · 已提交「' + (shot.name || ('片段 ' + (form.shots.indexOf(shot) + 1))) + '」')
       })
@@ -11032,6 +11419,97 @@ const normalizeRefSlots = (refs, limit) => {
         const promptGroup = mode === 'ref' ? 'ref' : 'fl'
         const promptProfile = activePromptProfile(promptGroup)
         const promptProfiles = promptProfilesForGroup(promptGroup)
+        const promptTools = h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+              h('span', { style: { color: c.text, fontWeight: 600 } }, '提示词'),
+              h('div', {
+                style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginLeft: 'auto', minWidth: 0 },
+              },
+              canUndo ? h('button', {
+                type: 'button',
+                className: 'tw-btn',
+                onClick: () => {
+                  patchShot(shot.id, { prompt: stored })
+                  setUndoMap((prev) => {
+                    const next = Object.assign({}, prev)
+                    delete next[shot.id]
+                    return next
+                  })
+                },
+                title: '撤销上一次提示词生成',
+                style: PROMPT_BUTTON_STYLE,
+              },
+              h('svg', {
+                viewBox: '0 0 24 24', width: 14, height: 14, fill: 'none',
+                stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
+                'aria-hidden': 'true',
+              },
+              h('path', { d: 'M9 14 4 9l5-5' }),
+              h('path', { d: 'M4 9h10a6 6 0 0 1 0 12h-2' })),
+              h('span', null, '撤销')) : null,
+              h('button', {
+                type: 'button', className: 'tw-btn',
+                onClick: () => runPrompt(shot, 'format', mode),
+                disabled: promptBusy !== null,
+                title: '把提示词整理成 H3 格式，并把口语化的素材引用改成正确标签（不新增内容）',
+                style: Object.assign({}, PROMPT_BUTTON_STYLE, {
+                  cursor: promptBusy !== null ? 'default' : 'pointer',
+                  opacity: promptBusy !== null ? 0.55 : 1,
+                }),
+              }, busyMode === 'format' ? '整理中…' : '规范提示词'),
+              h('button', {
+                type: 'button', className: 'tw-btn',
+                onClick: () => runPrompt(shot, 'expand', mode),
+                disabled: promptBusy !== null,
+                title: '使用当前扩写 Skill 做 AI 扩写。使用 DSH 默认对话模型（不是 Tela 视频引擎模型）；要更换请修改 DSH 官方配置后重启。',
+                style: Object.assign({}, PROMPT_BUTTON_STYLE, {
+                  cursor: promptBusy !== null ? 'default' : 'pointer',
+                  opacity: promptBusy !== null ? 0.55 : 1,
+                }),
+              }, busyMode === 'expand' ? '扩写中…' : 'AI 扩写'),
+              h(PromptProfileMenuButton, {
+                group: promptGroup,
+                profile: promptProfile,
+                profiles: promptProfiles,
+                unified: true,
+                onSelectProfile: (id) => changePromptProfile(promptGroup, id),
+                onManage: () => openPromptManager(promptGroup),
+                panelRef: panelRootRef,
+              }),
+            ))
+        const shotBadge = h('span', {
+          className: 'tw-badge',
+          style: {
+            display: 'inline-flex', alignItems: 'center', flex: '0 0 auto',
+            padding: '2px 10px', borderRadius: 999, fontSize: 11,
+          },
+        }, '片段 ' + (index + 1))
+        const shotNameInput = h('input', {
+          value: shot.name,
+          placeholder: '请输入名称（默认用提示词开头）',
+          onChange: (e) => patchShot(shot.id, { name: e.target.value }),
+          style: {
+            flex: '0 1 340px', minWidth: 180, padding: '7px 12px', borderRadius: 8,
+            fontSize: 13, color: c.text, background: c.layer1, boxSizing: 'border-box',
+            border: '1px solid ' + c.borderStrong, outline: 'none',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+          },
+        })
+        const shotDelete = form.shots.length > 1 ? h('button', {
+          type: 'button', onClick: () => removeShot(shot.id),
+          className: 'tw-prompt-manage is-danger', title: '删除这个片段',
+        },
+        h('svg', {
+          viewBox: '0 0 24 24', width: 14, height: 14, fill: 'none',
+          stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round',
+          'aria-hidden': 'true',
+        },
+        h('path', { d: 'M4 7h16' }),
+        h('path', { d: 'M9 7V4h6v3' }),
+        h('path', { d: 'M6 7l1 13h10l1-13' }),
+        h('path', { d: 'M10 11v5M14 11v5' })),
+        h('span', null, '删除')) : null
+        const shotHeader = h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+          shotBadge, shotNameInput, h('div', { style: { flex: 1 } }), shotDelete)
         // Tela numbers pictures/videos independently; a video's reference audio
         // takes an Audio label before extra audio. Show both the input slot and
         // the canonical label so users can write prompts unambiguously.
@@ -11042,7 +11520,7 @@ const normalizeRefSlots = (refs, limit) => {
           const file = shot[key]
           const map = referenceMap.labels[key]
           if (!file) {
-            refLabels[key] = '参考图 / 视频（可选）'
+            refLabels[key] = '参考图 / 视频'
           } else if (isVideoPath(file)) {
             refLabels[key] = '槽 ' + (index + 1) + ' · 参考视频 ' + map.tag
               + (map.hasAudio === true ? ' · 参考原声 ' + map.audioTag
@@ -11152,6 +11630,92 @@ const normalizeRefSlots = (refs, limit) => {
         const highMp = latentHigh
           ? (latentHigh.split('x').map(Number).reduce((a, b) => a * b, 1) / 1048576).toFixed(2)
           : ''
+        const windowFramesValue = windowFramesTextOf(shot)
+        const windowOverlapValue = windowOverlapTextOf(shot)
+        const windowModeValue = windowBlendModeOf(shot)
+        const windowParamValue = windowBlendParamOf(shot)
+        const windowRopeValue = windowRopeOf(shot)
+        const windowPage = mode === 'fl' || mode === 'ref'
+        const windowUnsupported = windowPage
+          && (generationSummary.kind === 'dwd' || generationSummary.kind === 'latent')
+        const windowParamVisible = windowModeValue === 'pin' || windowModeValue === 'warmup'
+        const windowSelectStyle = {
+          width: '100%', padding: '7px 10px', borderRadius: 8, fontSize: 13, color: c.text,
+          background: c.layer1, border: '1px solid ' + c.borderStrong, boxSizing: 'border-box',
+        }
+        const updateWindowBlendMode = (event) => {
+          const nextMode = event.target.value
+          patchShot(shot.id, {
+            windowBlendMode: nextMode,
+            windowBlendParam: nextMode === 'warmup' ? WINDOW_DEFAULTS.blendParam : '',
+          })
+        }
+        const windowSection = windowPage ? h('div', {
+          className: 'tw-inset',
+          style: { display: 'grid', gap: 10, padding: '10px 12px', minWidth: 0 },
+        },
+          h('label', {
+            style: {
+              display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
+              cursor: windowUnsupported && !shot.windowEnabled ? 'default' : 'pointer',
+              fontSize: 12.5, color: c.text,
+            },
+          },
+            h('input', {
+              type: 'checkbox',
+              checked: Boolean(shot.windowEnabled),
+              disabled: windowUnsupported && !shot.windowEnabled,
+              accentColor: c.brand,
+              style: { margin: 0 },
+              onChange: (event) => {
+                const enabled = event.target.checked
+                patchShot(shot.id, enabled ? {
+                  windowEnabled: true,
+                  windowFrames: windowFramesValue,
+                  windowOverlap: windowOverlapValue,
+                  windowBlendMode: windowModeValue,
+                  windowBlendParam: windowParamValue,
+                  windowRope: windowRopeValue,
+                } : { windowEnabled: false })
+              },
+            }),
+            h('span', { style: { fontWeight: 600 } }, '自定义长视频分窗'),
+            h('span', {
+              style: { fontSize: 11.5, color: windowUnsupported ? c.warn : c.text2 },
+            }, windowUnsupported
+              ? '当前模型版本（DWD / 二采）不支持自定义长视频分窗'
+              : '不开启时使用 Tela 默认长视频处理；开启后使用自定义窗口参数')),
+          shot.windowEnabled ? h('div', {
+            style: {
+              display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+              gap: 10, alignItems: 'end',
+            },
+          },
+            field('窗口帧数', input({
+              type: 'number', step: '1', min: '1', value: windowFramesValue,
+              onChange: (event) => patchShot(shot.id, { windowFrames: event.target.value }),
+            })),
+            field('窗口重叠帧数', input({
+              type: 'number', step: '1', min: '0', value: windowOverlapValue,
+              onChange: (event) => patchShot(shot.id, { windowOverlap: event.target.value }),
+            })),
+            field('窗口融合方式', h('select', {
+              value: windowModeValue, onChange: updateWindowBlendMode, style: windowSelectStyle,
+            }, WINDOW_BLEND_MODES.map((value) => h('option', { key: value, value }, value)))),
+            windowParamVisible ? field('融合参数（可选）', input({
+              value: windowParamValue,
+              placeholder: windowModeValue === 'pin' ? 'full / auto / 9' : '4:5',
+              onChange: (event) => patchShot(shot.id, { windowBlendParam: event.target.value }),
+            })) : null,
+            field('窗口 RoPE', h('select', {
+              value: windowRopeValue,
+              onChange: (event) => patchShot(shot.id, { windowRope: event.target.value }),
+              style: windowSelectStyle,
+            }, ['local', 'global'].map((value) => h('option', { key: value, value }, value)))),
+          h('div', {
+            style: { fontSize: 11, color: c.text2, lineHeight: 1.6, gridColumn: '1 / -1' },
+          }, '窗口帧数会由 Tela 吸附到 17n+5（最低 39），过短片段仍可能单次生成；average / warmup 需要无历史采样器。')) : null,
+        ) : null
         return h('div', {
           key: shot.id,
           className: 'tw-card',
@@ -11160,42 +11724,7 @@ const normalizeRefSlots = (refs, limit) => {
             '--tw-accent': accent,
           },
         },
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-          // Sequence badge stays, but quietly: it is only a position hint and it
-          // shifts when a clip is deleted, so the name is what identifies a clip.
-          h('span', {
-            className: 'tw-badge',
-            style: {
-              display: 'inline-flex', alignItems: 'center', flex: '0 0 auto',
-              padding: '2px 10px', borderRadius: 999, fontSize: 11,
-            },
-          }, '片段 ' + (index + 1)),
-          h('input', {
-            value: shot.name,
-            placeholder: '请输入名称（默认用提示词开头）',
-            onChange: (e) => patchShot(shot.id, { name: e.target.value }),
-            style: {
-              flex: '0 1 340px', minWidth: 180, padding: '7px 12px', borderRadius: 8,
-              fontSize: 13, color: c.text, background: c.layer1, boxSizing: 'border-box',
-              border: '1px solid ' + c.borderStrong, outline: 'none',
-              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-            },
-          }),
-          h('div', { style: { flex: 1 } }),
-          form.shots.length > 1 ? h('button', {
-            type: 'button', onClick: () => removeShot(shot.id),
-            className: 'tw-prompt-manage is-danger', title: '删除这个片段',
-          },
-          h('svg', {
-            viewBox: '0 0 24 24', width: 14, height: 14, fill: 'none',
-            stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round',
-            'aria-hidden': 'true',
-          },
-          h('path', { d: 'M4 7h16' }),
-          h('path', { d: 'M9 7V4h6v3' }),
-          h('path', { d: 'M6 7l1 13h10l1-13' }),
-          h('path', { d: 'M10 11v5M14 11v5' })),
-          h('span', null, '删除')) : null),
+        shotHeader,
         h('div', { style: { display: 'flex', gap: 18, alignItems: 'stretch', flexWrap: 'wrap' } },
           // Two separate material columns: keyframes belong to FL2VA, references
           // to Ref2VA. Keeping them apart stops the two pipelines from looking
@@ -11213,7 +11742,7 @@ const normalizeRefSlots = (refs, limit) => {
               style: { display: 'grid', gap: 8, padding: 10, minWidth: 0 },
             },
             mode === 'fl'
-              ? h('div', { style: { fontSize: 12, color: accent, fontWeight: 600 } }, '首尾帧（FL2VA）')
+              ? null
               : h('div', { style: { fontSize: 12, color: accent, fontWeight: 600 } },
                   '参考图（Ref2VA） · 已放 ' + refUsed + ' 张'),
             // Nine references read as a 3×3 block; one long row looked wrong.
@@ -11223,7 +11752,7 @@ const normalizeRefSlots = (refs, limit) => {
                 : { display: 'flex', gap: 18, alignItems: 'flex-start', flexWrap: 'wrap' },
             },
               mode === 'fl'
-                ? [imageField(shot, 'first', '首帧（可选）'), imageField(shot, 'last', '尾帧（可选）')]
+                ? [imageField(shot, 'first', '首帧'), imageField(shot, 'last', '尾帧')]
                 : refFields),
             mode === 'ref' && !showAudioPanel ? h('div', {
               style: { display: 'grid', gap: 5 },
@@ -11284,63 +11813,7 @@ const normalizeRefSlots = (refs, limit) => {
               '每个已填参考槽会显示引用标签；AI 扩写会收到同一份清单。'
               + '最终提示词不要使用“参考视频5 / 槽5”这类界面编号，直接使用引用标签。')) : null),
           h('div', { style: { flex: 1, minWidth: 240, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: c.text2 } },
-            h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-              h('span', { style: { color: c.text, fontWeight: 600 } }, '提示词'),
-              h('div', {
-                style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginLeft: 'auto', minWidth: 0 },
-              },
-              canUndo ? h('button', {
-                type: 'button',
-                className: 'tw-btn',
-                onClick: () => {
-                  patchShot(shot.id, { prompt: stored })
-                  setUndoMap((prev) => {
-                    const next = Object.assign({}, prev)
-                    delete next[shot.id]
-                    return next
-                  })
-                },
-                title: '撤销上一次提示词生成',
-                style: PROMPT_BUTTON_STYLE,
-              },
-              h('svg', {
-                viewBox: '0 0 24 24', width: 14, height: 14, fill: 'none',
-                stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
-                'aria-hidden': 'true',
-              },
-              h('path', { d: 'M9 14 4 9l5-5' }),
-              h('path', { d: 'M4 9h10a6 6 0 0 1 0 12h-2' })),
-              h('span', null, '撤销')) : null,
-              h('button', {
-                type: 'button', className: 'tw-btn',
-                onClick: () => runPrompt(shot, 'format', mode),
-                disabled: promptBusy !== null,
-                title: '把提示词整理成 H3 格式，并把口语化的素材引用改成正确标签（不新增内容）',
-                style: Object.assign({}, PROMPT_BUTTON_STYLE, {
-                  cursor: promptBusy !== null ? 'default' : 'pointer',
-                  opacity: promptBusy !== null ? 0.55 : 1,
-                }),
-              }, busyMode === 'format' ? '整理中…' : '规范提示词'),
-              h('button', {
-                type: 'button', className: 'tw-btn',
-                onClick: () => runPrompt(shot, 'expand', mode),
-                disabled: promptBusy !== null,
-                title: '使用当前提示词风格做 AI 扩写。使用 DSH 默认对话模型（不是 Tela 视频引擎模型）；要更换请修改 DSH 官方配置后重启。',
-                style: Object.assign({}, PROMPT_BUTTON_STYLE, {
-                  cursor: promptBusy !== null ? 'default' : 'pointer',
-                  opacity: promptBusy !== null ? 0.55 : 1,
-                }),
-              }, busyMode === 'expand' ? '扩写中…' : 'AI 扩写'),
-              h(PromptProfileMenuButton, {
-                group: promptGroup,
-                profile: promptProfile,
-                profiles: promptProfiles,
-                unified: true,
-                onSelectProfile: (id) => changePromptProfile(promptGroup, id),
-                onManage: () => openPromptManager(promptGroup),
-                panelRef: panelRootRef,
-              }),
-            )),
+            promptTools,
             h('textarea', {
               value: shot.prompt,
               onChange: (e) => patchShot(shot.id, { prompt: e.target.value }),
@@ -11459,6 +11932,7 @@ const normalizeRefSlots = (refs, limit) => {
         }, !Number.isFinite(manualTypedFrames)
           ? '帧数输入无法识别，会按 ' + frames + ' 帧提交。'
           : '手动帧数会按 17n+5 对齐为 ' + frames + ' 帧提交。') : null,
+        windowSection,
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
           button('提交任务', () => submitShot(shot), { primary: true, disabled: busy }),
           h('span', { style: { fontSize: 11.5, color: c.text2 } }, '只提交本片段任务'),
@@ -11500,7 +11974,7 @@ const normalizeRefSlots = (refs, limit) => {
 
       // 首尾帧 and 参考图 are separate queues: different checkpoint, different
       // material, and a preset that only applies after a restart.
-      const tabs = [['fl', '首尾帧'], ['ref', '参考图'], ['image', '文生图'], ['imgedit', '图生图'], ['redraw', '重绘'], ['feature', '长视频'], ['remake', '人物替换'], ['scene', '场景替换'], ['upscale', '超分']]
+      const tabs = [['fl', '首尾帧'], ['ref', '参考图'], ['image', '文生图'], ['imgedit', '图生图'], ['redraw', '重绘'], ['feature', '分镜·首尾帧'], ['feature_ref', '分镜·参考图'], ['remake', '人物替换'], ['scene', '场景替换'], ['upscale', '超分']]
       const utilityTabs = [['outputs', '视频库'], ['images', '图片库'], ['logs', '引擎日志']]
 
       // --- super-resolution tab -------------------------------------------------
@@ -12015,12 +12489,7 @@ const normalizeRefSlots = (refs, limit) => {
           : (isEdit ? setImageEditPromptSettings : setImageTextPromptSettings)
         const modeTemplates = Array.isArray(modePromptSettings.templates)
           ? modePromptSettings.templates : []
-        const selectedBaseTemplate = modeTemplates.find(
-          (item) => item.id === modePromptSettings.fixedBaseId,
-        ) || null
-        const fixedBaseText = selectedBaseTemplate && selectedBaseTemplate.text.trim()
-          ? selectedBaseTemplate.text.trim() : ''
-        const promptReady = Boolean(modePrompt.trim() || fixedBaseText)
+        const promptReady = Boolean(modePrompt.trim())
         const updateModePromptSettings = (patch) => {
           setModePromptSettings((prev) => Object.assign({}, prev, patch))
         }
@@ -12042,6 +12511,11 @@ const normalizeRefSlots = (refs, limit) => {
         const modeCount = isRedraw ? imageRedrawCount : (isEdit ? imageEditCount : imageCount)
         const setModeCount = isRedraw ? setImageRedrawCount : (isEdit ? setImageEditCount : setImageCount)
         const modelPageId = isRedraw ? 'repaint' : (isEdit ? 'imgedit' : 'image')
+        const imagePageSummary = (modelPages[modelPageId] || {}).summary || {}
+        const imageKind = imagePageSummary.kind || (isRedraw ? 'ref2va' : 'image')
+        const imageModelLabel = imageKind === 'ideogram'
+          ? 'Ideogram 4.6'
+          : (imageKind === 'ref2va' ? 'Ref2VA' : 'MiniMax-H3-Image')
         const modeLabel = isText ? '文生图' : (isEdit ? '图生图' : '重绘')
         const editSlots = isEdit ? imageEditSources : []
         const editFilled = isEdit ? imageEditSources.filter((path) => path) : []
@@ -12124,11 +12598,8 @@ const normalizeRefSlots = (refs, limit) => {
         const outputEndpoint = isText ? '/image/generate' : (isEdit ? '/image/edit' : '/image/redraw')
         const defaultNameKind = isText ? 'image' : (isEdit ? 'imgedit' : 'redraw')
         const submitImage = () => run(async () => {
-          const currentPrompt = modePrompt.trim()
-          const prompt = fixedBaseText && currentPrompt
-            ? fixedBaseText + '\n\n' + currentPrompt
-            : (fixedBaseText || currentPrompt)
-          if (!prompt) throw new Error('请先写提示词，或选择固定底稿')
+          const prompt = modePrompt.trim()
+          if (!prompt) throw new Error('请先写提示词')
           if (isEdit) {
             if (!editFilled.length) throw new Error('请先上传参考图')
             if (modeAspect === 'auto' && !firstEditDims) throw new Error('参考图尺寸还没读出来，稍等一下')
@@ -12276,10 +12747,10 @@ const normalizeRefSlots = (refs, limit) => {
             h('div', { style: { fontSize: 15, fontWeight: 600, color: c.text } }, modeLabel),
             h('div', { style: { fontSize: 11.5, color: c.text2 } },
               isText
-                ? 'MiniMax-H3-Image · 结果自动保存到输出目录的 image 文件夹'
+                ? imageModelLabel
                 : (isEdit
-                  ? 'MiniMax-H3-Image · 参考图改图 · 结果自动保存到输出目录的 image 文件夹'
-                  : 'Ref2VA · 底图重绘 · 结果自动保存到输出目录的 image 文件夹')),
+                  ? imageModelLabel
+                  : 'Ref2VA · 底图重绘')),
             h('div', { style: { flex: 1 } }),
             h('button', {
               type: 'button',
@@ -12469,31 +12940,7 @@ const normalizeRefSlots = (refs, limit) => {
                 },
                 title: '撤销上一次提示词修改',
                 style: PROMPT_BUTTON_STYLE,
-              }, '撤销') : null),
-            h('div', { style: { display: 'grid', gap: 6 } },
-              h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-                h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } }, '固定底稿'),
-                h('select', {
-                  value: selectedBaseTemplate ? selectedBaseTemplate.id : '',
-                  disabled: !modeTemplates.length,
-                  'aria-label': '固定底稿',
-                  title: '固定底稿会在生成时自动加在本次提示词前面；默认无',
-                  onChange: (event) => updateModePromptSettings({ fixedBaseId: event.target.value }),
-                  style: Object.assign({}, imageInput, { width: 210 }),
-                }, [
-                  h('option', { value: '' }, '无（不拼接）'),
-                  ...modeTemplates.map((item) => h('option', { key: item.id, value: item.id },
-                    item.name || '未命名模板')),
-                ]),
-                h('span', { style: { fontSize: 11, color: c.text2 } },
-                  selectedBaseTemplate ? '生成时自动加在本次提示词前' : '当前不使用固定底稿')),
-              selectedBaseTemplate ? h('div', {
-                title: selectedBaseTemplate.text,
-                style: {
-                  fontSize: 11, color: c.text2, lineHeight: 1.6,
-                  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                },
-              }, selectedBaseTemplate.text) : null)),
+              }, '撤销') : null)),
           isRedraw
             ? h('div', {
                 className: 'tw-inset',
@@ -12614,7 +13061,7 @@ const normalizeRefSlots = (refs, limit) => {
               !imageConfigured
                 ? (isRedraw
                   ? '请先在右侧「修改模型配置」里配置重绘模型（Ref2VA 主模型、文本编码器和图片 VAE）'
-                  : '请先在右侧「修改模型配置」里配置图片模型（H3-Image 主模型、文本编码器和图片 VAE）')
+                  : '请先在右侧「修改模型配置」里配置图片模型（H3-Image 或 Ideogram 4.6 主模型、文本编码器和图片 VAE）')
                 : (busy
                   ? (imageProgress && imageProgress.total > 1
                     ? '正在生成 ' + Math.min(imageProgress.total, imageProgress.done + 1)
@@ -12624,7 +13071,7 @@ const normalizeRefSlots = (refs, limit) => {
                     ? (isEdit
                       ? (imageSizePending ? '正在读取参考图尺寸…' : '请先上传参考图')
                       : '请先上传底图')
-                    : (!promptReady ? '请先写提示词，或选择固定底稿' : '')))),
+                    : (!promptReady ? '请先写提示词' : '')))),
             h('div', { style: { flex: 1 } }),
             h('span', { style: { fontSize: 11, color: c.text2 } }, 'PNG')),
           h(SubmitEngineHint, {
@@ -12867,7 +13314,7 @@ const normalizeRefSlots = (refs, limit) => {
             },
           }, '打开文件夹')),
         h('div', { style: { fontSize: 11.5, color: c.text2, marginBottom: 10, fontFamily: mono, wordBreak: 'break-all' } },
-          imageDir ? '输出到 tela 安装文件夹下的 output\\image' : ''),
+          imageDir ? '保存位置：' + imageDir : ''),
         h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 } },
           h('label', {
             title: '全选本页',
@@ -12922,7 +13369,7 @@ const normalizeRefSlots = (refs, limit) => {
                 },
               }, images.map(imageCard)),
               imagePager)
-            : h('div', { style: { fontSize: 12, color: c.text2 } }, '图片库是空的。'))
+            : h('div', { style: { fontSize: 12, color: c.text2 } }, '还没有图片。生成后会自动保存到这里。'))
       }
       // --- Viggle Remake tab ----------------------------------------------------
       // Recasting an existing clip: 1 guide video + up to 4 painted reference frames.
@@ -13523,8 +13970,10 @@ const normalizeRefSlots = (refs, limit) => {
             h('span', { style: { color: c.text2 } }, 'MP'),
             h('span', { style: { color: c.text2, fontFamily: mono } }, sizeValue),
             h('span', { style: { color: c.text2, fontFamily: mono } },
-              guideFrames ? guideFrames + ' 帧 · ' + seconds + ' 秒（跟随引导视频）' : '帧数跟随引导视频'),
-            h('div', { style: { flex: 1 } }),
+              guideFrames ? guideFrames + ' 帧 · ' + seconds + ' 秒（跟随引导视频）' : '帧数跟随引导视频')),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' } },
+            h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text, flex: '1 1 auto' } },
+              uiLang === 'en' ? 'Person-replacement prompt (editable)' : '人物替换提示词（生成后可编辑）'),
             smallBtn(uiLang === 'en'
               ? (remakePromptBusy ? 'Analyzing and writing…' : 'AI image prompt')
               : (remakePromptBusy ? '分析生成中…' : 'AI 读图生成'),
@@ -13535,8 +13984,6 @@ const normalizeRefSlots = (refs, limit) => {
                   ? 'The harness validates your reference assignments and explicit mapping, has the current DSH chat model load the selected person-replacement skill and write the six MiniMax-H3 sections, validates them, and repairs at most once. This replaces the prompt below. No tools are used; a vision-capable DSH model is required.'
                   : 'harness 先检查参考图分配和你的明确对应关系，再让当前 DSH 对话模型读取对应人物替换 skill 写官方 MiniMax-H3 六段式，然后校验，必要时最多自动修复一次。会覆盖下方提示词，不调用工具；需要支持读图的 DSH 对话模型。',
               })),
-          h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } },
-            uiLang === 'en' ? 'Person-replacement prompt (editable)' : '人物替换提示词（生成后可编辑）'),
           h('textarea', {
             value: remakePrompt,
             onChange: (event) => setRemakePrompt(event.target.value),
@@ -14099,7 +14546,7 @@ const normalizeRefSlots = (refs, limit) => {
       React.useEffect(() => {
         setImageSelected({})
       }, [tab, imagePage])
-      const currentModelPageId = tab === 'feature' ? 'fl' : (MODEL_PAGE_FOR_TAB[tab] || null)
+      const currentModelPageId = MODEL_PAGE_FOR_TAB[tab] || null
       const currentFunction = FUNCTION_BY_TAB[tab] || null
       const currentEnginePageId = currentModelPageId && currentModelPageId !== 'upscale'
         ? currentModelPageId : null
@@ -14210,8 +14657,39 @@ const normalizeRefSlots = (refs, limit) => {
         h('div', { ref: columnRef, className: 'tw-panel', style: { maxWidth: 1080, margin: '0 auto', display: 'grid', gap: 16 } },
           h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' } },
             h('h1', { style: { margin: 0, fontSize: 18, fontWeight: 600 } }, 'Tela 工作台'),
-            h('span', { style: { fontSize: 12, color: c.text2 } }, 'MiniMax-H3 本地引擎'),
             h('div', { style: { flex: 1 } }),
+            h('button', {
+              type: 'button',
+              title: uiLang === 'en'
+                ? 'Read-only: compare the local Tela engine version with the latest GitHub release'
+                : '只读检查：读取本地 Tela 引擎版本，并与 GitHub 最新发布比较',
+              onClick: checkUpdate,
+              disabled: checkingUpdate || checkingPluginUpdate,
+              style: {
+                padding: '5px 12px', borderRadius: 8, fontSize: 12,
+                cursor: checkingUpdate || checkingPluginUpdate ? 'default' : 'pointer',
+                opacity: checkingUpdate || checkingPluginUpdate ? 0.55 : 1,
+                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
+              },
+            }, checkingUpdate
+              ? (uiLang === 'en' ? 'Checking…' : '检查中…')
+              : (uiLang === 'en' ? 'Check Tela update' : '检查 Tela 更新')),
+            h('button', {
+              type: 'button',
+              title: uiLang === 'en'
+                ? 'Read-only: compare the installed plugin version with the latest npm release'
+                : '只读检查：读取本地插件版本，并与 npm 最新发布比较',
+              onClick: checkPluginUpdate,
+              disabled: checkingUpdate || checkingPluginUpdate,
+              style: {
+                padding: '5px 12px', borderRadius: 8, fontSize: 12,
+                cursor: checkingUpdate || checkingPluginUpdate ? 'default' : 'pointer',
+                opacity: checkingUpdate || checkingPluginUpdate ? 0.55 : 1,
+                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
+              },
+            }, checkingPluginUpdate
+              ? (uiLang === 'en' ? 'Checking…' : '检查中…')
+              : (uiLang === 'en' ? 'Check plugin update' : '检查插件更新')),
             h('button', {
               type: 'button',
               title: uiLang === 'zh' ? '切换到英文 / Switch to English' : '切换到中文 / Switch to Chinese',
@@ -14253,21 +14731,25 @@ const normalizeRefSlots = (refs, limit) => {
               title: '重新读取引擎状态、视频库、图片库和超分列表（不会离开当前页签）',
               onClick: softRefresh,
               style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
-                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
+                padding: '5px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                border: '1px solid transparent',
+                background: c.accent,
+                color: 'var(--dsw-alias-label-primary-foreground)',
               },
             }, '刷新'),
             h('button', {
               type: 'button',
               title: uiLang === 'en'
-                ? 'Clear the workbench drafts, Person replacement results, and completed/failed upscale records; configuration and generated files are untouched'
-                : '清空工作台里填写的草稿、人物替换结果和已完成/已失败的超分记录（不会动配置和已生成的文件）',
+                ? 'Clear the workbench drafts, Person replacement results, and completed/failed Storyboard and upscale records; configuration and generated files are untouched'
+                : '清空工作台里填写的草稿、人物替换结果和已完成/已失败的分镜与超分记录（不会动配置和已生成的文件）',
               onClick: () => setClearOpen(true),
               style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
-                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
+                padding: '5px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                border: '1px solid transparent',
+                background: c.accent,
+                color: 'var(--dsw-alias-label-primary-foreground)',
               },
-            }, '清空草稿…'),
+            }, '清空草稿'),
           ),
           // Machine telemetry, the way ComfyUI shows it: one compact line.
           (() => {
@@ -14382,7 +14864,7 @@ const normalizeRefSlots = (refs, limit) => {
             })())
           })(),
           h(EngineCard, {
-            engine, busy, checking: checkingUpdate, onCheck: checkUpdate,
+            engine, busy,
             onSettings: openSettings,
             onInstallTela: installTela,
             installingTela,
@@ -14410,7 +14892,7 @@ const normalizeRefSlots = (refs, limit) => {
             startDisabled: !currentEnginePageId,
             startTitle: tab === 'upscale'
         ? '超分不需要启动生成引擎；直接选择超分模型版本和源视频或图片即可开始超分'
-              : '当前页签没有可启动的模型；请切到首尾帧 / 参考图 / 长视频 / 人物替换 / 场景替换等功能',
+              : '当前页签没有可启动的模型；请切到首尾帧 / 参考图 / 分镜剧本 / 人物替换 / 场景替换等功能',
             utilityTabs,
             activeTab: tab,
             onSetTab: (id) => {
@@ -14534,7 +15016,7 @@ const normalizeRefSlots = (refs, limit) => {
               },
             }, '打开文件夹')),
           h('div', { style: { fontSize: 11.5, color: c.text2, marginBottom: 10, fontFamily: mono, wordBreak: 'break-all' } },
-            state && state.videoDir ? '输出到 tela 安装文件夹下的 output\\video' : ''),
+            state && state.videoDir ? '保存位置：' + state.videoDir : ''),
           h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'nowrap', marginBottom: 10 } },
             h('button', {
               type: 'button', disabled: pageSelected < 2,
@@ -14683,9 +15165,9 @@ const normalizeRefSlots = (refs, limit) => {
                     }, '删除'))))),
                 pager)
               : h('div', { style: { fontSize: 12, color: c.text2 } },
-                '视频库是空的。任务跑完后在「素材队列」里点「保存」，文件会出现在这里。')) : null,
+                '还没有保存的视频。生成完成后点击「保存」，即可在这里查看。')) : null,
       tab === 'images' ? imageLibraryView() : null,
-      tab === 'feature' ? longVideoView() : null,
+        tab === 'feature' || tab === 'feature_ref' ? storyboardView() : null,
       tab === 'image' ? imageView('text') : null,
       tab === 'imgedit' ? imageView('edit') : null,
       tab === 'redraw' ? imageView('redraw') : null,
@@ -14928,10 +15410,10 @@ const normalizeRefSlots = (refs, limit) => {
             style: { border: 'none', background: 'transparent', color: c.text2, fontSize: 15, cursor: 'pointer', padding: 4, lineHeight: 1 },
           }, '✕')),
         h('div', {
-          style: { padding: '8px 10px', borderRadius: 8, background: c.layer2, fontSize: 12, color: c.text2, lineHeight: 1.8 },
+          style: { padding: '8px 10px', borderRadius: 8, background: c.layer2, fontSize: 12, color: c.text2, lineHeight: 1.7 },
         },
-        h('div', { style: { color: c.text, fontWeight: 600 } }, '模型文件在页签栏右侧的「修改模型配置」里逐个选择'),
-        h('div', null, '模型目录扫描在「修改模型配置」页顶部：自动扫描 Tela 模型目录，也可以添加 ComfyUI 模型目录并重新扫描；这里仍只保存 tela.exe。每个模型版本都会保存自己需要的绝对路径，换模型时直接修改对应版本即可。')),
+        h('div', { style: { color: c.text, fontWeight: 600 } }, '这里只保存 tela.exe'),
+        h('div', null, '模型文件、模型目录和扫描都在页签栏右侧的「修改模型配置」里设置。')),
         h('div', { style: { display: 'grid', gap: 5, fontSize: 12, color: c.text2 } },
           h('span', { style: { color: c.text, fontWeight: 600 } }, 'tela.exe'),
           h('div', { style: { display: 'flex', gap: 8 } },
@@ -14954,7 +15436,7 @@ const normalizeRefSlots = (refs, limit) => {
               }),
               style: { padding: '7px 14px', borderRadius: 8, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap', color: c.text },
             }, '选择文件…')),
-          h('span', { style: { fontSize: 11, color: c.text2 } }, '当前使用的 tela.exe。换了安装位置后可以直接选新的，保存后会自动重新检测。')),
+        ),
         settingsForm.error ? h('div', { style: { fontSize: 11.5, color: c.error } }, settingsForm.error) : null,
         h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end', borderTop: '1px solid ' + c.border, paddingTop: 12, paddingBottom: 2, position: 'sticky', bottom: 0, background: c.layer1, zIndex: 2, marginTop: 2 } },
           button('取消', () => setSettingsForm(null), { disabled: settingsForm.saving }),
@@ -15061,13 +15543,11 @@ const normalizeRefSlots = (refs, limit) => {
             key: String(imageTemplateManager.stamp),
             modeLabel: imageTemplateManager.modeLabel,
             templates: managerSettings.templates,
-            fixedBaseId: managerSettings.fixedBaseId,
             startNew: imageTemplateManager.startNew,
             initialName: imageTemplateManager.initialName,
             initialText: imageTemplateManager.initialText,
             onClose: () => setImageTemplateManager(null),
             onChange: (templates) => updateImagePromptTemplates(imageTemplateManager.mode, templates),
-            onSetFixedBase: (id) => setImagePromptFixedBase(imageTemplateManager.mode, id),
           })
         })() : null,
         preflight ? h(PreflightModal, {
@@ -15087,18 +15567,21 @@ const normalizeRefSlots = (refs, limit) => {
               : '· 人物替换：引导视频、参考图、可选底图/钉帧、提示词、已完成/已失败的生成结果\n')
             + '· 场景替换：源视频、目标帧、提示词\n'
             + (uiLang === 'en'
-              ? '· Long video: overall idea, AI dynamic plan, manual segmented script, segment prompts\n'
-              : '· 长视频：整体想法、AI 动态计划、手动分段长文、片段提示词\n')
+              ? '· Storyboards: idea, AI-generated shots, per-shot prompts, frames, references, seeds, CFG, negative prompts, RefMod, completed/failed generation records\n'
+              : '· 分镜剧本：想法、AI 分镜、每镜提示词、首尾帧、参考素材、种子、CFG、负面提示词、RefMod、已完成/已失败的生成记录\n')
             + '· 超分：勾选和拖入的源文件、已完成/已失败的任务记录\n'
             + '· 视频库：勾选状态\n\n'
             + '不会动：\n· 模型配置 / 路径设置\n'
             + '· 自动保存、显存设置\n'
-            + '· 图片提示词模板库、固定底稿、AI 扩写语言\n'
+            + '· 图片提示词模板库、AI 扩写语言\n'
             + '· 已经生成的视频、图片和上传到 input 的素材\n'
             + '· 正在运行或排队中的超分任务\n'
             + (uiLang === 'en'
               ? '· Person replacement jobs that are running or queued\n'
               : '· 正在运行或排队中的人物替换任务\n')
+            + (uiLang === 'en'
+              ? '· Storyboard jobs that are running or queued\n'
+              : '· 正在运行或排队中的分镜任务\n')
             + '· 已安装的 tela 和模型',
           confirmLabel: '清空草稿',
           onConfirm: clearDraftsNow,

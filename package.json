@@ -1,11 +1,11 @@
 {
   "name": "dsh-tela",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "type": "module",
   "scripts": {
-    "test": "node --test test/longfilm-harness.test.mjs"
+    "test": "node --test test/storyboard-harness.test.mjs test/storyboard-style.test.mjs test/prompt-format.test.mjs test/window-options.test.mjs"
   },
-  "description": "Unofficial Windows plugin for DeepSeek Harness (DSH) that installs, configures, and drives the local tela (MiniMax-H3 / H3-Image) engine, with first/last-frame, reference, AI-planned long-video, text-to-image, image-edit, redraw, AI-read person-replacement prompts (official H3 six-section), scene-replacement, RelayVSR / SeedVR2 upscaling, and library workflows.",
+  "description": "Unofficial Windows plugin for DeepSeek Harness (DSH) that installs, configures, and drives the local tela (MiniMax-H3 / H3-Image) engine, with first/last-frame, reference, Tela multi-shot storyboards, H3-Image / Ideogram 4.6 text-to-image and image-edit, redraw, AI-read person-replacement prompts (official H3 six-section), scene-replacement, RelayVSR / SeedVR2 upscaling, and library workflows.",
   "author": "gjunyoung",
   "exports": {
     ".": "./index.js",
@@ -17,7 +17,9 @@
     "index.js",
     "client.js",
     "remake-harness.js",
-    "longfilm-harness.js",
+    "storyboard-harness.js",
+    "prompt-format.js",
+    "window-options.js",
     "skills",
     "cordis.patch.yml",
     "locale/*.json",
@@ -46,6 +48,8 @@
     "minimax-h3",
     "video-generation",
     "image-generation",
+    "storyboard",
+    "ideogram",
     "text-to-image"
   ],
   "engines": {

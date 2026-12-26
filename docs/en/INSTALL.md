@@ -34,7 +34,7 @@ The plugin will:
 >
 > The installer tries the third-party mirrors `gh-proxy.com` and `ghproxy.net` first and falls back to the official GitHub asset; every archive must still pass the SHA-256 verification returned by the GitHub API before extraction. You can cancel during both the tela download and the automatic ffmpeg install.
 >
-> Currently tested with tela 0.5.26.
+> Currently targets tela 0.6.1; storyboards require tela 0.6.0 or newer (0.5.26's new multi-shot HTTP path could fall back to the default preset).
 >
 > GPU requirement: NVIDIA RTX 30 / 40 / 50 series (20 series and older are not supported).
 >
@@ -70,8 +70,8 @@ Within a set, the main model and text encoder must match:
 
 | Feature | Main model | Other required files |
 |---|---|---|
-| First/Last frame / Long video | FL2VA | Qwen3-VL 32B text encoder, Video VAE, Audio VAE; optional FL2VA LoRA |
-| Reference | Ref2VA | Text encoder, Video VAE, Audio VAE; optional Ref2VA LoRA |
+| First/Last frame / Storyboard (FL2VA) | FL2VA | Qwen3-VL 32B text encoder, Video VAE, Audio VAE; optional FL2VA LoRA |
+| Reference / Storyboard (Ref2VA) | Ref2VA | Text encoder, Video VAE, Audio VAE; optional Ref2VA LoRA |
 | Redraw | Ref2VA | Text encoder, Image VAE (2D), Video VAE (to encode the base image) |
 | Text to image | H3-Image | Text encoder, Image VAE (2D) |
 | Image edit | H3-Image | Text encoder, Image VAE (2D); optionally add a Video VAE to encode reference images |
@@ -129,18 +129,18 @@ $env:HF_ENDPOINT = "https://hf-mirror.com"
 
 ## Step 3: Configure a model version for each feature
 
-The main interface includes tabs such as "First/Last frame / Reference / Text to image / Image edit / Redraw / Long video / Person replacement / Scene replacement / Upscale / Image library / Video library / Engine logs". In any of the features "First/Last frame / Reference / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale":
+The main interface includes tabs such as "First/Last frame / Reference / Text to image / Image edit / Redraw / Storyboard · First/Last frame / Storyboard · Reference / Person replacement / Scene replacement / Upscale / Image library / Video library / Engine logs". In any of the features "First/Last frame / Reference / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale":
 
 1. Click the model version to the right of the current tab (for example, **First/Last frame | Pika H3**) to open the version dropdown, or click **"Modify configuration"** on the right side of the tab bar. A fresh installation has no model versions yet; click "＋ Add version" first to create the first version
 2. The configuration window is organized into three levels:
-   - **Level 1: Feature** — First/Last frame / Reference / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale; Long video shares the First/Last frame versions
+   - **Level 1: Feature** — First/Last frame / Reference / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale; the two Storyboard pages share the First/Last frame and Reference versions
    - **Level 2: Model version** — for example, `Pika H3`, `Pi H3`, and `＋ Add model version`. You enter the new version name yourself; technical names are no longer generated automatically
    - **Level 3: Files and parameters** — version name, model type, model files, LoRA, and sampling parameters
 3. Each model file has a path input, a "Choose file" button, and a candidate dropdown; you can paste an absolute path directly, click the button to choose a file, or select from the scanned candidates. The plugin scans the Tela / ComfyUI model directories listed at the top, but scanning only provides candidates and does not save automatically.
 4. The version type for the First/Last frame feature is "Standard" or "Pi H3 (DWD)". DWD versions do not use a Video VAE but need a DWD Adapter; Standard versions use the Video / Audio VAE. Text to image and Image edit each use an H3-Image main model + text encoder + Image VAE; the Image edit version adds a "Video VAE" encoder, and LoRA is set separately for each page. Redraw uses a Ref2VA main model + text encoder + Image VAE + "Video VAE"; **do not mix them up**
 5. Click "Save and check". Before saving, checks are run first: if they pass, the configuration is saved and the window closes automatically; a new version that passes the checks is automatically set as the current version. If problems are found, a dialog appears and you can choose "Back to edit" or "Save as draft and close"; if you are modifying the version currently in use, there is an extra warning before saving. For an existing version, to make it current after saving, switch to it in the version dropdown beside the tab, or reopen its configuration and click "Set as active"
 
-The engine uses the version currently selected for each feature. **You do not need to start the engine manually first**: generation jobs, Long video, and the manual "Start current feature engine" action all use the current feature's version and start or restart the engine automatically when needed.
+The engine uses the version currently selected for each feature. **You do not need to start the engine manually first**: generation jobs, Storyboards, and the manual "Start current feature engine" action all use the current feature's version and start or restart the engine automatically when needed.
 
 "Engine settings" now keeps only **tela.exe**. Model directory scanning is at the top of the "Edit model configuration" page: the Tela model directory is filled in automatically, and a ComfyUI model directory can be added manually; model files are still entered one by one under each feature version's "Configuration".
 
@@ -150,18 +150,20 @@ The engine uses the version currently selected for each feature. **You do not ne
 
 Just submit from the feature. If the engine is not running, the feature version differs from the engine's current version, or model content has changed, the plugin automatically starts / switches and restarts the engine (about 30 seconds). Switching is blocked while a job is running.
 
-The **"Prompt style" button** beside AI expand selects the prompt style used by the current feature; "Manage prompt styles…" at the bottom of the menu lists styles by feature, where you can create, copy, and delete styles and open a style for detailed editing. Standard H3 follows the official video skill `h3-prompt-writing`; the standard style does not preload extra optional requirements. For every video mode, expanded prompt prose is fixed to English (quoted narration, dialogue, signage, and on-screen text stay verbatim in their original language); custom styles can add their own requirements and adjust content, style, and shot preferences, but cannot change the prose language. H3 fields, structure, labels, and original-text preservation rules are fixed; skill requirements in custom styles can be pasted into "Extra requirements". "Format prompt" does not apply these styles.
+The **"Expansion Skill" button** beside AI expand selects the Expansion Skill used by the current feature; "Manage Expansion Skills…" at the bottom of the menu lists Skills by feature, where you can create, copy, and delete Skills and open a Skill for detailed editing. Standard H3 follows the official video skill `h3-prompt-writing`; the standard Skill does not preload extra optional requirements. For every video mode, expanded prompt prose is fixed to English (quoted narration, dialogue, signage, and on-screen text stay verbatim in their original language); custom Skills can add their own requirements and adjust content, style, and shot preferences, but cannot change the prose language. H3 fields, structure, labels, and original-text preservation rules are fixed; skill requirements in custom Skills can be pasted into "Extra requirements". "Format prompt" does not apply those Skill requirements. First/Last frame AI expand and Format prompt put each time range on its own line; First/Last frame and Reference durations follow the UI value, with no 15- or 60-second cap; long clips use Tela windowing.
+
+The First/Last frame and Reference pages also have an optional "Custom long-video windows" control, off by default; when off, Tela's default long-video handling applies. When enabled, it accepts window frames, overlap, blend mode, and RoPE (pre-filled with the official recommended 124 / 22 / warmup:4:5 / local). DWD and two-stage versions are not supported.
 
 - **First/Last frame**: Enter a prompt; you can provide a first/last frame or text only; click "Format prompt" to tidy the prompt, then submit the job
 - **Reference**: Add reference images/videos/audio, write a six-part prompt, and submit the job
 - **Text to image / Image edit**: Two independent model configuration pages, both using an H3-Image main model to generate or edit images; **you must use a Tela-supported H3-Image model; ordinary ComfyUI NVFP4 image-generation weights cannot be used**
 - **Redraw**: Use a Ref2VA main model + Image VAE to redraw a base image; image editing needs a "Video VAE" to encode the base image; it uses a different main model from Text to image / Image edit
-- **Long video**: AI dynamic planning is the default: the AI chooses 2–12 clips and 5–362 frames per clip (`17n+5`); each segment prompt is written during generation from the actual first frame or the previous clip's real last frame, then clips are generated and merged automatically. First-frame mode uses the uploaded first frame for clip 1; text-only mode uses no starting image for clip 1. Switch to "Manual storyboard" to write segment prompts yourself
+- **Storyboard · First/Last frame / Storyboard · Reference**: Tela Multi-Shot Storyboard with up to 64 shots. Each shot supports a full prompt, duration, chaining, first/last frames, references, seed, CFG, negative prompt, and RefMod. AI can write the whole storyboard first; after editing, submit it once. Tela renders the shots in order on one engine, chains them according to `chain`, and concatenates one final video; intermediate shots are not saved separately
 - **Person replacement / Scene replacement**: Person replacement uses a guide video + 1–4 reference images (no fixed pairing; assign roles as needed) + a prompt, with pinned frames optional; Scene replacement uses a source video + target frames + a prompt, and target frames should be pinned to the source frame number they were taken from, especially when there are cuts or when the composition must be locked; when frames are not pinned, reference images are only appearance references and the model decides placement. The reference image slots on both pages support dragging, pasting, uploading/replacing, zooming, and clearing; the results below are displayed as a job list, just like First/Last frame
 - **Upscale**: In the Upscale feature, select source files from the video library → select a model → start (the main engine must be stopped first)
 - **Video library**: Play, open folder, delete, and merge selected clips; each row offers "Continue from last frame" and "Continue reference" to connect the last frame to a new shot
 
-For audio: First/Last frame and Long video offer only "Generate audio / No audio", with audio generated by default; Reference defaults to "Auto (by source)" and can also keep the reference video audio, generate audio, or use no audio; Person replacement / Scene replacement always keep the guide video's original audio.
+For audio: First/Last frame and Storyboards offer only "Generate audio / No audio", with audio generated by default; Reference defaults to "Auto (by source)" and can also keep the reference video audio, generate audio, or use no audio; Person replacement / Scene replacement always keep the guide video's original audio.
 
 The top hardware status row also has a "DSH local image generation/editing" switch. When it is on, DSH conversations provide `tela_generate_image` (using the current version of Text to image) and `tela_edit_image` (using the current version of Image edit); the models on both the Text to image and Image edit pages must pass checks, otherwise the switch stays off and tells you which page needs fixing.
 
@@ -272,14 +274,15 @@ If the `hf` command is not installed: `pip install -U "huggingface_hub[cli]"`. T
 | Image generation error / model fails to load | If you are using an ordinary ComfyUI NVFP4 H3-Image main model, Tela does not support it; switch to a Tela-supported version listed in [MODELS.md](MODELS.md) (INT8 / INT4 / NVFP4) |
 | NVFP4 fails to start | NVFP4 is supported only on Blackwell (RTX 50 series / RTX PRO 6000 / GB10); on RTX 30/40, use INT8 or INT4 and make sure the main model and text encoder match |
 | Engine starts slowly | Loading weights for the first time takes 30–120 seconds; check "Engine logs" to confirm progress |
-| Long video reports that the engine is not running | Long video reuses the version currently selected for the First/Last frame feature; just click start and the plugin starts / switches the engine automatically |
+| Storyboard submission says the engine and page model differ | The storyboard page uses the version currently selected for First/Last frame or Reference; start the engine from that storyboard page and submit again |
+| Storyboard job reports checkpoint not found or a missing default preset | Tela 0.5.26's new multi-shot HTTP endpoint could fall back to the default preset between shots; upgrade Tela to 0.6.0 or newer |
 | Cannot start after legacy configuration migration | Open "Modify configuration" for the feature, verify the files, check the migration confirmation, save, and try again |
 | Image edit reports `video VAE encoder not found` | Open "Modify configuration" for the Image edit feature and select an H3 Video VAE in the current "Image edit" version (the Image VAE cannot replace it) |
 | Video reports `video VAE decoder not found` | Update the plugin; make sure the version for the corresponding video feature has a valid Video VAE selected. The plugin now passes the same file to Tela as both encoder and decoder |
 | `local file paths are not allowed over HTTP for 'audio'` | This is a change in how Tela 0.5.22+ handles the multipart `audio` field; after updating the plugin, video jobs pass the audio mode through `options` |
 | The DSH local image generation/editing switch cannot be turned on | Text to image and Image edit must each have a current version that passes validation; open "Modify configuration" on both pages to view the specific errors |
 | Changes to the engine/model do not take effect | Select or save the version in the feature; it switches automatically before generation, or you can click "Switch and restart" in the summary |
-| You want to clear what you entered | "Clear draft…" in the top bar clears the feature forms, Person replacement results, and completed/failed upscale task records; running or queued Person replacement jobs stay, while configurations and generated files are untouched |
+| You want to clear what you entered | "Clear draft" in the top bar clears the feature forms, Person replacement and Storyboard results, and completed/failed upscale task records; running or queued Person replacement / Storyboard jobs stay, while configurations and generated files are untouched |
 | You want to free space on the C: drive | Models, caches, and outputs are already under the installation folder; if `C:\Users\<you>\.cache\tela` was left over from earlier, you can delete it yourself |
 
 See [MODELS.md](MODELS.md) for the complete model links; see `DETAIL.md` for more implementation details and `AGENT.md` for the troubleshooting manual. The panel top bar also provides "Documentation", "Model downloads", and "Credits" for documentation, download addresses, and project links.
