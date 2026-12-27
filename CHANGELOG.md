@@ -2,6 +2,20 @@
 
 Notable user-visible changes to Tela Workbench. English and Chinese sections are provided for each release.
 
+## v1.7.1 — 2026-12-27
+
+### English
+
+#### DSH 0.4 compatibility
+
+- Widened `engines.dsh` to accept DSH `0.4.0-rc.1` while retaining 0.3 support, so the Tela sidebar entry and host tools load again after updating DSH. The host and client surfaces used by the plugin were reviewed against the DSH 0.4 upgrade guides; no application-code changes were needed.
+
+### 中文
+
+#### DSH 0.4 兼容
+
+- 将 `engines.dsh` 扩展为同时接受 DSH `0.4.0-rc.1` 并保留 0.3 支持，更新 DSH 后 Tela 的侧边栏入口和 Host 工具可重新加载。已核对 DSH 0.4 升级指南中与插件使用的 Host / Client 接口相关的条目，无需修改业务代码。
+
 ## v1.7.0 — 2026-12-26
 
 ### English

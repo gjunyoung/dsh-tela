@@ -6,7 +6,7 @@ Unofficial Windows plugin for [DeepSeek Harness](https://github.com/deepseek-ai/
 
 English | [中文](#中文)
 
-Repository: <https://github.com/gjunyoung/dsh-tela> · Latest release: [v1.7.0](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.7.0) · npm: [dsh-tela](https://www.npmjs.com/package/dsh-tela)
+Repository: <https://github.com/gjunyoung/dsh-tela> · Latest release: [v1.7.1](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.7.1) · npm: [dsh-tela](https://www.npmjs.com/package/dsh-tela)
 
 ## Features
 
@@ -40,6 +40,7 @@ Repository: <https://github.com/gjunyoung/dsh-tela> · Latest release: [v1.7.0](
 
 Full release notes and history are in [CHANGELOG.md](CHANGELOG.md).
 
+- **v1.7.1** — DSH 0.4 compatibility: `engines.dsh` now accepts DSH `0.4.0-rc.1` while retaining 0.3 support, so the Tela sidebar entry and host tools load again after updating DSH.
 - **v1.7.0** — Tela native multi-shot storyboards replace the segmented long-video writer: AI-written or manual 1–64 shot storyboards render in one Tela job, chain frames, and concatenate into one video; per-shot references, first/last frames, seed, CFG, negative prompt, and RefMod are supported. Adds Ideogram 4.6 image models, optional custom long-video windows, floating resource sliders, clearer Clear draft behavior, and a reorganized help/documentation UI. Storyboards require Tela 0.6.0 or newer; Tela 0.6.1 is the documented version.
 - **v1.6.0** — Person replacement (formerly Person swap) now accepts 1–4 independent reference images instead of fixed two-image pairs, maps each picture to a target, and recommends one image for close-ups and two for medium/long shots; Scene replacement (formerly Scene change) is the new label; documentation tested versions were updated to DSH 0.3.0-rc.5 and Tela 0.5.26.
 - **v1.5.0** — Long video now defaults to an AI-planned, dynamic tail-frame workflow: the harness chooses 2–12 clips and each clip's frame count (5–362, `17n+5`), writes every segment prompt from the real start frame just before generation, validates plan/segment output, and shows actual prompts; first-frame warnings, prompt-style output-format isolation, audio-anchor checks, English progress labels, and Node tests are included. Chinese/English user docs and developer docs were refreshed. The old single-pass `/long-video/prompt` route and AI long-text buttons are removed; Manual storyboard remains available.
@@ -72,7 +73,7 @@ Chinese UI:
 ## Requirements
 
 - **Windows only** at the moment. The plugin uses Windows PowerShell and built-in Windows commands.
-- DSH `^0.3.0-rc.2` (tested with DSH 0.3.0-rc.5)
+- DSH `^0.3.0-rc.2 || ^0.4.0-rc.1` (tested with DSH 0.4.0-rc.1)
 - A supported NVIDIA GPU and driver; see tela's hardware requirements
 - tela 0.6.1 (storyboards require 0.6.0 or newer), ffmpeg/ffprobe, and model files
 - Enough disk space for tela and the MiniMax-H3 / H3-Image model files
@@ -93,7 +94,7 @@ Open the **模型下载** button beside **说明文档** in the panel top bar, o
    dsh plugin add dsh-tela
 
    # Or prebuilt GitHub Release package
-   dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.7.0/dsh-tela-1.7.0.tgz
+   dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.7.1/dsh-tela-1.7.1.tgz
 
    # Or install directly from the GitHub repository
    dsh plugin add github:gjunyoung/dsh-tela
@@ -154,7 +155,7 @@ This is an unofficial community integration. If you are unsure whether your use 
 
 > 本项目是社区作品，与 Sfumato AI / ScrapeGraphAI Inc. 没有关联，也未获得其赞助或背书。仓库不包含 tela 源码、tela 二进制或模型权重。
 
-最新发布：[v1.7.0](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.7.0) · npm：[dsh-tela](https://www.npmjs.com/package/dsh-tela)
+最新发布：[v1.7.1](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.7.1) · npm：[dsh-tela](https://www.npmjs.com/package/dsh-tela)
 
 ### 功能
 
@@ -184,6 +185,7 @@ This is an unofficial community integration. If you are unsure whether your use 
 
 完整列表见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **v1.7.1** — DSH 0.4 兼容：`engines.dsh` 现在同时接受 DSH `0.4.0-rc.1` 并保留 0.3 支持，更新 DSH 后 Tela 侧边栏入口和 Host 工具重新加载。
 - **v1.7.0** — Tela 原生多镜分镜剧本替换旧的分段长视频：支持 AI 一次写出或手动编辑 1–64 个镜头，一次提交由 Tela 顺序渲染、接帧并拼接成一条视频；每镜支持参考素材、首尾帧、种子、CFG、负面提示词和 RefMod。新增 Ideogram 4.6 图片模型、可选的自定义长视频分窗、浮动资源滑块、更清晰的分镜草稿清理行为和整理后的帮助/文档界面。分镜需要 Tela 0.6.0 或更高版本；文档适配 Tela 0.6.1。
 - **v1.6.0** — 人物替换（原换人）改为支持 1–4 张独立参考图，不再固定两张一组；新增逐张目标映射，并在目标映射标签中建议近景用一张、中远景用两张；场景替换（原换场景）同步改名；文档测试版本同步为 DSH 0.3.0-rc.5 / Tela 0.5.26。
 - **v1.5.0** — 长视频默认改为 AI 规划、动态尾帧续写：harness 决定 2–12 段和每段帧数（5–362，`17n+5`），在每段生成前按真实起始帧写该段提示词，校验计划/分段结果并显示实际提示词；包含首帧缺图提醒、提示词风格输出格式隔离、声音锚点校验、英文进度提示、Node 测试以及中英文和开发文档更新。旧的单次 `/long-video/prompt` 路由和 AI 写长文按钮已移除；保留手动分镜。
@@ -198,7 +200,7 @@ This is an unofficial community integration. If you are unsure whether your use 
 ### 要求
 
 - 目前**仅支持 Windows**
-- DSH `^0.3.0-rc.2`（已在 DSH 0.3.0-rc.5 上测试）
+- DSH `^0.3.0-rc.2 || ^0.4.0-rc.1`（已在 DSH 0.4.0-rc.1 上测试）
 - 支持 tela 的 NVIDIA 显卡和驱动
 - tela 0.6.1（分镜需要 0.6.0 或更高版本）、ffmpeg/ffprobe 和 MiniMax-H3 / H3-Image 模型文件
 
@@ -221,7 +223,7 @@ This is an unofficial community integration. If you are unsure whether your use 
    - GitHub Release 安装包：
 
      ```powershell
-     dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.7.0/dsh-tela-1.7.0.tgz
+     dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.7.1/dsh-tela-1.7.1.tgz
      ```
 
    - 或直接安装 GitHub 仓库：
