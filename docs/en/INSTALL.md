@@ -3,9 +3,9 @@
 > English | [中文](../INSTALL.md)
 
 Tela Workbench integrates the local [tela](https://github.com/sfumato-ai/tela) (the local video and image generation engine for MiniMax-H3 / H3-Image) into DSH.
-Once installed, you can install the engine, configure models, generate videos and images, upscale, and save and manage finished clips and images with a few mouse clicks in the panel, without typing commands.
+Once installed, you can install the engine, configure models, generate videos and images, upscale (including TaoMate-RefVSR 2K reference-guided upscaling), run same-resolution early-stop handoffs, and save and manage finished clips and images with a few mouse clicks in the panel, without typing commands.
 
-The complete model download links are listed separately in [MODELS.md](MODELS.md); the panel top bar also has a **Model downloads** button next to "Documentation".
+The complete model download links are listed separately in [MODELS.md](MODELS.md); **More → Model downloads** at the top right of the panel opens the same list.
 
 > About the name: the display name in the interface is **Tela Workbench**, and the npm package is `dsh-tela`. The panel ID, API routes, configuration file names, and draft keys still use `dsh-tela-workbench`; do not modify these internal identifiers, or you may lose configurations or drafts.
 >
@@ -16,13 +16,13 @@ The complete model download links are listed separately in [MODELS.md](MODELS.md
 - Click the "Tela" icon in the left sidebar → opens the full panel in the main area
 - Click the "Tela Workbench" button at the top of the chat → opens the same workbench in the right sidebar (you can watch the conversation and generate at the same time)
 - The guide page in the right sidebar also has a "Tela Workbench" card; after you close the tab, you can reopen it
-- The `English / 中文` button in the top bar switches the plugin interface language (it only affects the plugin panel and does not change DSH language settings); your choice is remembered automatically
+- The `English / 中文` button at the top right of the panel switches the plugin interface language (it only affects the plugin panel and does not change DSH language settings); your choice is remembered automatically
 
 ---
 
 ## Step 1: Install tela and ffmpeg
 
-Open Tela Workbench, click **"Download and install in one click"** in the engine area, and choose an installation folder (**required**; drive D is recommended, for example `D:\Tela`).
+Open Tela Workbench. The notice bar at the top reports that `tela.exe` was not found; click **Install Tela**, then **"Download and install in one click"**, and choose an installation folder (**required**; drive D is recommended, for example `D:\Tela`).
 
 The plugin will:
 
@@ -30,11 +30,11 @@ The plugin will:
 2. Extract it into the selected folder (`<installation folder>\bin\tela.exe`)
 3. Automatically download `ffmpeg.exe` and `ffprobe.exe` to `<installation folder>\bin`
 
-> tela release packages do not include ffmpeg/ffprobe, so the plugin installs them automatically. You can also manually select an existing `tela.exe` in "Engine settings".
+> tela release packages do not include ffmpeg/ffprobe, so the plugin installs them automatically. You can also manually select an existing `tela.exe` under **More → Engine settings**.
 >
 > The installer tries the third-party mirrors `gh-proxy.com` and `ghproxy.net` first and falls back to the official GitHub asset; every archive must still pass the SHA-256 verification returned by the GitHub API before extraction. You can cancel during both the tela download and the automatic ffmpeg install.
 >
-> Currently targets tela 0.6.1; storyboards require tela 0.6.0 or newer (0.5.26's new multi-shot HTTP path could fall back to the default preset).
+> Currently targets tela 0.6.2; storyboards require tela 0.6.0 or newer (0.5.26's new multi-shot HTTP path could fall back to the default preset).
 >
 > GPU requirement: NVIDIA RTX 30 / 40 / 50 series (20 series and older are not supported).
 >
@@ -49,7 +49,7 @@ See **[MODELS.md](MODELS.md)** for the complete file list: grouped by feature, w
 - **Mirror link**: `hf-mirror.com` (Hugging Face mirror)
 - **Hugging Face link**: `huggingface.co`
 
-The **Model downloads** button next to "Documentation" in the panel top bar opens the same list. Model files are not distributed with the plugin or the repository.
+**More → Model downloads** at the top right of the panel opens the same list. Model files are not distributed with the plugin or the repository.
 
 ### Choose a set first
 
@@ -77,7 +77,8 @@ Within a set, the main model and text encoder must match:
 | Image edit | H3-Image | Text encoder, Image VAE (2D); optionally add a Video VAE to encode reference images |
 | Person replacement | Viggle Remake Swap | Text encoder, Video VAE, Audio VAE |
 | Scene replacement | Viggle Remake Edit | Text encoder, Video VAE, Audio VAE |
-| Upscale | RelayVSR 2x / SeedVR2 | VAE matching the selected upscaler (RelayVSR 2x or SeedVR2) |
+| Upscale (RelayVSR / SeedVR2) | RelayVSR 2x / SeedVR2 | VAE matching the selected upscaler (RelayVSR 2x or SeedVR2) |
+| Upscale (TaoMate-RefVSR 2K) | Ref2VA | Qwen3-VL 32B text encoder, Video VAE, Audio VAE, TaoMate adapter LoRA, latent upscaler; no upscale VAE |
 
 ### ⚠ Special notes on image generation (H3-Image)
 
@@ -93,9 +94,23 @@ Text to image and Image edit are two independent model configuration pages, and 
 
 If an older version used a combined image configuration, upgrading splits it automatically once: the original image version is kept for "Text to image", while "Image edit" receives a copy of the base model files, parameters, and the video VAE selected in the old version (if any); LoRAs are not copied, and there is no "Copy configuration from Text to image" button.
 
+### TaoMate-RefVSR 2K upscale (optional)
+
+TaoMate-RefVSR 2K reuses the H3 Ref2VA stack rather than a separate H3-Image main model. It needs:
+
+- a Ref2VA main model (see above) plus the Qwen3-VL 32B text encoder, H3 Video VAE, and H3 Audio VAE
+- TaoMate-RefVSR `adapter.safetensors` (about 2.48 GB; place it in `model\loras\TaoMate-RefVSR\` as a LoRA, strength 1.0 recommended)
+- TaoMate-RefVSR `upsampler.safetensors` (about 1.4 GB; place it in `model\latent_upscale_models\TaoMate-RefVSR\` as the latent upscaler)
+
+Download links are in [MODELS.md](MODELS.md) and **More → Model downloads**. Tela natively supports TaoMate-RefVSR starting with 0.5.24; this plugin targets Tela 0.6.x and does not upgrade an existing Tela 0.6.2 installation. **The upstream project declares these weights for academic research and demonstration only, with no commercial use; read its license notes before use.**
+
+On the Upscale page, **Prompt** is required; **Reference images** are optional (1–4 recommended, up to 9), mapped in order to `<Picture 1>`…. Video sources only. The plugin confirms the spatial-residual latent upscaler by weight contents (`spatial_residual.*`), not by filename or folder; LoRA apply mode must be `branch` for INT4 / NVFP4 main models, while INT8 can use `fold`.
+
+A TaoMate version needs at least one LoRA; if LoRAs are configured but none of their filenames contain `adapter`, `TaoMate`, or `RefVSR`, the configuration check adds a warning (saving is still allowed), so confirm that no other LoRA was selected by mistake.
+
 ### Where to put files
 
-The default model directory is **`<tela installation folder>\model`** (for example, `D:\Tela\model`), and the plugin automatically creates subfolders such as `vae`, `text_encoders`, and `upscale_models`. The table below lists suggested locations. When you open "Edit model configuration", the top of the page automatically scans the Tela model directory; you can also click "Add ComfyUI directory" to choose ComfyUI's `models` folder, then click "Rescan". Scan results are candidates only; every feature version can still use an absolute path in any location, and compatible files already in ComfyUI can be reused directly.
+The default model directory is **`<tela installation folder>\model`** (for example, `D:\Tela\model`), and the plugin automatically creates subfolders such as `vae`, `text_encoders`, and `upscale_models`. The table below lists suggested locations. When you open **Model configuration**, the top of the window automatically scans the Tela model directory; you can also click "Add ComfyUI directory" to choose ComfyUI's `models` folder, then click "Rescan". Scan results are candidates only; every feature version can still use an absolute path in any location, and compatible files already in ComfyUI can be reused directly.
 
 | Type | Suggested location |
 |---|---|
@@ -104,8 +119,10 @@ The default model directory is **`<tela installation folder>\model`** (for examp
 | Video / Audio / Image VAE | `model\vae\` |
 | Optional LoRA, DWD adapter | `model\loras\` |
 | Upscale model | `model\upscale_models\` |
+| TaoMate adapter LoRA | `model\loras\TaoMate-RefVSR\` |
+| TaoMate latent upscaler | `model\latent_upscale_models\TaoMate-RefVSR\` |
 
-**Do not rename the files.** Both the plugin and Tela determine the model role and quantization type from the file names.
+**Do not rename the files.** Except for the TaoMate-RefVSR 2K latent upscaler, which is identified by weight contents (`spatial_residual.*`) rather than by filename, the plugin and Tela normally determine model roles and quantization types from file names; candidate scanning still suggests upscalers by file name.
 
 ### Repository entry points (direct file links in MODELS.md)
 
@@ -118,6 +135,7 @@ The default model directory is **`<tela installation folder>\model`** (for examp
 | ostris/ostris_h3_image_vae (recommended image VAE) | [Mirror](https://hf-mirror.com/ostris/ostris_h3_image_vae) | [Hugging Face](https://huggingface.co/ostris/ostris_h3_image_vae) |
 | Viggle/Viggle-Remake (Person replacement / Scene replacement) | [Mirror](https://hf-mirror.com/Viggle/Viggle-Remake) | [Hugging Face](https://huggingface.co/Viggle/Viggle-Remake) |
 | Comfy-Org/RelayVSR (Upscale) | [Mirror](https://hf-mirror.com/Comfy-Org/RelayVSR) | [Hugging Face](https://huggingface.co/Comfy-Org/RelayVSR) |
+| TaoLiveAIGC/TaoMate-RefVSR (TaoMate-RefVSR 2K upscale) | [Mirror](https://hf-mirror.com/TaoLiveAIGC/TaoMate-RefVSR) | [Hugging Face](https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR) |
 
 When downloading from the command line, you can set the mirror first:
 
@@ -129,20 +147,20 @@ $env:HF_ENDPOINT = "https://hf-mirror.com"
 
 ## Step 3: Configure a model version for each feature
 
-The main interface includes tabs such as "First/Last frame / Reference / Text to image / Image edit / Redraw / Storyboard · First/Last frame / Storyboard · Reference / Person replacement / Scene replacement / Upscale / Image library / Video library / Engine logs". In any of the features "First/Last frame / Reference / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale":
+The top of the workbench has three entries, **Workbench / Videos / Images**; engine logs live under **More → Engine log**. In Workbench, use the **Mode** selector on the toolbar to choose the feature (First/Last frame / Reference / Text to image / Image edit / Redraw / Storyboard · First/Last frame / Storyboard · Reference / Person replacement / Scene replacement / Upscale), use the **Model** selector to switch that feature's model version, and click **Model configuration** to open the configuration window. In any feature:
 
-1. Click the model version to the right of the current tab (for example, **First/Last frame | Pika H3**) to open the version dropdown, or click **"Modify configuration"** on the right side of the tab bar. A fresh installation has no model versions yet; click "＋ Add version" first to create the first version
+1. Click the **Model** selector on the toolbar (for example, **Pika H3**) to open the version dropdown, or click **Model configuration**. A fresh installation has no model versions yet; click "＋ Add version" first to create the first version
 2. The configuration window is organized into three levels:
-   - **Level 1: Feature** — First/Last frame / Reference / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale; the two Storyboard pages share the First/Last frame and Reference versions
+   - **Level 1: Feature** — First/Last frame / Reference / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale; the two Storyboard modes share the First/Last frame and Reference versions
    - **Level 2: Model version** — for example, `Pika H3`, `Pi H3`, and `＋ Add model version`. You enter the new version name yourself; technical names are no longer generated automatically
    - **Level 3: Files and parameters** — version name, model type, model files, LoRA, and sampling parameters
 3. Each model file has a path input, a "Choose file" button, and a candidate dropdown; you can paste an absolute path directly, click the button to choose a file, or select from the scanned candidates. The plugin scans the Tela / ComfyUI model directories listed at the top, but scanning only provides candidates and does not save automatically.
-4. The version type for the First/Last frame feature is "Standard" or "Pi H3 (DWD)". DWD versions do not use a Video VAE but need a DWD Adapter; Standard versions use the Video / Audio VAE. Text to image and Image edit each use an H3-Image main model + text encoder + Image VAE; the Image edit version adds a "Video VAE" encoder, and LoRA is set separately for each page. Redraw uses a Ref2VA main model + text encoder + Image VAE + "Video VAE"; **do not mix them up**
-5. Click "Save and check". Before saving, checks are run first: if they pass, the configuration is saved and the window closes automatically; a new version that passes the checks is automatically set as the current version. If problems are found, a dialog appears and you can choose "Back to edit" or "Save as draft and close"; if you are modifying the version currently in use, there is an extra warning before saving. For an existing version, to make it current after saving, switch to it in the version dropdown beside the tab, or reopen its configuration and click "Set as active"
+4. The version type for the First/Last frame feature is "Standard" or "Pi H3 (DWD)". DWD versions do not use a Video VAE but need a DWD Adapter; Standard versions use the Video / Audio VAE. Text to image and Image edit each use an H3-Image main model + text encoder + Image VAE; the Image edit version adds a "Video VAE" encoder, and LoRA is set separately for each page. Redraw uses a Ref2VA main model + text encoder + Image VAE + "Video VAE"; **do not mix them up**. Upscale can use RelayVSR, SeedVR2, or TaoMate-RefVSR 2K: RelayVSR / SeedVR2 need an Upscale model and a matching Upscale VAE; TaoMate-RefVSR 2K needs a Ref2VA main model, text encoder, Video VAE, Audio VAE, latent upscaler, and at least one LoRA (`adapter.safetensors`, strength 1.0 recommended; use `branch` for LoRAs on INT4 / NVFP4 main models, `fold` is fine for INT8). The plugin identifies the TaoMate upscaler by `spatial_residual.*` weights, not by filename or folder; candidate scanning still looks for filename-matching upscalers under `latent_upscale_models`
+5. Click "Save and check". Before saving, checks are run first: if they pass, the configuration is saved and the window closes automatically; a new version that passes the checks is automatically set as the current version. If problems are found, a dialog appears and you can choose "Back to edit" or "Save as draft and close"; if you are modifying the version currently in use, there is an extra warning before saving. For an existing version, to make it current after saving, switch to it in the **Model** dropdown, or reopen its configuration and click "Set as active"
 
-The engine uses the version currently selected for each feature. **You do not need to start the engine manually first**: generation jobs, Storyboards, and the manual "Start current feature engine" action all use the current feature's version and start or restart the engine automatically when needed.
+The engine uses the version currently selected for each feature. **You do not need to start the engine manually first**: generation jobs, Storyboards, and the toolbar's **Start engine** all use the current feature's version and start or restart the engine automatically when needed.
 
-"Engine settings" now keeps only **tela.exe**. Model directory scanning is at the top of the "Edit model configuration" page: the Tela model directory is filled in automatically, and a ComfyUI model directory can be added manually; model files are still entered one by one under each feature version's "Configuration".
+"Engine settings" now keeps only **tela.exe**. Model directory scanning is at the top of the **Model configuration** window: the Tela model directory is filled in automatically, and a ComfyUI model directory can be added manually; model files are still entered one by one under each feature version's "Configuration".
 
 ---
 
@@ -154,18 +172,20 @@ The **"Expansion Skill" button** beside AI expand selects the Expansion Skill us
 
 The First/Last frame and Reference pages also have an optional "Custom long-video windows" control, off by default; when off, Tela's default long-video handling applies. When enabled, it accepts window frames, overlap, blend mode, and RoPE (pre-filled with the official recommended 124 / 22 / warmup:4:5 / local). DWD and two-stage versions are not supported.
 
+Each First/Last frame and Reference clip card also has **Same-resolution early-stop handoff**: tick it and optionally enter **Early-stop step k** (blank uses half the total steps). It supports only H3 standard / Pika H3 single-clip versions and cannot be combined with Pi-H3 DWD, two-stage, Storyboards, or custom long-video windows. It first runs pass 1 of `tela render` (stop at step k to save the latent) and decodes a temporary preview, then pauses for confirmation while keeping the exclusive GPU reservation; pass 2 resumes the remaining steps from that latent only after you click **Continue pass 2** in the clip task row. The preview can be opened from the clip task row (not a Video library item). The generation engine must be stopped before submitting (the card offers a **Stop engine** button), the current version must pass the model-config check, and while it is queued, running, or waiting for confirmation, engine start and new upscales are blocked. The result is saved directly to the video library; active passes show an indeterminate bar and stage text, waiting shows 50%, and completion shows 100%. Requires a `tela render` that supports `--stop-after-step`, `--resume-step`, and `--stop-preview` (verified on Tela 0.6.0).
+
 - **First/Last frame**: Enter a prompt; you can provide a first/last frame or text only; click "Format prompt" to tidy the prompt, then submit the job
 - **Reference**: Add reference images/videos/audio, write a six-part prompt, and submit the job
 - **Text to image / Image edit**: Two independent model configuration pages, both using an H3-Image main model to generate or edit images; **you must use a Tela-supported H3-Image model; ordinary ComfyUI NVFP4 image-generation weights cannot be used**
 - **Redraw**: Use a Ref2VA main model + Image VAE to redraw a base image; image editing needs a "Video VAE" to encode the base image; it uses a different main model from Text to image / Image edit
 - **Storyboard · First/Last frame / Storyboard · Reference**: Tela Multi-Shot Storyboard with up to 64 shots. Each shot supports a full prompt, duration, chaining, first/last frames, references, seed, CFG, negative prompt, and RefMod. AI can write the whole storyboard first; after editing, submit it once. Tela renders the shots in order on one engine, chains them according to `chain`, and concatenates one final video; intermediate shots are not saved separately
 - **Person replacement / Scene replacement**: Person replacement uses a guide video + 1–4 reference images (no fixed pairing; assign roles as needed) + a prompt, with pinned frames optional; Scene replacement uses a source video + target frames + a prompt, and target frames should be pinned to the source frame number they were taken from, especially when there are cuts or when the composition must be locked; when frames are not pinned, reference images are only appearance references and the model decides placement. The reference image slots on both pages support dragging, pasting, uploading/replacing, zooming, and clearing; the results below are displayed as a job list, just like First/Last frame
-- **Upscale**: In the Upscale feature, select source files from the video library → select a model → start (the main engine must be stopped first)
+- **Upscale**: In the Upscale feature, select video/image source files → select a model → start (the main engine must be stopped first). RelayVSR / SeedVR2 upscale directly; TaoMate-RefVSR 2K accepts videos only, asks for a **Prompt** and optional **Reference images** beneath, uses a fixed ×2, preserves source audio, and reuses the existing upscale queue
 - **Video library**: Play, open folder, delete, and merge selected clips; each row offers "Continue from last frame" and "Continue reference" to connect the last frame to a new shot
 
 For audio: First/Last frame and Storyboards offer only "Generate audio / No audio", with audio generated by default; Reference defaults to "Auto (by source)" and can also keep the reference video audio, generate audio, or use no audio; Person replacement / Scene replacement always keep the guide video's original audio.
 
-The top hardware status row also has a "DSH local image generation/editing" switch. When it is on, DSH conversations provide `tela_generate_image` (using the current version of Text to image) and `tela_edit_image` (using the current version of Image edit); the models on both the Text to image and Image edit pages must pass checks, otherwise the switch stays off and tells you which page needs fixing.
+The **DSH image gen/edit** switch at the top right of the workbench (left of **Refresh**) enables local image generation/editing in DSH. When it is on, DSH conversations provide `tela_generate_image` (using the current version of Text to image) and `tela_edit_image` (using the current version of Image edit); the models in both the Text to image and Image edit features must pass checks, otherwise the switch stays off and tells you which feature needs fixing.
 
 By default, completed jobs are saved automatically to `<installation folder>\output`; videos appear in the video library and images appear in the image library (files are in `output\image`).
 
@@ -176,15 +196,15 @@ By default, completed jobs are saved automatically to `<installation folder>\out
 ### 1. New users
 
 ```
-Tela Workbench → Download and install in one click (choose a folder such as D:\Tela)
+Tela Workbench → Install Tela in the top notice bar → Download and install in one click (choose a folder such as D:\Tela)
 → Follow Step 2 to download models and put them in D:\Tela\model
-→ Beside the First/Last frame tab, click the version or click "Modify configuration", select the model files, and save
+→ Choose First/Last frame in Mode, then use the Model selector or Model configuration to select the model files and save
 → Submit your first video directly (the engine starts automatically)
 ```
 
 ### 2. ComfyUI users
 
-1. Open the version dropdown beside the tab or "Modify configuration", and directly enter / select the model file paths in ComfyUI
+1. Open the **Model** dropdown or **Model configuration**, and directly enter / select the model file paths in ComfyUI
 2. The main model, LoRA, text encoder, and VAE can all stay in their original ComfyUI directories without copying; VAEs can be selected directly from nested subdirectories
 3. The file picker starts near the directory of the current path, making it convenient to select files from the same model folder one after another
 4. Save and check (closes automatically after the checks pass); the engine starts or switches automatically when generating
@@ -192,10 +212,10 @@ Tela Workbench → Download and install in one click (choose a folder such as D:
 
 ### 3. Existing tela users
 
-1. In the `tela.exe` field of "Engine settings", select your existing `tela.exe`
+1. In the `tela.exe` field under **More → Engine settings**, select your existing `tela.exe`
 2. After upgrading and reloading the plugin, the first use of the new version automatically migrates old presets into model versions for each feature and backs up the old configuration as `tela-workbench.v1-backup-*.json`
-3. Migrated versions carry a "Needs confirmation" mark; open "Modify configuration" for each feature, verify the files, and check the migration confirmation before using them
-4. The same feature can store multiple versions (for example, `Pika H3` and `Pi H3`), switched in the dropdown beside the tab; old fixed preset files are not overwritten
+3. Migrated versions carry a "Needs confirmation" mark; open **Model configuration** for each feature, verify the files, and check the migration confirmation before using them
+4. The same feature can store multiple versions (for example, `Pika H3` and `Pi H3`), switched in the **Model** dropdown; old fixed preset files are not overwritten
 5. Old combined image configurations are additionally split automatically into two version pages, "Text to image" and "Image edit"; the original image version is kept for Text to image, while Image edit receives a copy of the base files and the old Video VAE (if any); LoRAs are not copied
 
 ---
@@ -215,7 +235,8 @@ D:\Tela\
 │   ├── text_encoders\
 │   ├── vae\
 │   ├── loras\
-│   └── upscale_models\
+│   ├── upscale_models\
+│   └── latent_upscale_models\
 ├── presets\
 │   ├── dsh-fl2va.txt
 │   ├── dsh-ref2va.txt
@@ -267,22 +288,26 @@ If the `hf` command is not installed: `pip install -U "huggingface_hub[cli]"`. T
 
 | Issue | Solution |
 |---|---|
-| Cannot find tela / buttons are grayed out | Run the one-click install first, or select `tela.exe` in "Engine settings" |
-| Missing ffmpeg / playback shows no duration | Click the automatic ffmpeg install in the engine area, or download it manually from https://www.gyan.dev/ffmpeg/builds/ and place it in `<installation folder>\bin` |
-| Missing text encoder | In the corresponding feature version, click "Modify configuration" and select the text encoder file (a Qwen3-VL 32B encoder is required; smaller encoders need a Plato Key, which the plugin does not currently substitute) |
-| Missing VAE | In the corresponding feature version, click "Modify configuration" and select the VAE file directly; no flat copying is needed |
+| Cannot find tela / buttons are grayed out | Run the one-click install first (click **Install Tela** on the top notice bar), or select `tela.exe` under **More → Engine settings** |
+| Missing ffmpeg / playback shows no duration | Click **Install / repair** on the top notice bar to install ffmpeg automatically, or download it manually from https://www.gyan.dev/ffmpeg/builds/ and place it in `<installation folder>\bin` |
+| Missing text encoder | In the corresponding feature's **Model configuration**, select the text encoder file (a Qwen3-VL 32B encoder is required; smaller encoders need a Plato Key, which the plugin does not currently substitute) |
+| Missing VAE | In the corresponding feature's **Model configuration**, select the VAE file directly; no flat copying is needed |
 | Image generation error / model fails to load | If you are using an ordinary ComfyUI NVFP4 H3-Image main model, Tela does not support it; switch to a Tela-supported version listed in [MODELS.md](MODELS.md) (INT8 / INT4 / NVFP4) |
 | NVFP4 fails to start | NVFP4 is supported only on Blackwell (RTX 50 series / RTX PRO 6000 / GB10); on RTX 30/40, use INT8 or INT4 and make sure the main model and text encoder match |
-| Engine starts slowly | Loading weights for the first time takes 30–120 seconds; check "Engine logs" to confirm progress |
-| Storyboard submission says the engine and page model differ | The storyboard page uses the version currently selected for First/Last frame or Reference; start the engine from that storyboard page and submit again |
+| Engine starts slowly | Loading weights for the first time takes 30–120 seconds; check **More → Engine log** to confirm progress |
+| Storyboard submission says the engine and page model differ | A storyboard mode uses the version currently selected for First/Last frame or Reference; switch to that storyboard mode, start the engine, and submit again |
 | Storyboard job reports checkpoint not found or a missing default preset | Tela 0.5.26's new multi-shot HTTP endpoint could fall back to the default preset between shots; upgrade Tela to 0.6.0 or newer |
-| Cannot start after legacy configuration migration | Open "Modify configuration" for the feature, verify the files, check the migration confirmation, save, and try again |
-| Image edit reports `video VAE encoder not found` | Open "Modify configuration" for the Image edit feature and select an H3 Video VAE in the current "Image edit" version (the Image VAE cannot replace it) |
+| Cannot start after legacy configuration migration | Open **Model configuration** for the feature, verify the files, check the migration confirmation, save, and try again |
+| Image edit reports `video VAE encoder not found` | Open **Model configuration** for the Image edit feature and select an H3 Video VAE in the current "Image edit" version (the Image VAE cannot replace it) |
 | Video reports `video VAE decoder not found` | Update the plugin; make sure the version for the corresponding video feature has a valid Video VAE selected. The plugin now passes the same file to Tela as both encoder and decoder |
 | `local file paths are not allowed over HTTP for 'audio'` | This is a change in how Tela 0.5.22+ handles the multipart `audio` field; after updating the plugin, video jobs pass the audio mode through `options` |
-| The DSH local image generation/editing switch cannot be turned on | Text to image and Image edit must each have a current version that passes validation; open "Modify configuration" on both pages to view the specific errors |
-| Changes to the engine/model do not take effect | Select or save the version in the feature; it switches automatically before generation, or you can click "Switch and restart" in the summary |
-| You want to clear what you entered | "Clear draft" in the top bar clears the feature forms, Person replacement and Storyboard results, and completed/failed upscale task records; running or queued Person replacement / Storyboard jobs stay, while configurations and generated files are untouched |
+| The DSH image gen/edit switch cannot be turned on | Text to image and Image edit must each have a current version that passes validation; open **Model configuration** for both features to view the specific errors |
+| TaoMate upscale configuration reports a missing LoRA / not a spatial-residual upscaler | The upscale version has no TaoMate adapter LoRA, or the latent upscaler is not a weight with `spatial_residual.*` keys. Add `adapter.safetensors` (LoRA, strength 1.0 recommended; use `branch` on INT4 / NVFP4 main models) and select TaoMate's `upsampler.safetensors` as the latent upscaler in the version under Upscale |
+| Early-stop handoff says the engine is running / an upscale is using the GPU | Both early-stop handoff and upscales need exclusive GPU access. Stop the generation engine from the clip card or the toolbar, and wait for running or queued upscales to finish; a running or waiting handoff also blocks engine start and new upscales |
+| The early-stop progress bar moves continuously instead of showing a percentage | Tela CLI has no per-step percentages when piped. Pass 1 pauses at 50% after it finishes; click **Continue pass 2** in the task row to continue, and completion shows 100% |
+| TaoMate configuration check warns that LoRA filenames contain none of adapter / TaoMate / RefVSR | LoRAs are configured, but no filename indicates that it is the TaoMate adapter. This is a warning and saving is still allowed; confirm the selected file is `adapter.safetensors`, or switch to the correct TaoMate adapter |
+| Changes to the engine/model do not take effect | Select or save the version in the feature; it switches automatically before generation. You can also stop the engine and start it again from the toolbar |
+| You want to clear what you entered | **Clear draft** at the top right of the workbench clears the feature forms, Person replacement and Storyboard results, and completed/failed upscale task records; running or queued Person replacement / Storyboard jobs stay, while configurations and generated files are untouched |
 | You want to free space on the C: drive | Models, caches, and outputs are already under the installation folder; if `C:\Users\<you>\.cache\tela` was left over from earlier, you can delete it yourself |
 
-See [MODELS.md](MODELS.md) for the complete model links; see `DETAIL.md` for more implementation details and `AGENT.md` for the troubleshooting manual. The panel top bar also provides "Documentation", "Model downloads", and "Credits" for documentation, download addresses, and project links.
+See [MODELS.md](MODELS.md) for the complete model links; see `DETAIL.md` for more implementation details and `AGENT.md` for the troubleshooting manual. The **More** menu also provides "Documentation", "Model downloads", and "Credits" for documentation, download addresses, and project links.

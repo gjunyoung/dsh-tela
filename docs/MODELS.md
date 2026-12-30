@@ -6,8 +6,8 @@
 - **国外地址**：`huggingface.co`
 - 同一行两边是同一个文件的镜像，选一个下载即可。
 - 也可以去魔搭上自行下载，不过魔搭上有些只是原版或社区量化仓库，第三方 ComfyUI 量化包不保证 Tela 兼容；请以本页列出的发布者和文件名为准。
-- **文件名不要改**。插件的文件角色检查和 Tela 都依赖这些文件名。
-- 下面的 `model\...` 是建议目录（默认 `<tela 安装目录>\model\`）；插件不要求扫描目录，也可以直接在功能版本的「修改模型配置」里选择 ComfyUI 或任意位置的兼容文件。
+- **文件名不要改**。除 TaoMate-RefVSR 2K 的潜空间放大器按权重内容（`spatial_residual.*`）识别而非文件名外，插件和 Tela 通常都依赖这些文件名判断角色和量化类型。
+- 下面的 `model\...` 是建议目录（默认 `<tela 安装目录>\model\`）；插件不要求扫描目录，也可以直接在「模型配置」里选择 ComfyUI 或任意位置的兼容文件。
 
 > 本文里的“Tela 支持”以 [Tela 官方模型说明](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md) 为准。模型地址是官方仓库和其 `hf-mirror.com` 镜像。
 
@@ -143,6 +143,26 @@
 | 超分模型 | `Comfy-Org/RelayVSR` → `diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors` | [国内](https://hf-mirror.com/Comfy-Org/RelayVSR/resolve/main/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors) | [国外](https://huggingface.co/Comfy-Org/RelayVSR/resolve/main/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors) |
 | 超分 VAE | `Comfy-Org/RelayVSR` → `vae/relayvsr_flash_vae_x2_fp32.safetensors` | [国内](https://hf-mirror.com/Comfy-Org/RelayVSR/resolve/main/vae/relayvsr_flash_vae_x2_fp32.safetensors) | [国外](https://huggingface.co/Comfy-Org/RelayVSR/resolve/main/vae/relayvsr_flash_vae_x2_fp32.safetensors) |
 
+## 超分：TaoMate-RefVSR 2K（可选）
+
+TaoMate-RefVSR 2K 在超分功能里是一种模型版本类型，不是单独的图片或视频主模型：它复用上面的 Ref2VA 主模型、Qwen3-VL 32B 文本编码器、H3 视频 VAE 和 H3 音频 VAE，再叠加下表两个文件。超分版本里至少需要选一个 TaoMate adapter LoRA。
+
+| 用途 | 来源 → 文件 | 建议位置 | 国内（HF 镜像） | 国外（Hugging Face） |
+|---|---|---|---|---|
+| TaoMate adapter LoRA | `TaoLiveAIGC/TaoMate-RefVSR` → `adapter.safetensors`（约 2.48 GB，建议强度 1.0） | `model\loras\TaoMate-RefVSR\` | [国内](https://hf-mirror.com/TaoLiveAIGC/TaoMate-RefVSR/resolve/main/adapter.safetensors) | [国外](https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR/resolve/main/adapter.safetensors) |
+| TaoMate latent upsampler | `TaoLiveAIGC/TaoMate-RefVSR` → `upsampler.safetensors`（约 1.4 GB） | `model\latent_upscale_models\TaoMate-RefVSR\` | [国内](https://hf-mirror.com/TaoLiveAIGC/TaoMate-RefVSR/resolve/main/upsampler.safetensors) | [国外](https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR/resolve/main/upsampler.safetensors) |
+
+- 超分版本需要：Ref2VA 主模型、文本编码器、视频 VAE、音频 VAE、潜空间放大器和至少一个 LoRA。插件按放大器 safetensors 头里的 `spatial_residual.*` 张量键识别它，不依赖文件名或文件夹；候选扫描仍只在 `latent_upscale_models` 下按文件名查找。
+- 模型校验要求至少一个 LoRA；已配置 LoRA 但文件名都不含 `adapter`、`TaoMate` 或 `RefVSR` 时会给出警告（仍可保存），请确认没有误用其它 LoRA。
+- 超分页使用 TaoMate 时只接受视频源，需要填写提示词，可放最多 9 张参考图（建议 1–4 张）；固定 ×2、2 步 Euler 精修并保留源音频。
+- Tela 0.5.24 起原生支持 TaoMate-RefVSR；本插件面向 Tela 0.6.x，不会升级已有的 Tela 0.6.2 安装。
+- INT4 / NVFP4 主模型上的 TaoMate adapter LoRA 需要把应用方式选为 `branch`；INT8 主模型可以用 `fold`。
+- **许可证警告：** 上游项目声明这两个权重仅供学术研究和演示、禁止商用；使用前请阅读仓库中的许可说明（[LICENSE](https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR/blob/main/LICENSE)）。
+
+## 同分辨率早停接力（不需要新模型）
+
+同分辨率早停接力不需要额外的模型文件；它复用首尾帧或参考图当前版本已经配置的主模型、LoRA、文本编码器和 VAE。它要求 Tela 的 `render` 命令支持 `--stop-after-step`、`--resume-step` 和 `--stop-preview`（已在 Tela 0.6.0 上确认）；第 1 段预览只是缓存视频，不需要额外权重。
+
 ## 可选：LoRA 和 DWD 适配器
 
 首次跑通可以先不下载这些。
@@ -155,6 +175,6 @@
 
 1. 先确定显存档位，下载对应的一套主模型、文本编码器、VAE；需要某一个功能时再下载它的专用主模型。
 2. 把文件放到上面的建议目录；也可以保留在 ComfyUI 原目录。**不要改文件名**。
-3. 在功能页签旁的模型版本配置里逐个选择文件。**不要把 H3-Image 主模型选成 Ref2VA，也不要把 Ref2VA 选成 H3-Image。**
+3. 在「模型配置」里逐个选择文件。**不要把 H3-Image 主模型选成 Ref2VA，也不要把 Ref2VA 选成 H3-Image。**
 4. 如果下载慢，使用表格里的“国内”链接；用 `hf` 命令时也可以先设 `$env:HF_ENDPOINT = "https://hf-mirror.com"`。
 5. 用 Tela 原生命令时，模型清单来源见 [Tela CLI 文档](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md)。

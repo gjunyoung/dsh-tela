@@ -8,8 +8,8 @@ This page lists the model files used by each Tela Workbench feature. Model files
 - **Hugging Face link**: `huggingface.co`
 - The two links on the same row are mirrors of the same file; download either one.
 - You can also download from ModelScope yourself, but some repositories there are only the original or community-quantized ones, and third-party ComfyUI quantized packages are not guaranteed to be Tela-compatible; use the publishers and file names listed on this page as the reference.
-- **Do not rename the files.** The plugin's file role checks and Tela both depend on these file names.
-- The `model\...` paths below are suggested directories (the default is `<tela installation folder>\model\`); the plugin does not require a scanned directory, and compatible files from ComfyUI or any other location can also be selected directly in the feature version's "Edit model configuration".
+- **Do not rename the files.** Except for the TaoMate-RefVSR 2K latent upscaler, which is identified by weight contents (`spatial_residual.*`) rather than by filename, the plugin and Tela normally rely on these file names for model roles and quantization types.
+- The `model\...` paths below are suggested directories (the default is `<tela installation folder>\model\`); the plugin does not require a scanned directory, and compatible files from ComfyUI or any other location can also be selected directly in **Model configuration**.
 
 > In this document, "Tela-supported" is defined by the [official Tela model documentation](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md). Model links point to the official repositories and their `hf-mirror.com` mirrors.
 
@@ -145,6 +145,26 @@ Put models in `model\upscale_models\` and the VAE in `model\vae\`. The model ver
 | Upscale model | `Comfy-Org/RelayVSR` → `diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors` | [Mirror](https://hf-mirror.com/Comfy-Org/RelayVSR/resolve/main/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors) | [Hugging Face](https://huggingface.co/Comfy-Org/RelayVSR/resolve/main/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors) |
 | Upscale VAE | `Comfy-Org/RelayVSR` → `vae/relayvsr_flash_vae_x2_fp32.safetensors` | [Mirror](https://hf-mirror.com/Comfy-Org/RelayVSR/resolve/main/vae/relayvsr_flash_vae_x2_fp32.safetensors) | [Hugging Face](https://huggingface.co/Comfy-Org/RelayVSR/resolve/main/vae/relayvsr_flash_vae_x2_fp32.safetensors) |
 
+## Upscale: TaoMate-RefVSR 2K (optional)
+
+TaoMate-RefVSR 2K is a model version type in the Upscale feature, not a separate image or video main model: it reuses the Ref2VA main model, Qwen3-VL 32B text encoder, H3 Video VAE, and H3 Audio VAE above, plus the two files below. The Upscale version needs at least one TaoMate adapter LoRA.
+
+| Purpose | Source → file | Suggested location | Mirror (HF mirror) | Hugging Face |
+|---|---|---|---|---|
+| TaoMate adapter LoRA | `TaoLiveAIGC/TaoMate-RefVSR` → `adapter.safetensors` (about 2.48 GB, strength 1.0 recommended) | `model\loras\TaoMate-RefVSR\` | [Mirror](https://hf-mirror.com/TaoLiveAIGC/TaoMate-RefVSR/resolve/main/adapter.safetensors) | [Hugging Face](https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR/resolve/main/adapter.safetensors) |
+| TaoMate latent upscaler | `TaoLiveAIGC/TaoMate-RefVSR` → `upsampler.safetensors` (about 1.4 GB) | `model\latent_upscale_models\TaoMate-RefVSR\` | [Mirror](https://hf-mirror.com/TaoLiveAIGC/TaoMate-RefVSR/resolve/main/upsampler.safetensors) | [Hugging Face](https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR/resolve/main/upsampler.safetensors) |
+
+- The Upscale version needs a Ref2VA main model, text encoder, Video VAE, Audio VAE, latent upscaler, and at least one LoRA. The plugin recognizes the upscaler by `spatial_residual.*` tensor keys in its safetensors header, not by filename or folder; candidate scanning still only looks for filename matches under `latent_upscale_models`.
+- Model validation requires at least one LoRA; when LoRAs are present but none of their filenames contain `adapter`, `TaoMate`, or `RefVSR`, it adds a warning (saving is still allowed), so confirm that no other LoRA was selected by mistake.
+- On the Upscale page, TaoMate accepts video sources only, requires a prompt, and allows up to 9 reference images (1–4 recommended); it runs at a fixed ×2 with a two-step Euler refinement and preserves source audio.
+- Tela natively supports TaoMate-RefVSR starting with 0.5.24; this plugin targets Tela 0.6.x and does not upgrade an existing Tela 0.6.2 installation.
+- On INT4 / NVFP4 main models, the TaoMate adapter LoRA must use apply mode `branch`; an INT8 main model may use `fold`.
+- **License warning:** the upstream project declares these weights for academic research and demonstration only, with no commercial use; read the repository's license notes before use ([LICENSE](https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR/blob/main/LICENSE)).
+
+## Same-resolution early-stop handoff (no new models)
+
+Same-resolution early-stop handoff needs no additional model files; it reuses the main model, LoRA, text encoder, and VAEs already configured in the current First/Last frame or Reference version. It requires a Tela `render` command that supports `--stop-after-step`, `--resume-step`, and `--stop-preview` (verified on Tela 0.6.0); the pass-1 preview is only a cache video and needs no extra weights.
+
 ## Optional: LoRA and DWD adapter
 
 You can skip downloading these for your first successful run.
@@ -157,6 +177,6 @@ You can skip downloading these for your first successful run.
 
 1. First choose a VRAM tier and download the corresponding set of main model, text encoder, and VAE; when you need a particular feature, download its dedicated main model as well.
 2. Put the files in the suggested directories above; they can also stay in their original ComfyUI directories. **Do not rename the files.**
-3. Select the files one by one in the model version configuration beside the feature tab. **Do not select an H3-Image main model as Ref2VA, or a Ref2VA model as H3-Image.**
+3. Select the files one by one in **Model configuration**. **Do not select an H3-Image main model as Ref2VA, or a Ref2VA model as H3-Image.**
 4. If downloads are slow, use the "Mirror" links in the tables; when using the `hf` command, you can also set `$env:HF_ENDPOINT = "https://hf-mirror.com"` first.
 5. When using tela's native commands, see the [Tela CLI documentation](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md) for the model list source.

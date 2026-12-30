@@ -406,7 +406,7 @@ window.__ModuleLoader__.load({
       "保存失败：Host 没有返回版本 ID": "Save failed: Host did not return a version ID",
       "保存位置：": "Save location: ",
       "保存遮罩": "Save mask",
-      "保存只更新当前版本；要切换功能正在使用的版本，请点「设为当前」或页签旁的版本按钮。": "Saving only updates the current version; to switch the version used by the feature, click \"Set as active\" or the version button next to the tab.",
+      "保存只更新当前版本；要切换功能正在使用的版本，请点「设为当前」或在「模型选择」下拉切换。": "Saving only updates the current version; to switch the version used by the feature, click \"Set as active\" or switch in the \"Model\" dropdown.",
       "保存中…": "Saving…",
       "本地图片路径数组。当前消息带图时通常留空；修改之前生成的图片时传它的保存路径。": "Array of local image paths. Usually leave empty when the current message includes images; when editing a previously generated image, pass its saved path.",
       "笔刷大小": "Brush size",
@@ -524,7 +524,7 @@ window.__ModuleLoader__.load({
       "底图（canvas，没有 Picture 编号）": "Base image (canvas, no Picture number)",
       "底图尺寸无效": "Invalid base image dimensions",
       "点「自然语言模板」或「六段式模板」，然后按你的角色改一下描述": "Click \"Natural language template\" or \"Six-part template\", then adjust the description for your character",
-      "点击打开 Tela 工作台；开关在顶部显存 / GPU 状态行右侧。": "Click to open Tela Workbench; the switch is on the right side of the top VRAM / GPU status row.",
+      "点击打开 Tela 工作台；开关在工作台顶部右侧（「刷新」左边）。": "Click to open Tela Workbench; the switch is at the top right of the workbench, left of Refresh.",
       "点击画遮罩": "Click to draw a mask",
       "调度": "Schedule",
       "调度方案": "Schedule",
@@ -623,7 +623,7 @@ window.__ModuleLoader__.load({
       "旧版本迁移的配置尚未确认": "The migrated legacy version configuration has not been confirmed",
       "旧配置待确认 · 请修改并确认": "Legacy configuration needs confirmation · Edit and confirm",
       "旧配置待确认，暂时不能提交": "Legacy configuration needs confirmation; submission is temporarily unavailable",
-      "旧配置待确认：请在右侧「修改模型配置」里核对并勾选确认。": "Legacy configuration needs confirmation: verify it and check the confirmation box in \"Edit model configuration\" on the right.",
+      "旧配置待确认：请在工具栏的「模型配置」里核对并勾选确认。": "Legacy configuration needs confirmation: verify it and check the confirmation box in Model configuration.",
       "旧配置已经迁移，还需要在版本配置里确认。": "The legacy configuration has been migrated and still needs confirmation in the version configuration.",
       "旧配置已迁移，请在「修改配置」中核对并确认": "Legacy configuration migrated; verify and confirm in \"Modify configuration\"",
       "旧配置已迁移，我已核对这个版本的文件和参数，确认使用": "Legacy configuration migrated; I have verified this version's files and parameters and confirm using it",
@@ -747,8 +747,8 @@ window.__ModuleLoader__.load({
       "请先在“模型文件”里选择文件名包含 2step 或 4step 的 DWD Adapter。": "Select a DWD Adapter whose filename contains 2step or 4step under “Model files” first.",
       "请先在「修改模型配置」里补全或修正模型文件和采样参数；当前还不能生成。": "Complete or fix the model files and sampling parameters in “Edit model configuration” first; generation is not available yet.",
       "请先在底图上画遮罩": "Draw a mask on the base image first",
-      "请先在右侧「修改模型配置」里配置图片模型（H3-Image 或 Ideogram 4.6 主模型、文本编码器和图片 VAE）": "Configure the image model in “Edit model configuration” on the right first (H3-Image or Ideogram 4.6 main model, text encoder, and Image VAE)",
-      "请先在右侧「修改模型配置」里配置重绘模型（Ref2VA 主模型、文本编码器和图片 VAE）": "Configure the redraw model in “Edit model configuration” on the right first (Ref2VA main model, text encoder, and Image VAE)",
+      "请先在工具栏的「模型配置」里配置图片模型（H3-Image 或 Ideogram 4.6 主模型、文本编码器和图片 VAE）": "Configure the image model first in Model configuration (H3-Image or Ideogram 4.6 main model, text encoder, and Image VAE)",
+      "请先在工具栏的「模型配置」里配置重绘模型（Ref2VA 主模型、文本编码器和图片 VAE）": "Configure the redraw model first in Model configuration (Ref2VA main model, text encoder, and Image VAE)",
       "请选择调度方案": "Select a schedule",
       "请选择调度方案：按步数或手动 Sigma": "Select a schedule: by step count or manual Sigma",
       "请选择二采配方：Pika 二采 或 其他 H3 二采": "Select a two-stage recipe: Pika two-stage or other H3 two-stage",
@@ -911,7 +911,7 @@ window.__ModuleLoader__.load({
       "先上传底图": "Upload a base image first",
       "先上传底图，再绘制遮罩": "Upload a base image first, then draw the mask",
       "先完成模型配置": "Complete model configuration first",
-      "先完成模型配置：点右侧「修改模型配置」填写模型文件。": "Complete model configuration first: click “Edit model configuration” on the right and fill in the model files.",
+      "先完成模型配置：点工具栏的「模型配置」填写模型文件。": "Complete model configuration first: click Model configuration and fill in the model files.",
       "先选一套": "Select a set first",
       "先选择要超分的文件": "Select the file to upscale first",
       "先在下面选择或拖入视频或图片": "Select or drag a video or image below first",
@@ -986,7 +986,7 @@ window.__ModuleLoader__.load({
       "引擎没有返回图片": "The engine did not return an image",
       "引擎没有在运行，请先在「文生图」或「图生图」页启动图片模型": "The engine is not running; start the image model on the “Text to image” or “Image edit” page first",
       "引擎没有在运行，请先在「重绘」页启动 Ref2VA 模型": "The engine is not running; start the Ref2VA model on the “Redraw” page first",
-      "引擎没有在运行，先点「启动当前功能引擎」": "The engine is not running; click “Start current feature engine” first",
+      "引擎没有在运行，先点「启动引擎」": "The engine is not running; click “Start engine” first",
       "引擎设置": "Engine settings",
       "引擎未启动 · 提交时自动启动": "Engine not started · starts automatically on submit",
       "引擎未启动，生成时会自动启动": "The engine is not started; it will start automatically at generation",
@@ -1083,7 +1083,7 @@ window.__ModuleLoader__.load({
       "这个版本已不存在，请重新选择。": "This version no longer exists; select it again.",
       "这个功能还没有可编辑的模型版本": "This feature has no editable model version yet",
       "这个功能还没有模型版本": "This feature has no model version yet",
-      "这个功能还没有模型版本，请先在「修改模型配置」中新增版本": "This feature has no model version yet; add a version in “Edit model configuration” first",
+      "这个功能还没有模型版本，请先在「模型配置」中新增版本": "This feature has no model version yet; add a version in Model configuration first",
       "这个功能需要 Qwen3-VL 32B 文本编码器；小型编码器还需要 Plato Key，插件暂未支持": "This feature requires a Qwen3-VL 32B text encoder; smaller encoders also need a Plato Key, which the plugin does not support yet",
       "这个文件看起来像 DWD Adapter，不要把它当普通 LoRA 使用": "This file looks like a DWD Adapter; do not use it as a regular LoRA",
       "这里只收图片文件：": "Only image files are accepted here: ",
@@ -1137,7 +1137,7 @@ window.__ModuleLoader__.load({
       "总步数 6；下方调度留空时，Tela 会按步数和 shift 生成调度。": "Total steps 6; if the schedule below is left blank, Tela generates a schedule from the step count and shift.",
       "总步数设为 8。Tela 不会自动按 8步 LoRA 切换采样方案；如该 LoRA 需要专用采样器或 Sigma 值，请在下方按它的说明填写。": "Total steps set to 8. Tela does not automatically switch the sampling scheme for 8-step LoRAs; if that LoRA requires a dedicated sampler or Sigma values, enter them below according to its instructions.",
       "总步数由上方「二采步数方案」决定；6步二采默认使用 Tela 的 Pika 6步 Sigma，8步二采需要和 8步 LoRA 的采样方案匹配（Tela 不会自动识别）。": "The total steps are determined by the “Two-stage step option” above; 6-step two-stage uses Tela's Pika 6-step Sigma by default, while 8-step two-stage must match the 8-step LoRA's sampling scheme (Tela does not detect this automatically).",
-      "总步数在「修改模型配置 → 二采总步数方案」里改。": "Change the total steps in “Edit model configuration → Two-stage total step option”.",
+      "总步数在「模型配置」→「二采总步数方案」里改。": "Change the total steps in Model configuration → Two-stage total step option.",
       "总时长必须匹配请求的片长；参考标签保持一致；优先具体视觉和声音细节；使用关键帧时说明首尾帧如何连接时间线。": "Total duration must match the requested clip length; keep reference tags consistent; prefer specific visual and audio details; when using keyframes, explain how the first and last frames connect the timeline.",
       "总时长必须匹配请求的片长；参考标签保持一致；优先具体视觉和声音细节。": "Total duration must match the requested clip length; keep reference tags consistent; prefer specific visual and audio details.",
       "最多支持 ": "Supports up to ",
@@ -1220,7 +1220,7 @@ window.__ModuleLoader__.load({
       "Sigma 值列表对应 ": "Sigma value list corresponds to ",
       "step 适配器）": "step adapter)",
       "tela 安装包 / 更新": "tela installer / updates",
-      "Tela 本地生图/改图说明：只有 `tela_generate_image` 和 `tela_edit_image` 出现在你的工具列表时，才可以生成或修改图片。若这两个工具不存在，不要声称能够生成或编辑图片；用户提出这类请求或询问时，请说明当前本地生图/改图能力不可用，并请用户在 Tela 工作台顶部硬件状态行（显存 / GPU / 温度 / 内存 / 显卡名）右侧的“DSH 本地生图 / 改图能力”开关查看或打开；如果开关无法打开，请用户到图片页查看配置错误。": "Tela local image generation/editing notes: Only when `tela_generate_image` and `tela_edit_image` appear in your tool list can you generate or modify images. If these two tools do not exist, do not claim you can generate or edit images; when the user makes such a request or asks about it, explain that local image generation/editing is currently unavailable, and ask the user to check or turn on the “DSH local image generation/editing” switch to the right of the hardware status row at the top of Tela Workbench (VRAM / GPU / temperature / memory / GPU name); if the switch cannot be turned on, ask the user to check the configuration error on the image page.",
+      "Tela 本地生图/改图说明：只有 `tela_generate_image` 和 `tela_edit_image` 出现在你的工具列表时，才可以生成或修改图片。若这两个工具不存在，不要声称能够生成或编辑图片；用户提出这类请求或询问时，请说明当前本地生图/改图能力不可用，并请用户在 Tela 工作台顶部右侧（“刷新”左边）的“DSH 生图/改图”开关查看或打开；如果开关无法打开，请用户到文生图 / 图生图功能的「模型配置」查看配置错误。": "Tela local image generation/editing notes: Only when `tela_generate_image` and `tela_edit_image` appear in your tool list can you generate or modify images. If these two tools do not exist, do not claim you can generate or edit images; when the user makes such a request or asks about it, explain that local image generation/editing is currently unavailable, and ask the user to check or turn on the “DSH image gen/edit” switch at the top right of Tela Workbench (left of “Refresh”); if the switch cannot be turned on, ask the user to check the configuration error under Model configuration in the Text to image / Image edit features.",
       "Tela 改图": "Tela image edit",
       "Tela 工作台生图 / 改图能力：": "Tela Workbench image generation/editing: ",
       "Tela 生成的图片": "Tela generated image",
@@ -1247,6 +1247,113 @@ window.__ModuleLoader__.load({
       '界面': 'Interface',
       '设置': 'Settings',
       '日志': 'Logs',
+    })
+    Object.assign(EN_DICT, {
+      '同分辨率早停接力': 'Same-resolution early-stop handoff',
+      '早停': 'Early stop',
+      '早停接力': 'Early-stop handoff',
+      '提交早停接力': 'Submit early-stop handoff',
+      '早停步数 k': 'Early-stop step k',
+      '停止引擎': 'Stop engine',
+      '自定义长视频分窗和早停接力不能同时开启，请关闭其中一个': 'Custom long-video windows and early-stop handoff cannot both be enabled; turn one off',
+      '自定义长视频分窗已开启，不能同时使用早停接力；请先关闭分窗': 'Custom long-video windows are enabled; turn them off before using early-stop handoff',
+      '已开启早停接力，不能同时使用自定义长视频分窗（先关闭早停接力）': 'Early-stop handoff is enabled; turn it off before using custom long-video windows',
+      '当前模型版本（Pi-H3 DWD）不支持早停接力': 'The current model (Pi-H3 DWD) does not support early-stop handoff',
+      '当前模型版本（二采）不支持早停接力': 'The current model (two-stage) does not support early-stop handoff',
+      '当前模型版本不支持早停接力；请先在模型配置里完成检查和设置': 'The current model does not support early-stop handoff; finish checking and configuring it first',
+      '当前模型版本不支持早停接力，请先在模型配置里完成检查和设置': 'The current model does not support early-stop handoff; finish checking and configuring it first',
+      '当前模型版本不支持同分辨率早停接力（仅标准 H3 / Pika H3 单段生成可用；DWD 和二采不可用）': 'The current model does not support same-resolution early-stop handoff (standard H3 / Pika H3 single-clip only; DWD and two-stage are unavailable)',
+      '早停接力正在运行或等待确认，等它完成后再开始超分': 'An early-stop handoff is running or waiting for confirmation; wait for it to finish before starting an upscale',
+      '当前模型版本的总步数无效，请先在模型配置里填写调度方案和步数或 Sigma': 'The total step count is invalid; set the schedule and steps (or Sigma) in the model configuration first',
+      '同一模型和采样器在第 k 步早停，再从同一 latent 续跑剩余步数；分辨率不变。第一段完成后会暂停等待你确认，再运行第 2 段；结果直接保存到视频库。': 'Stops the same model and sampler at step k, then resumes the remaining steps from the same latent at the same resolution. Pass 1 pauses for your confirmation before pass 2 runs; the result is saved directly to the Video library.',
+      '引擎正在运行；早停接力使用命令行，需要独占显存，请先停止生成引擎': 'The engine is running; early-stop handoff uses the command line and needs exclusive VRAM. Stop the generation engine first',
+      '引擎已停止，可以提交早停接力': 'Engine stopped; you can submit the early-stop handoff',
+      '早停接力需要独占显存，请先停止生成引擎': 'Early-stop handoff needs exclusive VRAM; stop the generation engine first',
+      '先停止生成引擎，再提交早停接力': 'Stop the generation engine before submitting early-stop handoff',
+      '早停接力使用命令行；第 1 段完成后暂停等确认': 'Early-stop handoff uses the command line; it pauses after pass 1 for confirmation',
+      '结果直接保存到视频库；第一段完成后会暂停等确认，继续和取消在片段的任务行；运行期间引擎保持停止': 'The result is saved directly to the Video library; after pass 1 the handoff pauses for confirmation — continue or cancel from the clip’s task row; the engine stays stopped while it runs',
+      '第 1 段预览不存在或已清理': 'The pass-1 preview is not available or has been cleaned up',
+      '当前模型版本（Pi-H3 DWD）不支持早停接力，请关闭该选项或切换其他 H3 版本': 'The current model (Pi-H3 DWD) does not support early-stop handoff; turn the option off or switch to another H3 version',
+      '当前模型版本（二采）不支持早停接力，请关闭该选项或切换其他 H3 版本': 'The current model (two-stage) does not support early-stop handoff; turn the option off or switch to another H3 version',
+      '早停接力不能和自定义长视频分窗同时使用，请先关闭分窗': 'Early-stop handoff cannot be used with custom long-video windows; turn the windows off first',
+      '早停接力只支持首尾帧和参考图页面': 'Early-stop handoff is available only on the First/Last frame and Reference pages',
+      '引擎正在运行，早停接力需要独占显存：请先停止引擎': 'The engine is running; early-stop handoff needs exclusive VRAM. Stop the engine first',
+      '当前有超分任务正在使用显卡，等它完成后再提交早停接力': 'An upscale task is using the GPU; wait for it to finish before submitting early-stop handoff',
+      '当前有超分任务在使用显卡，等它完成后再提交早停接力': 'An upscale task is using the GPU; wait for it to finish before submitting early-stop handoff',
+      '当前有图片任务正在使用显卡，等它完成后再提交早停接力': 'An image task is using the GPU; wait for it to finish before submitting early-stop handoff',
+      '当前有生成任务正在运行，等它完成后再提交早停接力': 'A generation task is running; wait for it to finish before submitting early-stop handoff',
+      '当前还有任务、超分或早停接力在使用显卡，等完成后再启动引擎': 'A job, upscale, or early-stop handoff is still using the GPU; wait for it to finish before starting the engine',
+      '当前还有生成任务、超分或早停接力在使用显卡，等完成后再启动引擎': 'A generation job, upscale, or early-stop handoff is still using the GPU; wait for it to finish before starting the engine',
+      '早停接力需要提示词': 'Early-stop handoff needs a prompt',
+      '早停接力任务还没有完成，暂时不能保存': 'The early-stop handoff has not finished yet and cannot be saved',
+      '还没有可预览的结果': 'No result is ready to preview yet',
+      '第 1 段没有生成早停 latent': 'Pass 1 produced no early-stop latent',
+      '第 2 段没有生成接力视频': 'Pass 2 produced no continued video',
+      '早停接力结果始终保存到视频库，不受自动保存开关影响': 'Early-stop handoff results are always saved to the Video library and are not controlled by the auto-save switch',
+      '（早停接力运行中或等待确认可取消）': '(a running or waiting early-stop handoff can be canceled)',
+      '（早停接力运行中或等待确认可取消；引擎任务不支持中断渲染）': '(a running or waiting early-stop handoff can be canceled; engine jobs cannot be interrupted)',
+      '已请求取消早停接力': 'Requested cancellation of the early-stop handoff',
+      '等待确认': 'Waiting for confirmation',
+      '继续渲染第 2 段': 'Continuing pass 2',
+      '没有这条早停接力任务': 'No such early-stop handoff job exists',
+      '这条早停接力任务当前不在等待确认状态': 'This early-stop handoff is not waiting for confirmation',
+
+      'TaoMate-RefVSR 2K（参考图引导视频超分）': 'TaoMate-RefVSR 2K (reference-guided video upscale)',
+      '模型、LoRA 和放大器由当前超分版本': 'Model, LoRA, and upsampler are set by the current upscale version',
+      '配置决定': ' configuration',
+      '参考图与提示词': 'Reference images and prompt',
+      '固定 ×2、2 步 Euler 精修，保留源视频音频；Tela 按 24fps H3 画布处理源视频，帧数会自动对齐 17k+5': 'Fixed ×2, two-step Euler refinement, and source audio preserved. Tela handles the source video as a 24 fps H3 canvas and aligns frames to 17k+5.',
+      '提示词（必填）': 'Prompt (required)',
+      '示例：保留人物的五官、发型与服装纹理，使用 <Picture 1> 作为面部和衣物细节参考；恢复清晰边缘与针脚，同时保持原视频动作、构图、光线和背景一致。': 'Example: Keep the facial features, hairstyle, and clothing texture, and use <Picture 1> as the detail reference for the face and garment. Restore clean edges and stitching while preserving the source motion, framing, lighting, and background.',
+      '提示词要说明原视频内容和每张参考图的作用；参考图按顺序对应 <Picture 1>、<Picture 2>…': 'Describe the source video and the role of each reference image. Reference images map in order to <Picture 1>, <Picture 2>…',
+      '参考图（可选，建议 1–4 张，最多 9 张）': 'Reference images (optional; 1–4 recommended, up to 9)',
+      '只做视频放大时可以不放参考图；放入与画面一致的清晰参考图，并在提示词里说明它的作用，通常能恢复更多细节。': 'You can upscale without reference images. Clear reference images that match the video, with their role stated in the prompt, usually recover more detail.',
+      'TaoMate 固定 ×2、保留源音频': 'TaoMate fixed ×2, source audio preserved',
+      'TaoMate-RefVSR 只能放大视频': 'TaoMate-RefVSR can upscale videos only',
+      '源视频': 'Source video',
+      '添加视频': 'Add video',
+      '选择源视频文件': 'Choose source video files',
+      '把源视频拖到这里加入列表': 'Drag source videos here to add them',
+      '开始 TaoMate 2K 超分': 'Start TaoMate 2K upscale',
+      '开始 TaoMate 超分（先停引擎）': 'Start TaoMate upscale (stop engine first)',
+      '先在下面选择源视频': 'Choose source videos below first',
+      '，并填写提示词': ', then fill in the prompt',
+      '请先填写提示词': 'Fill in the prompt first',
+      'TaoMate-RefVSR 2K 说明': 'TaoMate-RefVSR 2K notes',
+      'TaoMate-RefVSR 配对的空间残差放大器（upsampler.safetensors）；插件按权重内容识别它。': 'The spatial-residual upsampler paired with TaoMate-RefVSR (upsampler.safetensors); the plugin identifies it by weight contents.',
+      '主模型使用 Ref2VA（不要选 FL2VA 或 H3-Image）；文本编码器、视频 VAE 和音频 VAE 都复用 H3 Ref2VA 那套文件。': 'Use a Ref2VA main model (not FL2VA or H3-Image); reuse the H3 Ref2VA text encoder, Video VAE, and Audio VAE files.',
+      'LoRA 放 TaoMate-RefVSR 的 adapter.safetensors（强度 1.0）；潜空间放大器放 upsampler.safetensors。': 'Put the TaoMate-RefVSR adapter.safetensors in the LoRA list (strength 1.0), and upsampler.safetensors in the latent-upscaler slot.',
+      '插件按权重内容确认空间残差放大器，不依赖文件名或特定文件夹；TaoMate 固定 ×2、2 步 Euler 精修，并保留源视频音频。': 'The plugin confirms the spatial-residual upsampler by weight contents, not by filename or folder. TaoMate uses a fixed ×2, two-step Euler refinement and preserves the source audio.',
+      'TaoMate-RefVSR 上游项目声明仅供学术研究和演示、禁止商用；使用前请阅读它的许可说明。': 'The upstream TaoMate-RefVSR project declares its weights for academic research and demonstration only, with no commercial use; read its license notes before use.',
+      '超分页会再收集源视频、参考图和提示词。运行时必须停止生成引擎，并且不能和其它超分或早停接力同时使用显卡。': 'The Upscale page collects the source videos, reference images, and prompt. Stop the generation engine before running; it cannot share the GPU with another upscale or early-stop handoff.',
+      'TaoMate-RefVSR 需要至少一个 TaoMate adapter LoRA（通常是 adapter.safetensors）': 'TaoMate-RefVSR needs at least one TaoMate adapter LoRA (usually adapter.safetensors)',
+      'TaoMate-RefVSR 需要至少一个 TaoMate adapter LoRA（通常是 adapter.safetensors），强度建议 1.0；INT4 / NVFP4 主模型上的 LoRA 请用 branch。': 'TaoMate-RefVSR needs at least one TaoMate adapter LoRA (usually adapter.safetensors), with strength 1.0 recommended. Use branch for LoRAs on INT4 / NVFP4 main models.',
+      'TaoMate-RefVSR 需要 TaoMate adapter LoRA（通常是 adapter.safetensors）；当前 LoRA 文件名没有包含 adapter / TaoMate / RefVSR，请确认没有误用其它 LoRA': 'TaoMate-RefVSR needs its TaoMate adapter LoRA (usually adapter.safetensors); the current LoRA filename does not contain adapter / TaoMate / RefVSR. Make sure it is not a different LoRA',
+      'LoRA（至少一个 TaoMate adapter）': 'LoRA (at least one TaoMate adapter)',
+      '未配置（需要 TaoMate LoRA）': 'Not configured (needs a TaoMate LoRA)',
+      '这不是 TaoMate-RefVSR 的空间残差放大器（应与 adapter.safetensors 成对使用）': 'This is not a TaoMate-RefVSR spatial-residual upsampler (use it as a pair with adapter.safetensors)',
+      '这不是 Ref2VA 主模型（TaoMate-RefVSR 需要 Ref2VA 系列）': 'This is not a Ref2VA main model (TaoMate-RefVSR requires a Ref2VA checkpoint)',
+      'TaoMate-RefVSR 需要填写提示词': 'TaoMate-RefVSR needs a prompt',
+      'TaoMate-RefVSR 最多使用 9 张参考图': 'TaoMate-RefVSR accepts at most 9 reference images',
+      'TaoMate-RefVSR 使用 Ref2VA 主模型、文本编码器、视频/音频 VAE、TaoMate adapter LoRA 和空间残差放大器。': 'TaoMate-RefVSR uses a Ref2VA main model, text encoder, Video/Audio VAE, TaoMate adapter LoRA, and spatial-residual upsampler.',
+      'RelayVSR / SeedVR2 使用独立超分模型和配套 VAE。': 'RelayVSR / SeedVR2 use a standalone upscaler and its matching VAE.',
+      '参考图已存入输入文件夹': 'Reference image saved to the input folder',
+      '拖入图片，或用下方按钮上传': 'Drag an image here, or use the upload button below',
+      'TaoMate-RefVSR 2K（可选）': 'TaoMate-RefVSR 2K (optional)',
+      'TaoMate adapter': 'TaoMate adapter',
+      'TaoMate latent upsampler': 'TaoMate latent upsampler',
+      '2.48 GB；放 model\\loras\\TaoMate-RefVSR\\。与 upsampler 成对使用；需要 H3 Ref2VA 主模型和 Tela 0.5.24+。': '2.48 GB; place in model\\loras\\TaoMate-RefVSR\\. Use as a pair with upsampler.safetensors; requires an H3 Ref2VA main model and Tela 0.5.24+.',
+      '约 1.4 GB；放 model\\latent_upscale_models\\TaoMate-RefVSR\\。上游项目声明仅供学术研究和演示、禁止商用；使用前请阅读其许可说明。': 'About 1.4 GB; place in model\\latent_upscale_models\\TaoMate-RefVSR\\. The upstream project declares its weights for academic research and demonstration only, with no commercial use; read its license notes before use.',
+      '对已有视频或图片做超分（RelayVSR / SeedVR2），或对视频做 TaoMate-RefVSR 2K 参考图超分；无需启动生成引擎。': 'Upscale existing videos or images (RelayVSR / SeedVR2), or run reference-guided TaoMate-RefVSR 2K on videos; no generation engine is needed.',
+      '超分不需要启动生成引擎；选择超分模型版本和源文件即可开始，TaoMate 还需要提示词，参考图可选': 'Upscaling does not need the generation engine; choose an upscale model version and source files. TaoMate also needs a prompt; reference images are optional.',
+      '种子（留空、0、-1 或 random = 每次随机；正整数 = 固定可复现）': 'Seed (blank, 0, -1, or random = random each time; positive integer = fixed, reproducible)',
+      '留空、0、-1 或 random = 每次随机；正整数 = 固定可复现': 'Blank, 0, -1, or random = random each time; positive integer = fixed, reproducible',
+      '种子必须是正整数，或留空、0、-1 或 random 表示随机': 'Seed must be a positive integer, or blank, 0, -1, or random for a random seed',
+      '基础种子必须是正整数，或留空、0、-1 或 random 表示随机': 'The base seed must be a positive integer, or blank, 0, -1, or random for a random seed',
+      'seed 必须是 -1 到 2147483647 之间的整数；0 或 -1 表示随机': 'seed must be an integer from -1 to 2147483647; 0 or -1 means random',
+      '可选种子，0 或 -1 表示随机；省略也随机。': 'Optional seed; 0 or -1 means random; omitting it also randomizes.',
+      '模型配置分类': 'Model configuration categories',
+      '当前引擎与这个分镜模式的模型不一致，请先点工具栏的「启动引擎」': 'The engine model does not match this Storyboard mode; click Start engine on the toolbar first',
     })
     const translationCache = new Map()
     let phraseRegex = null
@@ -1278,6 +1385,13 @@ window.__ModuleLoader__.load({
       [/^删除 (\d+) 张$/, (match) => 'Delete ' + match[1]],
       [/^正在生成 (\d+) \/ (\d+)…$/, (match) => 'Generating ' + match[1] + ' / ' + match[2] + '…'],
       [/^已拆分 (\d+) 段，填进下面的片段提示词框$/, (match) => 'Split into ' + match[1] + ' clips and filled into the clip prompt boxes below'],
+      [/^早停步数必须是 1 到 (\d+) 的整数$/, (match) => 'Early-stop step must be an integer from 1 to ' + match[1]],
+      [/^早停步数 k（总步数 (\d+)）$/, (match) => 'Early-stop step k (total steps ' + match[1] + ')'],
+      [/^可填 1–(\d+)；留空默认第 (\d+) 步。第一段输出第 k 步 latent，并额外生成预览视频；完成后会暂停等待你确认，再续跑剩余步数。$/,
+        (match) => 'Enter 1–' + match[1] + '; leave blank for step ' + match[2] + '. Pass 1 writes the step-k latent and an extra preview video; it then pauses for your confirmation before continuing the remaining steps.'],
+      [/^TaoMate-RefVSR 的参考图只支持 PNG \/ JPEG \/ WebP：(.+)$/, (match) => 'TaoMate-RefVSR reference images support PNG / JPEG / WebP only: ' + match[1]],
+      [/^已加入 (\d+) 个文件；已忽略 (\d+) 个非视频文件（TaoMate 只能放大视频）$/,
+        (match) => 'Added ' + match[1] + ' file(s); ignored ' + match[2] + ' non-video file(s) (TaoMate upscales videos only)'],
     ]
     const protectText = (text) => {
       const saved = []
@@ -1565,7 +1679,7 @@ const normalizeRefSlots = (refs, limit) => {
       feature_ref: '把故事写成多个镜头，可以给镜头加参考图片或视频，一次生成一整条视频。',
       remake: '根据引导视频和人物参考图进行人物替换，可选钉帧。',
       scene: '根据引导视频和目标帧替换场景或背景。',
-      upscale: '对已有视频或图片进行超分辨率放大，无需启动生成引擎。',
+      upscale: '对已有视频或图片做超分（RelayVSR / SeedVR2），或对视频做 TaoMate-RefVSR 2K 参考图超分；无需启动生成引擎。',
       outputs: '浏览、播放、合并或删除已保存的视频。',
       images: '浏览已保存的图片，可打开所在文件夹或删除。',
       logs: '查看引擎运行日志，排查启动或切换问题。',
@@ -1644,6 +1758,7 @@ const normalizeRefSlots = (refs, limit) => {
       upscale: [
         { id: 'relayvsr', label: 'RelayVSR' },
         { id: 'seedvr2', label: 'SeedVR2' },
+        { id: 'taomate', label: 'TaoMate-RefVSR 2K' },
       ],
     }
     const MODEL_ROLE_LABELS = {
@@ -1664,6 +1779,15 @@ const normalizeRefSlots = (refs, limit) => {
     ]
     function editorFileRoles(pageId, kind) {
       if (pageId === 'upscale') {
+        if (kind === 'taomate') {
+          return [
+            { role: 'checkpoint', required: true },
+            { role: 'textEncoder', required: true },
+            { role: 'videoVae', required: true },
+            { role: 'audioVae', required: true },
+            { role: 'latentUpscaler', required: true },
+          ]
+        }
         return [
           { role: 'upscaler', required: true },
           { role: 'upscalerVae', required: true },
@@ -1778,12 +1902,13 @@ const normalizeRefSlots = (refs, limit) => {
           pictures += 1
         }
         const tag = kind === 'video' ? '<Video ' + videos + '>' : '<Picture ' + pictures + '>'
+        const kindIndex = kind === 'video' ? videos : pictures
         let audioTag = ''
         if (kind === 'video' && hasAudio === true) {
           audios += 1
           audioTag = '<Audio ' + audios + '>'
         }
-        labels[key] = { kind, tag, audioTag, hasAudio, slotIndex: index + 1 }
+        labels[key] = { kind, index: kindIndex, tag, audioTag, hasAudio, slotIndex: index + 1 }
         items.push({
           slot: key, slotIndex: index + 1, kind, path: file, tag, audioTag, hasAudio,
         })
@@ -2063,6 +2188,27 @@ const normalizeRefSlots = (refs, limit) => {
         '.tw-cfg-close:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
         '.tw-cfg-close:disabled{opacity:.55;cursor:default}',
         '.tw-cfg-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 20px 16px;display:grid;gap:14px;align-content:start}',
+        '.tw-cfg-home-card{width:min(960px,100%);min-height:min(720px,100%);container-type:inline-size;container-name:tw-cfg-home}',
+        '.tw-cfg-home-card .tw-cfg-head{padding-top:20px;padding-bottom:16px}',
+        '.tw-cfg-home-card .tw-cfg-foot{padding-top:14px;padding-bottom:16px}',
+        '.tw-cfg-home-body{flex:1 1 auto;min-height:0;overflow:hidden;display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}',
+        '.tw-cfg-home-nav{display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;padding:20px 10px 24px;border-right:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2)}',
+        '.tw-cfg-home-nav-title{padding:0 10px 12px;font-size:11px;font-weight:650;letter-spacing:.06em;color:var(--dsw-alias-label-secondary)}',
+        '.tw-cfg-home-nav-item{appearance:none;display:flex;align-items:center;gap:8px;width:100%;padding:12px 10px;border:none;border-radius:10px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;line-height:1.35;text-align:left;cursor:pointer;transition:background-color .12s ease,color .12s ease}',
+        '.tw-cfg-home-nav-item:hover{background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 60%,transparent);color:var(--dsw-alias-label-primary)}',
+        '.tw-cfg-home-nav-item.is-active{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}',
+        '.tw-cfg-home-nav-label{flex:1 1 auto;min-width:0}',
+        '.tw-cfg-home-nav-count{flex:0 0 auto;font-size:11px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary)}',
+        '.tw-cfg-home-nav-warn{flex:0 0 auto;width:6px;height:6px;border-radius:999px;background:var(--dsw-alias-state-warn-primary)}',
+        '.tw-cfg-home-main{min-height:0;overflow-y:auto;padding:18px 18px 24px;display:grid;gap:18px;align-content:start}',
+        '.tw-cfg-home-main .tw-cfg-section{padding:16px 14px;gap:12px}',
+        '@container tw-cfg-home (max-width:760px){',
+        '.tw-cfg-home-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}',
+        '.tw-cfg-home-nav{flex-direction:row;align-items:center;gap:6px;padding:12px 10px;border-right:0;border-bottom:1px solid var(--dsw-alias-border-l1);overflow-x:auto;overflow-y:hidden}',
+        '.tw-cfg-home-nav-title{display:none}',
+        '.tw-cfg-home-nav-item{width:auto;flex:0 0 auto;padding:8px 10px}',
+        '.tw-cfg-home-nav-count{display:none}',
+        '}',
         '.tw-cfg-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 20px 13px;border-top:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
         '.tw-cfg-level{display:grid;gap:6px}',
         '.tw-cfg-level-label{font-size:10.5px;font-weight:650;letter-spacing:.06em;color:var(--dsw-alias-label-secondary)}',
@@ -2115,6 +2261,440 @@ const normalizeRefSlots = (refs, limit) => {
         '.tw-lora-card{display:grid;gap:7px;padding:9px;border-radius:9px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1)}',
         '.tw-lora-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
         '.tw-lora-control{width:74px;padding:5px 7px;border-radius:7px;border:1px solid color-mix(in srgb,currentColor 42%,transparent);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;font-size:11.5px;outline:none}',
+        // --- Minimal studio layout, first-last page -------------------------------
+        // The page is a "shooting sheet": a masthead, one quiet control deck, the
+        // machine readout, then numbered clips. Surfaces are only one shade apart
+        // and the primary action is ink-on-paper instead of a second accent colour.
+        '.tw-st-page{--tw-st-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Cascadia Mono",monospace;display:grid;gap:14px;min-width:0;color:var(--dsw-alias-label-primary);container-type:inline-size}',
+        '.tw-st-head{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;min-width:0;padding:2px 2px 0}',
+        '.tw-st-brand{display:flex;align-items:center;gap:9px;flex:0 0 auto;color:var(--dsw-alias-label-primary)}',
+        '.tw-st-brand-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);box-shadow:0 1px 2px rgba(0,0,0,.05)}',
+        '.tw-st-brand-name{font-family:Georgia,"Times New Roman",serif;font-size:24px;line-height:1;font-weight:600;letter-spacing:-.03em}',
+        '.tw-st-nav{display:flex;align-items:center;gap:2px;flex-wrap:wrap;min-width:0}',
+        '.tw-st-nav-link{appearance:none;position:relative;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;line-height:1.2;padding:8px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .15s ease,background-color .15s ease}',
+        '.tw-st-nav-link:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}',
+        '.tw-st-nav-link.is-active{color:var(--dsw-alias-label-primary);font-weight:650}',
+        '.tw-st-nav-link.is-active::after{content:"";position:absolute;left:10px;right:10px;bottom:3px;height:1.5px;border-radius:2px;background:currentColor}',
+        '.tw-st-head-actions{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-left:auto;min-width:0}',
+        '.tw-st-textbtn{appearance:none;display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;line-height:1.2;padding:7px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;transition:color .15s ease,background-color .15s ease}',
+        '.tw-st-textbtn:hover:not(:disabled){color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}',
+        '.tw-st-textbtn:disabled{opacity:.45;cursor:default}',
+        '.tw-st-textbtn.is-danger:hover:not(:disabled){color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}',
+        '.tw-st-toolbar{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:0 2px;min-width:0}',
+        '.tw-st-selectors{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}',
+        '.tw-st-pill{appearance:none;display:inline-flex;align-items:center;gap:9px;min-width:0;max-width:100%;min-height:40px;padding:5px 13px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .15s ease,background-color .15s ease}',
+        '.tw-st-pill:hover{background:var(--dsw-alias-bg-layer-2);border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 28%,transparent)}',
+        '.tw-st-pill-caption{font-size:10.5px;line-height:1.2;letter-spacing:.07em;color:var(--dsw-alias-label-secondary);font-weight:650;white-space:nowrap}',
+        '.tw-st-pill-value{flex:0 1 auto;min-width:0;font-size:13px;font-weight:650;max-width:min(220px,32vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+        '.tw-st-pill-quiet{background:transparent;box-shadow:none;padding-inline:15px;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-pill-quiet:hover{color:var(--dsw-alias-label-primary)}',
+        '.tw-st-pill.is-warn{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 55%,transparent)}',
+        '.tw-st-pill-note{width:6px;height:6px;border-radius:999px;background:var(--dsw-alias-state-warn-primary);flex:0 0 auto}',
+        '.tw-st-chevron{width:12px;height:12px;flex:0 0 auto;opacity:.55;transition:transform .15s ease}',
+        '.tw-st-chevron.is-open{transform:rotate(180deg)}',
+        '.tw-st-toolbar-note{margin-left:auto;font-size:12px;line-height:1.4;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-notice{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:13px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 35%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 8%,transparent);font-size:12px;line-height:1.55;color:var(--dsw-alias-label-primary);min-width:0}',
+        '.tw-st-notice-mark{width:7px;height:7px;border-radius:999px;background:var(--dsw-alias-state-warn-primary);flex:0 0 auto}',
+        // Machine readout: the values stay visible, never tucked into a tooltip.
+        '.tw-st-sys{display:grid;gap:12px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:16px;padding:12px 14px;min-width:0}',
+        '.tw-st-sys-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}',
+        '.tw-st-engine-trigger{appearance:none;display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background-color .15s ease}',
+        '.tw-st-engine-trigger:hover{background:var(--dsw-alias-bg-layer-2)}',
+        '.tw-st-status-dot{width:7px;height:7px;border-radius:999px;background:var(--tw-st-tone,var(--dsw-alias-state-idle-primary));flex:0 0 auto}',
+        '.tw-st-engine-label{font-weight:650}',
+        '.tw-st-gpuname{font-size:11.5px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 160px}',
+        '.tw-st-sys-head .tw-st-switch{margin-left:auto;flex:0 1 auto}',
+        '.tw-st-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px;min-width:0}',
+        '.tw-st-metric{display:grid;gap:6px;min-width:0}',
+        '.tw-st-metric-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}',
+        '.tw-st-metric-label{font-size:11px;letter-spacing:.04em;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+        '.tw-st-metric-value{font-size:11.5px;font-family:var(--tw-st-mono);font-weight:600;color:var(--dsw-alias-label-primary);white-space:nowrap}',
+        '.tw-st-meter{height:3px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-secondary) 18%,transparent);overflow:hidden}',
+        '.tw-st-meter-fill{height:100%;border-radius:999px;background:currentColor;transition:width .35s ease}',
+        '.tw-st-switch{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}',
+        '.tw-st-switch-label{font-size:11.5px;line-height:1.35;color:var(--dsw-alias-label-secondary);min-width:0}',
+        '.tw-st-switch.is-error .tw-st-switch-label{color:var(--dsw-alias-state-warn-primary)}',
+        '.tw-st-toggle{appearance:none;position:relative;display:inline-flex;align-items:center;width:38px;height:22px;padding:2px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);cursor:pointer;flex:0 0 auto;transition:background-color .18s ease,border-color .18s ease;box-sizing:border-box}',
+        '.tw-st-toggle[aria-checked="true"]{background:var(--dsw-alias-state-success-primary);border-color:var(--dsw-alias-state-success-primary)}',
+        '.tw-st-toggle-knob{width:16px;height:16px;border-radius:999px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s ease}',
+        '.tw-st-toggle[aria-checked="true"] .tw-st-toggle-knob{transform:translateX(16px)}',
+        '.tw-st-toggle:disabled{opacity:.5;cursor:default}',
+        '.tw-st-switch-state{font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+        // Menus.
+        '.tw-st-menu-wrap{position:relative;display:inline-flex;min-width:0;max-width:100%}',
+        '.tw-st-menu{position:absolute;left:0;top:calc(100% + 8px);z-index:60;box-sizing:border-box;min-width:220px;max-width:min(360px,calc(var(--tw-panel-width,100vw) - 28px));max-height:min(68vh,520px);overflow:auto;padding:6px;border-radius:15px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);box-shadow:0 20px 54px -24px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.08);color:var(--dsw-alias-label-primary)}',
+        '.tw-st-menu.is-right{left:auto;right:0}',
+        '.tw-st-menu-head{padding:8px 10px 5px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-menu-section{padding:8px 10px 4px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-menu-item{appearance:none;display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;border:0;border-radius:9px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;line-height:1.35;text-align:left;padding:8px 10px;cursor:pointer}',
+        '.tw-st-menu-item:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}',
+        '.tw-st-menu-item:disabled{opacity:.45;cursor:default}',
+        '.tw-st-menu-item.is-current{font-weight:650}',
+        '.tw-st-menu-check{width:14px;flex:0 0 auto;color:var(--dsw-alias-label-primary);font-size:12px}',
+        '.tw-st-menu-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}',
+        '.tw-st-menu-pill{font-size:10px;line-height:16px;padding:0 6px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);white-space:nowrap;flex:0 0 auto}',
+        '.tw-st-menu-note{padding:6px 10px 8px;font-size:11px;line-height:1.5;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-menu-sep{height:1px;margin:6px 4px;background:var(--dsw-alias-border-l1)}',
+        // Engine panel.
+        '.tw-st-menu.tw-st-engine-panel{padding:12px;min-width:300px}',
+        '.tw-st-engine-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}',
+        '.tw-st-engine-title{font-family:Georgia,"Times New Roman",serif;font-size:20px;line-height:1;font-weight:600;letter-spacing:-.02em;margin-right:auto}',
+        '.tw-st-engine-version{font-size:10.5px;color:var(--dsw-alias-label-secondary);font-family:var(--tw-st-mono)}',
+        '.tw-st-engine-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+        '.tw-st-smallbtn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 12px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,opacity .15s ease}',
+        '.tw-st-smallbtn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}',
+        '.tw-st-smallbtn.is-primary{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font-weight:650}',
+        '.tw-st-smallbtn.is-primary:hover:not(:disabled){background:var(--dsw-alias-label-primary);opacity:.88}',
+        '.tw-st-smallbtn.is-danger{color:var(--dsw-alias-state-error-primary)}',
+        '.tw-st-smallbtn:disabled{opacity:.4;cursor:default}',
+        '.tw-st-engine-section{display:grid;gap:8px;padding-top:10px;margin-top:10px;border-top:1px solid var(--dsw-alias-border-l1);font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);min-width:0}',
+        '.tw-st-engine-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
+        '.tw-st-engine-kv{display:grid;gap:2px;min-width:0}',
+        '.tw-st-engine-k{font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-engine-v{font-size:12px;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}',
+        '.tw-st-engine-banner{display:grid;gap:8px;padding:10px;border-radius:11px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 34%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 8%,transparent);min-width:0}',
+        '.tw-st-engine-banner-text{font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-primary)}',
+        '.tw-st-engine-banner-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
+        '.tw-st-engine-links{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:space-between}',
+        '.tw-st-engine-logs{border-top:1px solid var(--dsw-alias-border-l1);padding-top:8px;margin-top:10px}',
+        '.tw-st-engine-logs>summary{cursor:pointer;font-size:11.5px;line-height:1.3;color:var(--dsw-alias-label-secondary);outline:none}',
+        '.tw-st-engine-logs>summary:hover{color:var(--dsw-alias-label-primary)}',
+        '.tw-st-engine-logs pre{margin:8px 0 0;padding:9px 10px;max-height:170px;overflow:auto;border-radius:9px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);font-family:var(--tw-st-mono);font-size:10.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all;color:var(--dsw-alias-label-secondary)}',
+        // Clips.
+        '.tw-st-list-wrap{display:grid;gap:14px;min-width:0}',
+        '.tw-st-list{display:grid;gap:14px;min-width:0}',
+        '.tw-st-clipstack{display:grid;gap:10px;min-width:0}',
+        '.tw-st-card{display:grid;gap:16px;min-width:0;padding:18px;border-radius:20px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);box-shadow:0 1px 2px rgba(0,0,0,.03),0 26px 54px -46px rgba(0,0,0,.5)}',
+        '.tw-st-clip-head{display:flex;align-items:center;gap:12px;min-width:0}',
+        '.tw-st-clip-no{flex:0 0 auto;font-family:Georgia,"Times New Roman",serif;font-size:27px;line-height:1;font-weight:500;letter-spacing:-.04em;color:var(--dsw-alias-label-secondary);opacity:.5}',
+        '.tw-st-clip-title{display:grid;gap:2px;flex:1 1 auto;min-width:0}',
+        '.tw-st-clip-kicker{font-size:10px;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:var(--dsw-alias-label-secondary);font-weight:700}',
+        '.tw-panel .tw-st-page input.tw-st-name{appearance:none;width:100%;border:0!important;background:transparent!important;box-shadow:none!important;padding:2px 0!important;font:inherit;font-size:16px;line-height:1.35;font-weight:600;color:var(--dsw-alias-label-primary);outline:none}',
+        '.tw-panel .tw-st-page input.tw-st-name::placeholder{color:var(--dsw-alias-label-secondary);opacity:.55;font-weight:500}',
+        '.tw-panel .tw-st-page input.tw-st-name:focus{box-shadow:0 1px 0 var(--dsw-alias-label-primary)!important}',
+        '.tw-st-remove{appearance:none;display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;line-height:1.2;padding:6px 8px;border-radius:8px;cursor:pointer;white-space:nowrap;flex:0 0 auto}',
+        '.tw-st-remove:hover{color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}',
+        '.tw-st-clip-body{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.1fr);gap:18px;align-items:stretch;min-width:0}',
+        '.tw-st-frames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0;align-content:start}',
+        '.tw-st-frame{display:grid;gap:8px;min-width:0;outline:none;border-radius:16px}',
+        '.tw-st-frame-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}',
+        '.tw-st-frame-label{font-size:12.5px;font-weight:650;color:var(--dsw-alias-label-primary)}',
+        '.tw-st-frame-dims{font-size:10.5px;font-family:var(--tw-st-mono);color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+        '.tw-st-frame-media{position:relative;min-width:0;border-radius:14px}',
+        '.tw-st-frame:not(.has-file) .tw-st-frame-media{cursor:pointer}',
+        '.tw-st-frame:focus-visible .tw-st-frame-media{outline:2px solid var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));outline-offset:3px}',
+        '.tw-st-frame-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}',
+        '.tw-st-frame-hint{font-size:10.5px;line-height:1.4;color:var(--dsw-alias-label-secondary);min-width:0}',
+        '.tw-st-frame-action{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:1.2;padding:4px 0;cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--dsw-alias-label-secondary) 35%,transparent)}',
+        '.tw-st-frame-action:hover{color:var(--dsw-alias-label-primary)}',
+        '.tw-panel .tw-st-page .tw-slot{border-radius:14px!important}',
+        '.tw-st-prompt{display:grid;grid-template-rows:auto 1fr;gap:8px;min-width:0}',
+        '.tw-st-promptbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}',
+        '.tw-st-prompt-title{font-size:12.5px;font-weight:650;color:var(--dsw-alias-label-primary)}',
+        '.tw-st-prompt-actions{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-left:auto;min-width:0}',
+        '.tw-st-tool{appearance:none;display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;line-height:1.2;padding:6px 8px;border-radius:8px;cursor:pointer;white-space:nowrap;min-width:0;max-width:100%}',
+        '.tw-st-tool:hover:not(:disabled){color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}',
+        '.tw-st-tool:disabled{opacity:.45;cursor:default}',
+        '.tw-st-tool-value{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+        '.tw-st-prompt-actions .tw-st-menu-wrap{min-width:0}',
+        '.tw-panel .tw-st-page textarea.tw-st-prompt-input{min-height:178px;width:100%;box-sizing:border-box;padding:14px 16px!important;border-radius:14px!important;border:1px solid var(--dsw-alias-border-l2)!important;background:var(--dsw-alias-bg-base)!important;box-shadow:none!important;color:var(--dsw-alias-label-primary)!important;font-family:var(--tw-st-mono)!important;font-size:13px!important;line-height:1.65!important;overflow-y:auto;resize:none!important;outline:none!important}',
+        '.tw-panel .tw-st-page textarea.tw-st-prompt-input:focus{border-color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 15%,transparent)!important}',
+        '.tw-panel .tw-st-page input.tw-st-control,.tw-panel .tw-st-page select.tw-st-control{width:100%;min-width:0;box-sizing:border-box;height:36px;padding:7px 10px!important;border-radius:10px!important;border:1px solid var(--dsw-alias-border-l2)!important;background:var(--dsw-alias-bg-base)!important;box-shadow:none!important;color:var(--dsw-alias-label-primary)!important;font:inherit;font-size:12.5px;outline:none!important}',
+        '.tw-panel .tw-st-page select.tw-st-control{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:30px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 12 12\'%3E%3Cpath d=\'M2.5 4.5 6 8l3.5-3.5\' fill=\'none\' stroke=\'%238a8f98\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:12px!important}',
+        '.tw-panel .tw-st-page input.tw-st-control:hover,.tw-panel .tw-st-page select.tw-st-control:hover{border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 36%,transparent)!important}',
+        '.tw-panel .tw-st-page input.tw-st-control:focus,.tw-panel .tw-st-page select.tw-st-control:focus{border-color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 15%,transparent)!important}',
+        '.tw-st-params{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start;min-width:0}',
+        '.tw-st-field{display:grid;gap:6px;min-width:0;font-size:11.5px;line-height:1.3;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-field-label{min-width:0;overflow-wrap:anywhere}',
+        '.tw-st-field-hint{font-size:10.5px;line-height:1.35;color:var(--dsw-alias-label-secondary);opacity:.8}',
+        '.tw-st-output{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0;padding-top:12px;border-top:1px solid var(--dsw-alias-border-l1)}',
+        '.tw-st-output-label{font-size:10.5px;letter-spacing:.04em;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+        '.tw-st-output-value{font-size:11.5px;line-height:1.4;color:var(--dsw-alias-label-primary);font-family:var(--tw-st-mono)}',
+        '.tw-st-output-eta{font-size:11.5px;line-height:1.4;color:var(--dsw-alias-label-primary);font-family:var(--tw-st-mono);font-weight:650;white-space:nowrap}',
+        '.tw-st-add{appearance:none;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:16px;border:1px dashed var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;line-height:1.2;cursor:pointer;transition:color .15s ease,border-color .15s ease,background-color .15s ease}',
+        '.tw-st-add:hover{color:var(--dsw-alias-label-primary);border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 36%,transparent);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 55%,transparent)}',
+        '.tw-st-add-plus{font-size:16px;line-height:1;font-weight:400}',
+        '.tw-st-details{border-top:1px solid var(--dsw-alias-border-l1);padding-top:2px;min-width:0}',
+        '.tw-st-details>summary{list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;padding:8px 0;font-size:12.5px;line-height:1.3;font-weight:650;color:var(--dsw-alias-label-primary);outline:none}',
+        '.tw-st-details>summary::-webkit-details-marker{display:none}',
+        '.tw-st-details>summary::before{content:"+";display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--dsw-alias-border-l2);font-size:12px;line-height:1;font-weight:400;color:var(--dsw-alias-label-secondary);flex:0 0 auto}',
+        '.tw-st-details[open]>summary::before{content:"–"}',
+        '.tw-st-details-summary-note{margin-left:auto;font-size:10.5px;font-weight:400;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+        '.tw-st-details-badge{font-size:10.5px;line-height:1.25;padding:2px 7px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-weight:500;white-space:nowrap}',
+        '.tw-st-details-body{display:grid;gap:0;padding:2px 0 2px}',
+        '.tw-st-adv-section{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--dsw-alias-border-l1);min-width:0}',
+        '.tw-st-adv-section:first-child{border-top:0;padding-top:4px}',
+        '.tw-st-adv-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;line-height:1.3;font-weight:650;color:var(--dsw-alias-label-primary)}',
+        '.tw-st-adv-note{font-size:11px;line-height:1.55;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}',
+        '.tw-st-adv-note.is-warn{color:var(--dsw-alias-state-warn-primary)}',
+        '.tw-st-adv-note.is-error{color:var(--dsw-alias-state-error-primary)}',
+        '.tw-st-adv-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:start;min-width:0}',
+        '.tw-st-check{display:flex;align-items:center;gap:8px;min-width:0;font-size:12.5px;line-height:1.4;font-weight:650;color:var(--dsw-alias-label-primary);cursor:pointer}',
+        '.tw-st-check-text{min-width:0}',
+        '.tw-st-check-note{font-weight:400;font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}',
+        '.tw-st-check input{accent-color:var(--dsw-alias-label-primary);margin:0;flex:0 0 auto}',
+        '.tw-st-check:has(input:disabled){cursor:default;opacity:.65}',
+        '.tw-st-inline-warning{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:11px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 9%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 28%,transparent);min-width:0}',
+        '.tw-st-inline-warning-text{flex:1 1 200px;font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-primary);min-width:0}',
+        '.tw-st-submit{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;min-width:0}',
+        '.tw-st-primary{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 22px;border-radius:999px;border:1px solid var(--dsw-alias-label-primary);background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font:inherit;font-size:13px;line-height:1.2;font-weight:650;letter-spacing:.01em;cursor:pointer;white-space:nowrap;transition:opacity .15s ease,transform .12s ease}',
+        '.tw-st-primary:hover:not(:disabled){opacity:.88}',
+        '.tw-st-primary:active:not(:disabled){transform:translateY(1px)}',
+        '.tw-st-primary:disabled{opacity:.4;cursor:default}',
+        '.tw-st-submit-caption{font-size:11px;line-height:1.45;color:var(--dsw-alias-label-secondary);min-width:0}',
+        '.tw-st-submit-tail{margin-left:auto;font-size:11px;line-height:1.45;color:var(--dsw-alias-label-secondary);min-width:0}',
+        '.tw-st-hintline{display:flex;align-items:flex-start;gap:7px;font-size:11px;line-height:1.5;color:var(--dsw-alias-label-secondary);min-width:0}',
+        '.tw-st-hintdot{width:5px;height:5px;margin-top:5px;border-radius:999px;background:currentColor;flex:0 0 auto}',
+        '.tw-st-hintline.is-warn{color:var(--dsw-alias-state-warn-primary)}',
+        '.tw-st-hintline.is-error{color:var(--dsw-alias-state-error-primary)}',
+        '.tw-st-hintline.is-ok{color:var(--dsw-alias-state-success-primary)}',
+        // Responsive: the same panel also lives in the narrow right sidebar.
+        '@container (max-width:800px){',
+        '.tw-st-clip-body{grid-template-columns:1fr}',
+        '.tw-st-toolbar-note{margin-left:0}',
+        '}',
+        '@container (max-width:640px){',
+        '.tw-st-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}',
+        '.tw-st-params{grid-template-columns:repeat(3,minmax(0,1fr))}',
+        '.tw-st-switch{margin-left:0!important}',
+        '}',
+        '@container (max-width:420px){',
+        '.tw-st-head{gap:6px 10px}',
+        '.tw-st-head-actions{margin-left:0}',
+        '.tw-st-params{grid-template-columns:repeat(2,minmax(0,1fr))}',
+        '.tw-st-frames{gap:8px}',
+        '.tw-st-card{padding:14px}',
+        '}',
+        '@container (max-width:360px){',
+        '.tw-st-metrics{grid-template-columns:1fr}',
+        '}',
+        // Reworked first-last layout: reference-like two-row masthead, one calm card.
+        // The system readout lives in the tools row; there is no separate status card.
+        '.tw-st-page{gap:12px}',
+        '.tw-st-head{padding:0 2px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);gap:10px 18px}',
+        '.tw-st-head-actions{gap:4px 4px}',
+        '.tw-st-head-actions .tw-st-textbtn{padding:7px 8px}',
+        '.tw-st-head-actions .tw-st-resource-controls{gap:4px}',
+        '.tw-st-head .tw-st-switch{flex-direction:row;align-items:center;padding:4px 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);gap:5px;flex:0 0 auto}',
+        '.tw-st-head .tw-st-switch-label{white-space:nowrap;font-size:10.5px}',
+        '.tw-st-head .tw-st-seg-switch{width:84px}',
+        '.tw-st-head .tw-st-seg-label{padding:2px 0;font-size:10.5px}',
+        '.tw-st-toolbar{gap:10px 14px;align-items:center;padding:0 2px 2px}',
+        '.tw-st-pill{box-sizing:border-box;min-height:36px;padding:4px 12px;gap:8px}',
+        '.tw-st-engine-trigger{box-sizing:border-box;min-height:40px;padding:4px 12px;font-size:12px;border-color:var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
+        '.tw-st-engine-main{appearance:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid var(--dsw-alias-label-primary);background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font:inherit;font-size:12.5px;line-height:1.2;font-weight:650;padding:0 16px;min-height:40px;border-radius:999px;white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08);transition:opacity .15s ease}',
+        '.tw-st-engine-main:hover:not(:disabled){opacity:.88}',
+        '.tw-st-engine-main:disabled{opacity:.4;cursor:default}',
+        '.tw-st-sysline{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-left:auto;min-width:0;font-size:11px;line-height:1.3;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-mini-gpu{max-width:190px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-mini-metrics{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;min-width:0}',
+        '.tw-st-mini-metric{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}',
+        '.tw-st-mini-label{font-size:10.5px;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-mini-value{font-family:var(--tw-st-mono);font-size:11.5px;font-weight:600}',
+        '.tw-st-card{gap:0;padding:26px;border-radius:24px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 30px 70px -54px rgba(0,0,0,.52)}',
+        '.tw-st-clip-head{gap:12px;margin-bottom:18px}',
+        '.tw-st-clip-pill{display:inline-flex;align-items:center;flex:0 0 auto;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-secondary) 9%,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:1.4;font-weight:650;white-space:nowrap}',
+        '.tw-panel .tw-st-page input.tw-st-clip-name{appearance:none;flex:1 1 auto;min-width:0;width:100%;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;font:inherit;font-size:20px;line-height:1.35;font-weight:650;color:var(--dsw-alias-label-primary);outline:none}',
+        '.tw-panel .tw-st-page input.tw-st-clip-name::placeholder{color:var(--dsw-alias-label-secondary)!important;opacity:.34!important;font-weight:400!important}',
+        '.tw-panel .tw-st-page input.tw-st-clip-name:focus{box-shadow:0 1px 0 var(--dsw-alias-label-primary)!important}',
+        '.tw-st-remove{padding:6px;border-radius:999px}',
+        '.tw-st-shot-row{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);align-items:center;gap:12px;min-width:0}',
+        '.tw-st-shot-arrow{display:grid;place-items:center;color:var(--dsw-alias-label-secondary);opacity:.45;flex:0 0 auto}',
+        '.tw-st-shot-slot{position:relative;min-width:0;width:100%;aspect-ratio:16/9;border-radius:16px;border:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-label-secondary) 5%,var(--dsw-alias-bg-layer-2));overflow:hidden;outline:none;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}',
+        '.tw-st-shot-slot.has-file{border-style:solid;border-color:var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}',
+        '.tw-st-shot-slot.has-file{cursor:zoom-in}',
+        '.tw-st-shot-slot.is-over{border-color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));background:color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 7%,var(--dsw-alias-bg-base))}',
+        '.tw-st-shot-slot.is-active,.tw-st-shot-slot:focus-within{border-color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 14%,transparent)}',
+        '.tw-st-shot-hit{appearance:none;position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;color:inherit;cursor:pointer;outline:none}',
+        '.tw-st-shot-slot img{width:100%;height:100%;object-fit:contain;display:block}',
+        '.tw-st-shot-empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:7px;padding:16px;color:var(--dsw-alias-label-secondary);text-align:center}',
+        '.tw-st-shot-empty svg{opacity:.58}',
+        '.tw-st-shot-empty-title{font-size:13px;line-height:1.25;font-weight:650;color:var(--dsw-alias-label-primary)}',
+        '.tw-st-shot-empty-hint{font-size:10.5px;line-height:1.35;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-shot-pick{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:5px 14px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:11.5px;line-height:1.2;font-weight:600;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08);transition:background-color .15s ease,border-color .15s ease}',
+        '.tw-st-shot-pick:hover{background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-brand-primary)}',
+        '.tw-st-shot-label{position:absolute;top:10px;left:10px;z-index:2;pointer-events:none;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-bg-base) 84%,transparent);border:1px solid var(--dsw-alias-border-l1);font-size:10.5px;line-height:1.35;color:var(--dsw-alias-label-primary);white-space:nowrap}',
+        '.tw-st-shot-actions{position:absolute;top:8px;right:8px;z-index:3;display:flex;align-items:center;gap:4px;opacity:.8;transition:opacity .15s ease}',
+        '.tw-st-shot-slot:hover .tw-st-shot-actions,.tw-st-shot-slot:focus-within .tw-st-shot-actions{opacity:1}',
+        '.tw-st-shot-action{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:24px;padding:2px 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:10.5px;line-height:1.2;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.12)}',
+        '.tw-st-shot-action:hover{background:var(--dsw-alias-bg-layer-2)}',
+        '.tw-st-shot-action-clear{padding-inline:6px;font-size:13px;line-height:1;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-prompt-section{display:grid;gap:10px;min-width:0;margin-top:20px;padding-top:16px;border-top:1px solid var(--dsw-alias-border-l1)}',
+        '.tw-st-prompt-title{font-size:12px;font-weight:650}',
+        '.tw-st-promptbar{gap:8px}',
+        '.tw-st-tool{font-size:11.5px;padding:5px 8px}',
+        '.tw-panel .tw-st-page textarea.tw-st-prompt-input{height:220px;min-height:220px;max-height:220px;width:100%;box-sizing:border-box;padding:10px 12px!important;border:1px solid var(--dsw-alias-border-l2)!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:var(--dsw-alias-label-primary)!important;font-family:inherit!important;font-size:13.5px!important;line-height:1.7!important;overflow-y:auto;resize:none!important;outline:none!important}',
+        '.tw-panel .tw-st-page textarea.tw-st-prompt-input:focus{border-color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary))!important;background:transparent!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 13%,transparent)!important;border-radius:12px!important}',
+        '.tw-st-cardfoot{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;min-width:0;margin-top:18px;padding-top:16px;border-top:1px solid var(--dsw-alias-border-l1)}',
+        '.tw-st-chips{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;flex:1 1 auto}',
+        '.tw-st-chip{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 9px;border-radius:999px;border:1px solid transparent;background:color-mix(in srgb,var(--dsw-alias-label-secondary) 7%,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.2;white-space:nowrap;cursor:text;min-width:0;max-width:100%}',
+        '.tw-st-chip:hover{background:var(--dsw-alias-bg-layer-2)}',
+        '.tw-st-chip:focus-within{border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2)}',
+        '.tw-st-chip-label{font-size:10.5px;line-height:1.2;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+        '.tw-st-chip-unit{font-size:10px;line-height:1.2;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+        '.tw-st-chip-dot{width:6px;height:6px;border-radius:999px;background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));flex:0 0 auto}',
+        '.tw-panel .tw-st-page .tw-st-chip input.tw-st-chip-input,.tw-panel .tw-st-page .tw-st-chip select.tw-st-chip-select{appearance:none;-webkit-appearance:none;height:20px;min-width:0;box-sizing:border-box;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--dsw-alias-label-primary)!important;font:inherit;font-size:11.5px;line-height:20px;font-weight:650;outline:none!important}',
+        '.tw-panel .tw-st-page .tw-st-chip select.tw-st-chip-select{padding-right:13px!important;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'10\' height=\'10\' viewBox=\'0 0 12 12\'%3E%3Cpath d=\'M2.5 4.5 6 8l3.5-3.5\' fill=\'none\' stroke=\'%238a8f98\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 0 center!important;background-size:10px!important}',
+        '.tw-st-chip input[type=number]::-webkit-inner-spin-button,.tw-st-chip input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}',
+        '.tw-st-chip-button{appearance:none;border-color:var(--dsw-alias-border-l1);cursor:pointer;font:inherit;font-size:11px;font-weight:600;color:var(--dsw-alias-label-primary)}',
+        '.tw-st-chip-button:hover{border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2)}',
+        '.tw-st-chip-button .tw-st-chip-label{color:var(--dsw-alias-label-primary)}',
+        '.tw-st-chip-button .tw-st-chevron{opacity:.55}',
+        '.tw-st-foot-right{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;min-width:0;flex:0 0 auto}',
+        '.tw-st-result{font-family:var(--tw-st-mono);font-size:11px;line-height:1.4;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+        '.tw-st-primary{min-height:40px;padding:9px 20px;font-size:13px}',
+        '.tw-st-adv-panel{display:grid;gap:0;min-width:0;margin-top:16px;padding-top:14px;border-top:1px solid var(--dsw-alias-border-l1)}',
+        '.tw-st-adv-head{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0;padding-bottom:2px;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-adv-head-title{font-size:11px;line-height:1.3;font-weight:650;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-adv-head-note{font-size:11px;line-height:1.45;color:var(--dsw-alias-label-secondary);min-width:0}',
+        '.tw-st-adv-head + .tw-st-adv-section{border-top:0;padding-top:8px}',
+        '.tw-st-add-wrap{display:flex;justify-content:center;padding:2px 0}',
+        '.tw-st-add{display:inline-flex;width:auto;padding:10px 16px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);box-shadow:0 1px 2px rgba(0,0,0,.04)}',
+        '.tw-st-add:hover{border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}',
+        // Native select popups do not inherit the custom select colours in dark
+        // mode. Style every option explicitly, and let the native chrome follow
+        // the light/dark system preference where the platform supports it.
+        '.tw-panel select{color-scheme:light dark}',
+        '.tw-panel select option,.tw-panel select optgroup{background-color:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary)}',
+        '.tw-panel select option:disabled{color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-chip{box-sizing:border-box;min-height:36px;padding:5px 10px;border-color:var(--dsw-alias-border-l1);gap:6px}',
+        '.tw-st-chip-value{min-width:0;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;line-height:1.2;font-weight:650;color:var(--dsw-alias-label-primary)}',
+        '.tw-st-chip input:disabled{opacity:.55;cursor:default}',
+        '.tw-st-chip-button .tw-st-chevron{opacity:.6}',
+        '.tw-st-pill-config{border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 42%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 10%,var(--dsw-alias-bg-layer-1));font-size:13px;line-height:1.2;font-weight:650;box-shadow:none}',
+        '.tw-st-pill-config:hover{border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 60%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 15%,var(--dsw-alias-bg-layer-1))}',
+        '.tw-st-pill-config.is-warn{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 58%,transparent)}',
+        '.tw-st-seg-switch{appearance:none;position:relative;display:inline-flex;align-items:center;width:96px;padding:3px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);cursor:pointer;flex:0 0 auto;box-sizing:border-box;font:inherit;opacity:1;transition:border-color .15s ease}',
+        '.tw-st-seg-switch:disabled{opacity:.55;cursor:default}',
+        '.tw-st-seg-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--dsw-alias-state-error-primary);transform:translateX(100%);transition:transform .18s ease,background-color .18s ease}',
+        '.tw-st-seg-switch[aria-checked="true"] .tw-st-seg-thumb{transform:translateX(0);background:var(--dsw-alias-state-success-primary)}',
+        '.tw-st-seg-label{position:relative;z-index:1;flex:1 1 0;padding:3px 0;text-align:center;font-size:12px;line-height:1.35;font-weight:650;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+        '.tw-st-seg-switch[aria-checked="true"] .tw-st-seg-on{color:var(--dsw-alias-bg-base)}',
+        '.tw-st-seg-switch[aria-checked="false"] .tw-st-seg-off{color:var(--dsw-alias-bg-base)}',
+        '.tw-st-resource-controls{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}',
+        '.tw-st-shot-empty{padding:12px}',
+        '@container (max-width:860px){',
+        '.tw-st-sysline{margin-left:0}',
+        '}',
+        '@container (max-width:640px){',
+        '.tw-st-head-actions{margin-left:auto}',
+        '.tw-st-cardfoot{align-items:flex-start}',
+        '.tw-st-foot-right{margin-left:0}',
+        '}',
+        '@container (max-width:560px){',
+        '.tw-st-shot-row{grid-template-columns:1fr 1fr}',
+        '.tw-st-shot-arrow{display:none}',
+        '.tw-st-card{padding:18px}',
+        '}',
+        '@container (max-width:520px){',
+        '.tw-st-shot-empty{padding:8px;gap:5px}',
+        '.tw-st-shot-empty>svg{display:none}',
+        '.tw-st-shot-empty-hint{display:none}',
+        '.tw-st-shot-pick{min-height:28px;padding:4px 10px;font-size:11px}',
+        '}',
+        '@container (max-width:380px){',
+        '.tw-st-shot-row{grid-template-columns:1fr}',
+        '.tw-st-head{gap:6px 10px}',
+        '.tw-st-clip-head{gap:8px}',
+        '.tw-st-clip-name{font-size:18px!important}',
+        '}',
+        // The studio shell also hosts the other feature pages. These rules put
+        // their existing form cards and primary actions on the same surface and
+        // control style without changing each page's workflow.
+        '.tw-st-view{display:grid;gap:12px;min-width:0}',
+        '.tw-st-view .tw-card,.tw-st-ref-legacy .tw-card{padding:20px!important;border-radius:24px!important;border-color:var(--dsw-alias-border-l1)!important;box-shadow:0 1px 2px rgba(0,0,0,.03),0 30px 70px -54px rgba(0,0,0,.52)}',
+        '.tw-st-view .tw-card .tw-card,.tw-st-ref-legacy .tw-card .tw-card{padding:16px!important}',
+        '.tw-st-page textarea:not(.tw-st-prompt-input){font-family:inherit!important;border-radius:12px!important;border-color:var(--dsw-alias-border-l2)!important;background:transparent!important;resize:none!important}',
+        '.tw-st-view .tw-btn,.tw-st-ref-legacy .tw-btn{border-radius:999px!important}',
+        '.tw-st-view .tw-btn.is-primary,.tw-st-ref-legacy .tw-btn.is-primary{background:var(--dsw-alias-label-primary)!important;border-color:var(--dsw-alias-label-primary)!important;color:var(--dsw-alias-bg-base)!important;font-weight:650}',
+        '.tw-st-view .tw-btn.is-primary:hover:not(:disabled),.tw-st-ref-legacy .tw-btn.is-primary:hover:not(:disabled){opacity:.88}',
+        // Reference-mode content: a compact material strip instead of nine
+        // always-visible empty upload boxes.
+        '.tw-st-ref-section{display:grid;gap:12px;min-width:0}',
+        '.tw-st-ref-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}',
+        '.tw-st-ref-title{font-size:12.5px;font-weight:650;color:var(--dsw-alias-label-primary)}',
+        '.tw-st-ref-count{font-size:11px;line-height:1.4;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-ref-grid{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;min-width:0}',
+        '.tw-st-ref-grid-9{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px;min-width:0}',
+        '.tw-st-ref-grid-9 .tw-st-ref-item{flex:none;width:auto;max-width:100%}',
+        '.tw-st-ref-item{flex:0 0 160px;max-width:100%;min-width:0;display:grid;gap:6px}',
+        '.tw-st-ref-item .tw-st-shot-slot{aspect-ratio:16/9}',
+        '.tw-st-ref-caption{font-size:10.5px;line-height:1.45;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0;text-align:center}',
+        '.tw-st-ref-add{position:relative}',
+        '.tw-st-ref-remove{position:absolute;top:6px;right:6px;z-index:2;appearance:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font:inherit;font-size:14px;line-height:1;cursor:pointer}',
+        '.tw-st-ref-remove:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
+        '.tw-st-shot-action-remove{padding-inline:6px;font-size:13px;line-height:1;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-ref-add{appearance:none;box-sizing:border-box;width:100%;aspect-ratio:16/9;display:grid;place-items:center;align-content:center;gap:4px;padding:8px;border-radius:16px;border:1px dashed var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-label-secondary) 5%,var(--dsw-alias-bg-base));color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:1.25;cursor:pointer;text-align:center;transition:border-color .15s ease,background-color .15s ease,color .15s ease}',
+        '.tw-st-ref-add:hover,.tw-st-ref-add.is-over{border-color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));background:color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 7%,var(--dsw-alias-bg-base));color:var(--dsw-alias-label-primary)}',
+        '.tw-st-ref-add-plus{font-size:20px;line-height:1;font-weight:400}',
+        '.tw-st-ref-add-title{font-weight:600}',
+        '.tw-st-ref-add-hint{font-size:10px;line-height:1.3;color:var(--dsw-alias-label-secondary)}',
+        '.tw-st-ref-add .tw-st-shot-pick{min-height:22px;padding:2px 10px;font-size:10.5px;line-height:1.1;box-shadow:none}',
+        '.tw-st-ref-add.has-pick{gap:3px;padding:6px}',
+        '.tw-st-ref-add.has-pick{cursor:default}',
+        '.tw-st-ref-add.has-pick .tw-st-ref-add-plus{font-size:17px}',
+        '.tw-st-ref-audio{display:grid;gap:8px;padding-top:2px;min-width:0}',
+        '.tw-st-ref-audio-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}',
+        '.tw-st-ref-subtitle{font-size:11.5px;font-weight:650;color:var(--dsw-alias-label-primary)}',
+        '.tw-st-ref-audio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}',
+        '.tw-st-shot-video{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:8px;padding:14px;text-align:center;color:var(--dsw-alias-label-secondary);background:color-mix(in srgb,var(--dsw-alias-label-secondary) 4%,var(--dsw-alias-bg-layer-2));border-radius:inherit}',
+        '.tw-st-shot-video-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}',
+        '.tw-st-shot-video-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--tw-st-mono);font-size:10.5px;line-height:1.3}',
+        // Library tabs share the studio surface and pill controls.
+        '.tw-lib{display:grid;gap:14px;min-width:0}',
+        '.tw-lib-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;min-width:0}',
+        '.tw-lib-head-main{display:grid;gap:3px;min-width:0;flex:1 1 auto}',
+        '.tw-lib-headline{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}',
+        '.tw-lib-title{font-size:16px;font-weight:650;letter-spacing:-.01em;color:var(--dsw-alias-label-primary)}',
+        '.tw-lib-count{font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
+        '.tw-lib-path{font-family:var(--tw-st-mono);font-size:10.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}',
+        '.tw-lib-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}',
+        '.tw-lib-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 12px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font:inherit;font-size:11.5px;line-height:1.2;font-weight:500;cursor:pointer;white-space:nowrap;box-sizing:border-box}',
+        '.tw-lib-btn:hover:not(:disabled){background:var(--dsw-alias-bg-base);border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 22%,transparent)}',
+        '.tw-lib-btn:disabled{opacity:.42;cursor:default}',
+        '.tw-lib-btn.is-primary{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base)}',
+        '.tw-lib-btn.is-primary:hover:not(:disabled){background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);opacity:.88}',
+        '.tw-lib-btn.is-danger{background:transparent;border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 32%,transparent);color:var(--dsw-alias-state-error-primary)}',
+        '.tw-lib-btn.is-danger:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 50%,transparent)}',
+        '.tw-lib-btn.is-sm{min-height:28px;padding:5px 10px;font-size:11.5px}',
+        '.tw-lib-btn.is-icon{padding:5px 7px;min-width:28px}',
+        '.tw-lib-btn.is-quiet{border-color:transparent;background:transparent;color:var(--dsw-alias-label-secondary)}',
+        '.tw-lib-btn.is-quiet:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent);border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary)}',
+        '.tw-lib-btn.is-danger.is-quiet{border-color:transparent;background:transparent;color:var(--dsw-alias-state-error-primary)}',
+        '.tw-lib-btn.is-danger.is-quiet:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,transparent);border-color:transparent;color:var(--dsw-alias-state-error-primary)}',
+        '.tw-lib-check{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;cursor:pointer}',
+        '.tw-lib-check input{width:14px;height:14px;margin:0;cursor:pointer}',
+        '.tw-lib-rows{display:grid;gap:8px;min-width:0}',
+        '.tw-lib-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:10px 12px 10px 14px;border-radius:16px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);min-width:0;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}',
+        '.tw-lib-row:hover{border-color:var(--dsw-alias-border-l2);box-shadow:0 16px 30px -26px rgba(0,0,0,.85)}',
+        '.tw-lib-row.is-selected{border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 52%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 5%,var(--dsw-alias-bg-layer-2))}',
+        '.tw-lib-row>input[type=checkbox]{flex:0 0 auto;width:16px;height:16px;margin:0;cursor:pointer;accent-color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary))}',
+        '.tw-lib-row-lead{display:flex;align-items:center;gap:12px;flex:1 1 320px;min-width:0}',
+        '.tw-lib-video-badge{appearance:none;position:relative;flex:0 0 auto;display:grid;place-items:center;width:78px;height:48px;padding:0;border-radius:12px;border:1px solid var(--dsw-alias-border-l1);background:radial-gradient(circle at 28% 18%,color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,transparent),transparent 62%),var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);cursor:pointer;overflow:hidden;transition:border-color .15s ease,transform .15s ease}',
+        '.tw-lib-video-badge:hover{color:var(--dsw-alias-label-primary);border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 42%,transparent)}',
+        '.tw-lib-video-badge:active{transform:scale(.97)}',
+        '.tw-lib-play-disc{display:grid;place-items:center;width:28px;height:28px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 12%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-label-primary) 16%,transparent);transition:background-color .15s ease,transform .15s ease}',
+        '.tw-lib-video-badge:hover .tw-lib-play-disc{background:color-mix(in srgb,var(--dsw-alias-label-primary) 20%,transparent);transform:scale(1.06)}',
+        '.tw-lib-play-disc svg{display:block;margin-left:1px}',
+        '.tw-lib-row-main{display:grid;gap:4px;min-width:0;flex:1 1 auto}',
+        '.tw-lib-row-name{font-family:var(--tw-st-mono);font-size:12px;line-height:1.45;font-weight:500;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+        '.tw-lib-row-meta{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--tw-st-mono);font-size:10.5px;line-height:1.5;color:var(--dsw-alias-label-secondary)}',
+        '.tw-lib-meta-sep{opacity:.45;margin:0 7px}',
+        '.tw-lib-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:2px;flex-wrap:wrap;min-width:0;margin-left:auto}',
+        '.tw-lib-pager{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-width:0;font-size:11.5px;color:var(--dsw-alias-label-secondary)}',
+        '.tw-lib-empty{padding:26px 16px;border-radius:14px;border:1px dashed var(--dsw-alias-border-l2);text-align:center;font-size:11.5px;line-height:1.6;color:var(--dsw-alias-label-secondary)}',
+        '.tw-lib-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));min-width:0}',
+        '.tw-lib-imgcard{position:relative;display:grid;gap:6px;padding:8px;border-radius:16px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);min-width:0;transition:border-color .15s ease,background-color .15s ease}',
+        '.tw-lib-imgcard.is-selected{border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 52%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 5%,var(--dsw-alias-bg-layer-2))}',
+        '.tw-lib-imgcheck{position:absolute;top:12px;left:12px;z-index:3;display:inline-flex;align-items:center;justify-content:center;padding:4px;border-radius:8px;border:1px solid rgba(255,255,255,.32);background:rgba(0,0,0,.58);cursor:pointer;backdrop-filter:blur(4px)}',
+        '.tw-lib-imgcheck input{width:14px;height:14px;margin:0;cursor:pointer}',
+        '.tw-lib-imgcopy{position:absolute;top:12px;right:12px;z-index:3;appearance:none;padding:4px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.58);color:#fff;font:inherit;font-size:10.5px;line-height:1.2;cursor:pointer;backdrop-filter:blur(4px)}',
+        '.tw-lib-imgopen{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--dsw-alias-bg-layer-1);cursor:zoom-in}',
+        '.tw-lib-img{display:block;width:100%;height:190px;object-fit:contain;background:var(--dsw-alias-bg-layer-1)}',
+        '.tw-lib-imgname{font-family:var(--tw-st-mono);font-size:11.5px;line-height:1.45;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}',
+        '.tw-lib-imgmeta{font-family:var(--tw-st-mono);font-size:10.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}',
+        '.tw-lib-imgactions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}',
+        '.tw-lib-log{margin:0;padding:14px;border-radius:14px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-family:var(--tw-st-mono);font-size:11px;line-height:1.55;white-space:pre-wrap;word-break:break-all;max-height:520px;overflow:auto}',
       ].join('')
       // Hot reload keeps the old <style> around; refresh it in place instead of
       // bailing out, otherwise CSS edits never reach a live page.
@@ -2130,13 +2710,15 @@ const normalizeRefSlots = (refs, limit) => {
     const WINDOW_DEFAULTS = {
       frames: '124', overlap: '22', blendMode: 'warmup', blendParam: '4:5', rope: 'local',
     }
+    const TAOMATE_MAX_REFS = 9
     // Stable across reloads: the id is persisted with the draft and sent to the
     // Host, so a clip keeps its task list after a refresh.
     const freshShotId = () => 's' + (++shotCounter) + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
-      const newShot = (audio = 'auto') => ({
+      const newShot = (audio = 'generate') => ({
   id: freshShotId(), name: '', first: '', last: '', prompt: '', seconds: 15, seed: '-1',
-  ratio: '9:16', mp: 1, audio, manual: false, sizeText: '', framesText: '',
+  ratio: '9:16', mp: 1, audio, audioTouched: false, manual: false, sizeText: '', framesText: '',
   latentSplit: '4+2', latentScale: '2',
+  earlyStopEnabled: false, earlyStopStep: '',
   windowEnabled: false, windowFrames: WINDOW_DEFAULTS.frames, windowOverlap: WINDOW_DEFAULTS.overlap,
   windowBlendMode: WINDOW_DEFAULTS.blendMode, windowBlendParam: WINDOW_DEFAULTS.blendParam,
   windowRope: WINDOW_DEFAULTS.rope,
@@ -2149,6 +2731,7 @@ const normalizeRefSlots = (refs, limit) => {
   {
     ref1: '', ref2: '', ref3: '', ref4: '', ref5: '', ref6: '', ref7: '', ref8: '', ref9: '',
     audio1: '', audio2: '', audio3: '', audio4: '',
+    earlyStopEnabled: false, earlyStopStep: '',
   },
       shot,
       { id: shot && shot.id ? shot.id : freshShotId() },
@@ -2407,7 +2990,7 @@ const normalizeRefSlots = (refs, limit) => {
 
     const button = (label, onClick, opts) => h('button', {
       type: 'button',
-      className: 'tw-btn',
+      className: 'tw-btn' + (opts && opts.primary ? ' is-primary' : ''),
       onClick,
       title: opts && opts.title,
       disabled: opts && opts.disabled,
@@ -2483,7 +3066,7 @@ const normalizeRefSlots = (refs, limit) => {
     }
     // ComfyUI's LoadImage shape: one square, a plus when empty, the picture when
     // filled. The path is never shown; the file lives in the input folder.
-    function ImageBox({ file, active, onFile, onOpen, onMeta, onClear, accept, fill }) {
+    function ImageBox({ file, active, onFile, onOpen, onMeta, onClear, accept, fill, emptyHint, aspect }) {
       const [broken, setBroken] = React.useState(false)
       const [over, setOver] = React.useState(false)
       const [hovered, setHovered] = React.useState(false)
@@ -2505,7 +3088,7 @@ const normalizeRefSlots = (refs, limit) => {
         },
   style: {
     position: 'relative', width: fill ? '100%' : BOX, height: fill ? undefined : BOX,
-    aspectRatio: fill ? '1' : undefined, flex: fill ? undefined : '0 0 auto',
+    aspectRatio: fill ? (aspect || '1') : undefined, flex: fill ? undefined : '0 0 auto',
     borderRadius: 12, overflow: 'hidden',
     background: over ? c.layer1 : (showImage ? c.layer2 : EMPTY_SLOT_BG),
     border: '1px ' + (showImage ? 'solid' : 'dashed') + ' '
@@ -2531,9 +3114,10 @@ const normalizeRefSlots = (refs, limit) => {
             },
           },
           h('div', { style: { fontSize: 34, lineHeight: 1, fontWeight: 200 } }, '+'),
-          h('div', { style: { fontSize: 11, lineHeight: 1.5 } }, '拖入或粘贴',
-            h('br'),
-            '图片到这里')),
+          h('div', { style: { fontSize: 11, lineHeight: 1.5 } },
+            emptyHint || '拖入或粘贴',
+            emptyHint ? null : h('br'),
+            emptyHint ? null : '图片到这里')),
       broken ? h('div', {
         style: {
           position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -2753,7 +3337,7 @@ const normalizeRefSlots = (refs, limit) => {
               })
       )
     }
-    function ImageSlot({ label, file, dims, active, onSelect, onFile, onOpen, onMeta, onClear, accept, fill }) {
+    function ImageSlot({ label, file, dims, active, onSelect, onFile, onOpen, onMeta, onClear, accept, fill, emptyHint }) {
       const inputRef = React.useRef(null)
       const pick = (event) => {
         event.stopPropagation()
@@ -2780,10 +3364,13 @@ const normalizeRefSlots = (refs, limit) => {
         },
           label,
           dims ? h('span', { style: { fontSize: 11, opacity: 0.8 } }, dims) : null),
-        h(ImageBox, { file, active, onFile, onOpen, onMeta, onClear, accept, fill }),
+        h(ImageBox, { file, active, onFile, onOpen, onMeta, onClear, accept, fill, emptyHint }),
         h('div', { style: { display: 'flex', gap: 6, marginTop: 2, flexWrap: 'wrap', justifyContent: 'center' } },
           h('button', {
             type: 'button', onClick: pick,
+            'aria-label': typeof label === 'string'
+              ? (file ? '更换：' : '上传：') + label
+              : undefined,
             style: {
               padding: '5px 14px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
               border: '1px solid ' + SLOT_BUTTON_BORDER, background: c.layer2, color: c.text,
@@ -4986,25 +5573,26 @@ const normalizeRefSlots = (refs, limit) => {
         docTable([L('步骤', 'Step'), L('做什么', 'What to do'), L('说明', 'Notes')], [
           [
             L('1. 安装', '1. Install'),
-            L('引擎区点「一键下载并安装」，选择安装目录。', 'In the Engine area, click "Download and install", then choose an install folder.'),
+            L('顶部提示条点「安装 Tela」，再点「一键下载并安装」，选择安装目录。', 'Click "Install Tela" in the top notice bar, then "Download and install in one click", and choose an install folder.'),
             L('建议选空间大的盘；会自动安装 Tela 和 ffmpeg。', 'Pick a drive with free space; Tela and ffmpeg are installed automatically.'),
           ],
           [
             L('2. 下载模型', '2. Download models'),
-            L('点顶栏「模型下载」，按显存档位下载。', 'Click "Model downloads" in the top bar and download by VRAM tier.'),
+            L('点右上「更多」→「模型下载」，按显存档位下载。', 'Click "More → Model downloads" at the top right and download by VRAM tier.'),
             L('文件放到「安装目录\\model」对应子目录，也可以选择任意已有路径。', 'Place files in the matching subfolder under "Install folder\\model", or choose any existing path.'),
           ],
           [
             L('3. 配置模型', '3. Configure models'),
-            L('点「修改模型配置」→ 新建版本 → 选主模型、文本编码器、VAE → 保存并检查。',
-              'Click "Edit model configuration" → new version → choose the main model, text encoder, and VAE → Save and check.'),
+            L('点「模型配置」→ 新建版本 → 选主模型、文本编码器、VAE → 保存并检查。',
+              'Click "Model configuration" → add a version → choose the main model, text encoder, and VAE → Save and check.'),
             L('必填项或文件检查不通过时不能保存。', 'You cannot save until required fields and file checks pass.'),
           ],
           [
             L('4. 启动', '4. Start'),
-            L('在引擎区选择功能和模型版本，点「启动当前功能引擎」。',
-              'In the Engine area, choose the feature and model version, then click "Start current feature engine".'),
-            L('超分不需要启动生成引擎。', 'Upscale does not need the generation engine.'),
+            L('用工具栏的「模式选择」选功能、「模型选择」选版本，点「启动引擎」。',
+              'Choose the feature with the Mode selector and the version with the Model selector on the toolbar, then click "Start engine".'),
+            L('超分不需要启动生成引擎；开始前要停止正在运行的生成引擎。',
+              'Upscale does not need the generation engine; stop a running generation engine first.'),
           ],
         ], ['18%', '42%', '40%']),
         docHeading(L('模型怎么选', 'Model guide')),
@@ -5036,10 +5624,16 @@ const normalizeRefSlots = (refs, limit) => {
             L('RelayVSR / SeedVR2', 'RelayVSR / SeedVR2'),
             L('匹配的超分 VAE；不用启动生成引擎', 'Matching upscale VAE; no generation engine needed'),
           ],
+          [
+            L('超分 · TaoMate-RefVSR 2K', 'Upscale · TaoMate-RefVSR 2K'),
+            'Ref2VA',
+            L('TaoMate adapter LoRA + upsampler.safetensors + 32B 文本编码器 + 视频/音频 VAE；不用启动生成引擎',
+              'TaoMate adapter LoRA + upsampler.safetensors + 32B text encoder + Video/Audio VAE; no generation engine needed'),
+          ],
         ], ['26%', '27%', '47%']),
         h('div', { style: noteStyle },
-          L('H3-Image 使用 Tela 支持的版本，不能直接用普通的 ComfyUI / Comfy-Org NVFP4 主模型；H3-Image 与 Ideogram 4.6 的模型文件不能混用。\n模型文件不随插件分发，下载链接和兼容性说明见顶栏「模型下载」。',
-            'H3-Image must use a Tela-supported version; ordinary ComfyUI / Comfy-Org NVFP4 main models cannot be used. H3-Image and Ideogram 4.6 files cannot be mixed.\nModels are not bundled with the plugin; see "Model downloads" in the top bar for links and compatibility notes.')),
+          L('H3-Image 使用 Tela 支持的版本，不能直接用普通的 ComfyUI / Comfy-Org NVFP4 主模型；H3-Image 与 Ideogram 4.6 的模型文件不能混用。\n模型文件不随插件分发，下载链接和兼容性说明见「更多」→「模型下载」。',
+            'H3-Image must use a Tela-supported version; ordinary ComfyUI / Comfy-Org NVFP4 main models cannot be used. H3-Image and Ideogram 4.6 files cannot be mixed.\nModels are not bundled with the plugin; see "More → Model downloads" for links and compatibility notes.')),
         typeof onModels === 'function' ? h('button', {
           type: 'button',
           className: 'tw-btn tw-ghost',
@@ -5053,8 +5647,8 @@ const normalizeRefSlots = (refs, limit) => {
         docTable([L('你的情况', 'Situation'), L('怎么做', 'How to')], [
           [
             L('ComfyUI 里已有模型', 'Models already in ComfyUI'),
-            L('在「修改模型配置」顶部点「添加 ComfyUI 目录」，选择 models 文件夹，再点「重新扫描」。主模型、LoRA、文本编码器和 VAE 可以留在原处，不用复制；VAE 可以在嵌套子文件夹里。',
-              'At the top of "Edit model configuration", click "Add ComfyUI directory", choose the models folder, then click "Rescan". Main models, LoRA, text encoders, and VAEs can stay where they are; no need to copy them. VAEs can be in nested subfolders.'),
+            L('在「模型配置」窗口顶部点「添加 ComfyUI 目录」，选择 models 文件夹，再点「重新扫描」。主模型、LoRA、文本编码器和 VAE 可以留在原处，不用复制；VAE 可以在嵌套子文件夹里。',
+              'At the top of the Model configuration window, click "Add ComfyUI directory", choose the models folder, then click "Rescan". Main models, LoRA, text encoders, and VAEs can stay where they are; no need to copy them. VAEs can be in nested subfolders.'),
           ],
           [
             L('原来就用 Tela', 'Used Tela before'),
@@ -5101,8 +5695,8 @@ const normalizeRefSlots = (refs, limit) => {
           ],
           [
             L('超分', 'Upscale'),
-            L('先停生成引擎；选视频/图片、超分模型和倍率。支持 RelayVSR 和 SeedVR2。',
-              'Stop the generation engine first; choose videos/images, the upscale model, and the scale. RelayVSR and SeedVR2 are supported.'),
+            L('先停生成引擎；选视频/图片、超分模型和倍率。RelayVSR / SeedVR2 直接放大；TaoMate-RefVSR 2K 会再收集参考图和提示词，只处理视频。',
+              'Stop the generation engine first; choose videos/images, the upscale model, and the scale. RelayVSR / SeedVR2 upscale directly; TaoMate-RefVSR 2K also collects reference images and a prompt and handles videos only.'),
           ],
           [
             L('图片库 / 视频库', 'Image / Video library'),
@@ -5111,8 +5705,8 @@ const normalizeRefSlots = (refs, limit) => {
           ],
           [
             L('DSH 生图 / 改图', 'DSH image tools'),
-            L('顶栏硬件状态行右侧打开「DSH 本地生图 / 改图能力」开关；两个图片模型页都检查通过后，对话里会出现 tela_generate_image 和 tela_edit_image。',
-              'Turn on the "DSH local image generation/editing" switch on the right side of the top hardware row. Once both image model pages pass their checks, tela_generate_image and tela_edit_image become available in chat.'),
+            L('工作台顶部右侧（「刷新」左边）打开「DSH 生图/改图」开关；两个图片模型都检查通过后，对话里会出现 tela_generate_image 和 tela_edit_image。',
+              'Turn on the DSH image gen/edit switch at the top right of the workbench (left of Refresh). Once both image features pass their checks, tela_generate_image and tela_edit_image become available in chat.'),
           ],
         ], ['22%', '78%']),
         docHeading(L('提示词与 AI', 'Prompts and AI')),
@@ -5145,8 +5739,8 @@ const normalizeRefSlots = (refs, limit) => {
           [L('ffmpeg（手动下载）', 'ffmpeg (manual download)'), 'https://www.gyan.dev/ffmpeg/builds/'],
         ]),
         h('div', { style: noteStyle },
-          L('刷新只重新读取数据，不会离开当前页签；\n清空草稿会清掉工作台表单，并隐藏已完成/已失败的超分、人物替换和分镜生成记录；正在执行或排队中的任务及已生成文件保持不变。',
-            'Refresh only reloads data and stays on the current tab;\nClear draft removes workbench forms and hides completed/failed upscale, Person replacement, and Storyboard records; running or queued jobs and generated files remain untouched.'))
+          L('刷新只重新读取数据，不会离开当前页面；\n清空草稿会清掉工作台表单，并隐藏已完成/已失败的超分、人物替换和分镜生成记录；正在执行或排队中的任务及已生成文件保持不变。',
+            'Refresh only reloads data and stays on the current view;\nClear draft removes workbench forms and hides completed/failed upscale, Person replacement, and Storyboard records; running or queued jobs and generated files remain untouched.'))
       )
     }
 
@@ -5244,6 +5838,15 @@ const normalizeRefSlots = (refs, limit) => {
           rows: [
             { name: '超分模型', repo: 'Comfy-Org/RelayVSR', path: 'diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors', note: '放 model\\upscale_models\\。' },
             { name: '超分 VAE', repo: 'Comfy-Org/RelayVSR', path: 'vae/relayvsr_flash_vae_x2_fp32.safetensors', note: '放 model\\vae\\；必须与 2x 模型匹配。' },
+          ],
+        },
+        {
+          category: '超分',
+          title: 'TaoMate-RefVSR 2K（可选）',
+          folder: 'model\\loras\\TaoMate-RefVSR\\ + model\\latent_upscale_models\\TaoMate-RefVSR\\',
+          rows: [
+            { name: 'TaoMate adapter', repo: 'TaoLiveAIGC/TaoMate-RefVSR', path: 'adapter.safetensors', note: '2.48 GB；放 model\\loras\\TaoMate-RefVSR\\。与 upsampler 成对使用；需要 H3 Ref2VA 主模型和 Tela 0.5.24+。' },
+            { name: 'TaoMate latent upsampler', repo: 'TaoLiveAIGC/TaoMate-RefVSR', path: 'upsampler.safetensors', note: '约 1.4 GB；放 model\\latent_upscale_models\\TaoMate-RefVSR\\。上游项目声明仅供学术研究和演示、禁止商用；使用前请阅读其许可说明。' },
           ],
         },
         {
@@ -5601,7 +6204,7 @@ const normalizeRefSlots = (refs, limit) => {
       return parsed.unit === 'mb' ? amount / 1024 : amount
     }
 
-    function EngineCard({ engine, onStart, onStop, busy, onScan, scanning, onPreset, onFree, resources, onResources, vramTotalMB, onSettings, onPresetConfig, onInstallTela, installingTela, onPickTela, onCancelInstall, onInstallFfmpeg, onCancelFfmpeg, modelStatus, startControl, startDisabled, startTitle, utilityTabs, activeTab, onSetTab }) {
+    function EngineCard({ engine, onStart, onStop, busy, onScan, scanning, onPreset, onFree, resources, onResources, vramTotalMB, onSettings, onPresetConfig, onInstallTela, installingTela, onPickTela, onCancelInstall, onInstallFfmpeg, onCancelFfmpeg, modelStatus, startControl, startDisabled, startTitle, utilityTabs, activeTab, onSetTab, earlyStopJob, onCancelEarlyStop, onPreviewEarlyStop, onContinueEarlyStop, installOnly = false }) {
       const [installDir, setInstallDir] = React.useState('')
       const maxVramGb = vramTotalMB && vramTotalMB > 0
         ? Math.max(1, Math.round((vramTotalMB / 1024) * 100) / 100)
@@ -5844,11 +6447,33 @@ const normalizeRefSlots = (refs, limit) => {
       const envText = !detected
         ? '未检测'
         : (!detected.exe ? '没找到 tela.exe' : (mediaMissing ? '缺少 ffmpeg / ffprobe' : '环境就绪'))
+      const earlyStopWaiting = Boolean(earlyStopJob && earlyStopJob.status === 'waiting')
+      const earlyStopPassText = earlyStopJob
+        ? (earlyStopWaiting
+          ? (uiLang === 'en' ? 'pass 1 done, waiting for confirmation (GPU still reserved)' : '第 1 段已完成，等待确认（仍占用显卡）')
+          : (Number(earlyStopJob.pass) >= 2
+            ? (uiLang === 'en' ? 'pass 2/2 (pass 1 done)' : '第 2/2 段（第 1 段已完成）')
+            : (uiLang === 'en' ? 'pass 1/2' : '第 1/2 段')))
+        : ''
+      const earlyStopStatusText = earlyStopJob
+        ? (earlyStopJob.status === 'queued'
+          ? (uiLang === 'en' ? 'queued' : '排队中')
+          : (earlyStopWaiting
+            ? earlyStopPassText
+            : earlyStopPassText + (uiLang === 'en' ? ' · running' : ' · 运行中')))
+        : ''
+      const earlyStopBannerText = earlyStopJob
+        ? (uiLang === 'en'
+          ? 'Early-stop handoff (CLI; engine stays stopped) · ' + earlyStopStatusText
+            + ' · step ' + earlyStopJob.earlyStop.step + '/' + earlyStopJob.earlyStop.totalSteps
+          : '早停接力（命令行，引擎保持停止）· ' + earlyStopStatusText
+            + ' · 第 ' + earlyStopJob.earlyStop.step + '/' + earlyStopJob.earlyStop.totalSteps + ' 步')
+        : ''
       return h('section', {
         className: 'tw-card',
-        style: { padding: 16 },
+        style: { padding: installOnly ? 0 : 16 },
       },
-      h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
+      installOnly ? null : h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
         h('div', { style: { fontSize: 14, fontWeight: 600, color: c.text } }, '引擎'),
         chip(label, tone),
         vramControl,
@@ -5878,20 +6503,46 @@ const normalizeRefSlots = (refs, limit) => {
             ? button('启动引擎', onStart, { primary: true, disabled: true, title: startTitle, style: { height: 36 } })
             : button('启动引擎', onStart, { primary: true, disabled: busy || engine.status === 'starting', style: { height: 36 } }))),
       ),
-      modelStatus ? h('div', { style: { width: '100%' } }, modelStatus) : null,
+      !installOnly && earlyStopJob ? h('div', {
+        style: {
+          marginTop: 10, padding: '8px 10px', borderRadius: 9,
+          display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', minWidth: 0,
+          background: 'color-mix(in srgb, ' + c.brand + ' 9%, transparent)',
+          border: '1px solid color-mix(in srgb, ' + c.brand + ' 30%, transparent)',
+        },
+      },
+        h('div', { style: { flex: '1 1 260px', minWidth: 0, display: 'grid', gap: 4 } },
+          h('span', { style: { fontSize: 12, color: c.text, lineHeight: 1.5 } }, earlyStopBannerText),
+          earlyStopJob.status === 'in_progress'
+            ? h('div', { className: 'tw-indet', style: { height: 4 } })
+            : (earlyStopWaiting ? bar(50, c.warn) : null)),
+        earlyStopJob.previewReady
+          ? button(uiLang === 'en' ? 'Pass-1 preview' : '第 1 段预览',
+              () => onPreviewEarlyStop(earlyStopJob),
+              { style: { height: 32, padding: '4px 10px', fontSize: 12 } })
+          : null,
+        earlyStopWaiting
+          ? button(uiLang === 'en' ? 'Continue pass 2' : '继续第 2 段',
+              () => onContinueEarlyStop(earlyStopJob.id),
+              { primary: true, style: { height: 32, padding: '4px 10px', fontSize: 12 } })
+          : null,
+        button(uiLang === 'en' ? 'Cancel early-stop handoff' : '取消早停接力',
+          () => onCancelEarlyStop(earlyStopJob.id),
+          { style: { height: 32, padding: '4px 10px', fontSize: 12, color: c.error } })) : null,
+      !installOnly && modelStatus ? h('div', { style: { width: '100%' } }, modelStatus) : null,
       // Discovery: which binary we found, and whether the model layout it sees
       // is complete. This is the row a first-time user reads first.
       detected && !detected.exe
         ? h('div', {
             style: {
-              marginTop: 10, padding: 12, borderRadius: 10, display: 'grid', gap: 10,
+              marginTop: installOnly ? 0 : 10, padding: 12, borderRadius: 10, display: 'grid', gap: 10,
               border: '1px solid color-mix(in srgb, ' + c.warn + ' 40%, transparent)',
               background: 'color-mix(in srgb, ' + c.warn + ' 8%, transparent)',
             },
           },
           h('div', { style: { fontSize: 13, fontWeight: 600, color: c.warn } }, '还没安装 tela'),
           h('div', { style: { fontSize: 12, color: c.text2, lineHeight: 1.7 } },
-            'tela 是底层的视频/音频生成引擎，需要先单独安装（约 500 MB）。'),
+            'Tela 是底层视频 / 音频生成引擎，需要先单独安装。'),
           engine.install && engine.install.running
             ? h('div', { style: { display: 'grid', gap: 6 } },
                 h('div', { style: { display: 'flex', gap: 10, alignItems: 'center', fontSize: 12, color: c.text2 } },
@@ -5942,10 +6593,10 @@ const normalizeRefSlots = (refs, limit) => {
           engine.install && !engine.install.running && engine.install.error
             ? h('div', { style: { fontSize: 11.5, color: c.error } }, '安装失败：' + engine.install.error)
             : null,
-          h('div', { style: { fontSize: 11, color: c.text2, lineHeight: 1.7 } },
-            '一键安装会下载约 500 MB 的压缩包，存到安装目录旁边的 tela-install 文件夹里，再解压到你选的目录（约 1.5 GB），还会自动下载安装 ffmpeg/ffprobe（下载约 35 MB，解压后约 210 MB）。压缩包不会自动删除，不需要的话可以自己删。安装位置必须自己选，建议选空间大的盘。可能遇到的问题：需要能访问 GitHub，网络慢或不通时安装会失败，可以改用「打开发布页」手动下载；版本按显卡驱动自动选（CUDA 13.4 或 12.8），驱动太旧会装不上；安装完成后还需要下载模型（新用户）或配置模型（comfyui用户）。'))
+          h('div', { style: { fontSize: 11, color: c.text2, lineHeight: 1.6 } },
+            '约 500 MB；自动安装 ffmpeg / ffprobe；需要能访问 GitHub；建议选空间充足的安装目录。'))
         : null,
-      h('div', {
+      installOnly ? null : h('div', {
         style: {
           display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap',
           marginTop: 10, paddingTop: 10, borderTop: '1px solid ' + c.border, fontSize: 11.5,
@@ -6331,11 +6982,14 @@ const normalizeRefSlots = (refs, limit) => {
         workRunning ? '当前有任务在运行，暂时不能切换或删除版本。' : '新建的版本需要选择模型文件并通过检查后，才能在生成时使用。')))
     }
 
-    function ModelConfigHomeModal({ pages, workRunning, busy, onClose, onAdd, onEdit, onActivate, onDuplicate, onDelete }) {
+    function ModelConfigHomeModal({ pages, initialPageId, onPageSelect, workRunning, busy, onClose, onAdd, onEdit, onActivate, onDuplicate, onDelete }) {
       const [pendingDelete, setPendingDelete] = React.useState('')
       const [scanDirs, setScanDirs] = React.useState(null)
       const [scanning, setScanning] = React.useState(true)
       const [scanError, setScanError] = React.useState('')
+      const [activePageId, setActivePageId] = React.useState(
+        MODEL_PAGES.some((item) => item.id === initialPageId) ? initialPageId : MODEL_PAGES[0].id)
+      const mainRef = React.useRef(null)
       const loadScanInfo = async (rescan) => {
         setScanning(true)
         setScanError('')
@@ -6366,6 +7020,14 @@ const normalizeRefSlots = (refs, limit) => {
         }
       }
       const allPages = pages || {}
+      const activePage = MODEL_PAGES.find((item) => item.id === activePageId) || MODEL_PAGES[0]
+      const selectPage = (nextId) => {
+        if (nextId === activePageId) return
+        setPendingDelete('')
+        setActivePageId(nextId)
+        if (mainRef.current) mainRef.current.scrollTop = 0
+        if (onPageSelect) onPageSelect(nextId)
+      }
       const kindLabel = (pageId, kindId) => {
         const kinds = MODEL_VERSION_KINDS[pageId] || []
         return (kinds.find((item) => item.id === kindId) || {}).label || kindId || ''
@@ -6379,7 +7041,7 @@ const normalizeRefSlots = (refs, limit) => {
           key: 'home-version-' + pageId + '-' + version.id,
           style: {
             display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
-            padding: '9px 11px', borderRadius: 9,
+            padding: '12px 10px', borderRadius: 9,
             border: '1px solid ' + (version.id === activeId ? c.borderStrong : c.border),
             background: c.layer2,
           },
@@ -6440,14 +7102,14 @@ const normalizeRefSlots = (refs, limit) => {
               style: { padding: '5px 10px', fontSize: 11.5 },
             })),
           versions.length
-            ? h('div', { style: { display: 'grid', gap: 7 } },
+            ? h('div', { style: { display: 'grid', gap: 10 } },
                 versions.map((version) => versionRow(page.id, version, activeId, versions.length)))
             : h('div', { className: 'tw-cfg-note' }, '暂无模型版本；点右上角新增。'))
       }
       const scanBar = h('div', {
         style: {
-          padding: '10px 12px', borderRadius: 9, border: '1px solid ' + c.borderStrong,
-          background: c.layer2, display: 'grid', gap: 6,
+          padding: '14px 12px', borderRadius: 9, border: '1px solid ' + c.borderStrong,
+          background: c.layer2, display: 'grid', gap: 8,
         },
       },
       h('div', { style: { display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' } },
@@ -6471,11 +7133,31 @@ const normalizeRefSlots = (refs, limit) => {
       scanError
         ? h('div', { style: { fontSize: 11, color: c.error, lineHeight: 1.6 } }, scanError)
         : null)
+      const nav = h('nav', { className: 'tw-cfg-home-nav', 'aria-label': '模型配置分类' },
+        h('div', { className: 'tw-cfg-home-nav-title' }, '功能'),
+        MODEL_PAGES.map((page) => {
+          const pageInfo = allPages[page.id] || {}
+          const versions = pageInfo.versions || []
+          const summary = pageInfo.summary || {}
+          const selected = page.id === activePage.id
+          return h('button', {
+            key: 'home-nav-' + page.id,
+            type: 'button',
+            className: 'tw-cfg-home-nav-item' + (selected ? ' is-active' : ''),
+            'aria-current': selected ? 'page' : undefined,
+            onClick: () => selectPage(page.id),
+          },
+          h('span', { className: 'tw-cfg-home-nav-label' }, page.label),
+          versions.length > 0 && summary.ok === false
+            ? h('span', { className: 'tw-cfg-home-nav-warn', title: '当前版本未通过检查，请打开修改' })
+            : null,
+          h('span', { className: 'tw-cfg-home-nav-count' }, String(versions.length)))
+        }))
       return h('div', {
         className: 'tw-cfg-overlay',
         onClick: (event) => { if (event.target === event.currentTarget) onClose() },
       },
-      h('section', { className: 'tw-cfg-card tw-form' },
+      h('section', { className: 'tw-cfg-card tw-form tw-cfg-home-card' },
         h('div', { className: 'tw-cfg-head' },
           h('div', { style: { minWidth: 0, flex: 1 } },
             h('div', { className: 'tw-cfg-title' }, '模型配置'),
@@ -6484,7 +7166,11 @@ const normalizeRefSlots = (refs, limit) => {
             type: 'button', className: 'tw-cfg-close', onClick: onClose,
             disabled: busy, title: '关闭',
           }, '✕')),
-        h('div', { className: 'tw-cfg-body' }, scanBar, MODEL_PAGES.map(pageSection)),
+        h('div', { className: 'tw-cfg-home-body' },
+          nav,
+          h('div', { className: 'tw-cfg-home-main', ref: mainRef },
+            scanBar,
+            pageSection(activePage))),
         h('div', { className: 'tw-cfg-foot' },
           h('span', { className: 'tw-cfg-note', style: { flex: '1 1 240px', lineHeight: 1.7 } }, lockNote),
           button('关闭', onClose, { disabled: busy }))))
@@ -6621,6 +7307,11 @@ const normalizeRefSlots = (refs, limit) => {
           }
           for (const [key, value] of Object.entries(defaults)) params[key] = value
         }
+        if (kind === 'taomate') {
+          for (const [key, value] of Object.entries(defaults)) {
+            if (params[key] === undefined || params[key] === '') params[key] = value
+          }
+        }
         touch(Object.assign({}, draft, { kind, files, params }))
       }
       const setParam = (key, value) => {
@@ -6751,9 +7442,10 @@ const normalizeRefSlots = (refs, limit) => {
             : null)
       }
 
-      const loraSection = pageId === 'upscale' ? null : h('div', { style: { display: 'grid', gap: 8 } },
+      const loraSection = pageId === 'upscale' && draft.kind !== 'taomate' ? null : h('div', { style: { display: 'grid', gap: 8 } },
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-          h('span', { style: { fontSize: 12.5, fontWeight: 600, color: c.text } }, 'LoRA（可选，可多个）'),
+          h('span', { style: { fontSize: 12.5, fontWeight: 600, color: c.text } }, pageId === 'upscale' && draft.kind === 'taomate'
+            ? 'LoRA（至少一个 TaoMate adapter）' : 'LoRA（可选，可多个）'),
           h('div', { style: { flex: 1 } }),
           h('button', {
             type: 'button', onClick: () => updateLoras((draft.loras || []).concat([{ path: '', strength: 1, apply: 'fold' }])),
@@ -7239,10 +7931,28 @@ const normalizeRefSlots = (refs, limit) => {
           : null)
     }
 
-    function SubmitEngineHint({ pageId, taskLabel, pages, engine, workRunning }) {
+    function SubmitEngineHint({ pageId, taskLabel, pages, engine, workRunning, configOnly }) {
       const info = pageId ? pageEngineMatch(pageId, pages, engine) : null
       const taskName = taskLabel || (info && info.pageLabel)
         || (pageId ? (MODEL_PAGE_LABELS[pageId] || pageId) : '')
+      // Early-stop handoff runs outside the engine, so the engine state is
+      // irrelevant — but the model configuration still must pass validation.
+      if (configOnly) {
+        if (!info || !pageModelNeedsConfig(info.page)) return null
+        const migration = Boolean(info.summary.migrationPending)
+        const headline = migration ? '旧配置待确认，暂时不能提交' : '模型配置未通过，暂时不能提交'
+        const meta = '当前任务：' + taskName + ' · 请先点上方「修改模型配置」' + (migration ? '并确认' : '')
+        const fullText = headline + '。' + meta
+        return h('div', {
+          className: 'tw-submit-hint is-' + (migration ? 'warn' : 'error'),
+          title: fullText,
+          'aria-label': fullText,
+        },
+        h('span', { className: 'tw-submit-hint-dot' }),
+        h('span', { className: 'tw-submit-hint-text' },
+          h('span', { className: 'tw-submit-hint-main' }, headline),
+          h('span', { className: 'tw-submit-hint-meta' }, meta)))
+      }
       let tone = 'idle'
       let headline = '正在读取模型配置…'
       let meta = '请稍候'
@@ -7702,6 +8412,11 @@ const normalizeRefSlots = (refs, limit) => {
           }
           for (const [key, value] of Object.entries(defaults)) params[key] = value
         }
+        if (kind === 'taomate') {
+          for (const [key, value] of Object.entries(defaults)) {
+            if (params[key] === undefined || params[key] === '') params[key] = value
+          }
+        }
         touch(Object.assign({}, draft, {
           kind, files, params,
           latentPlan: '',
@@ -8123,6 +8838,7 @@ const normalizeRefSlots = (refs, limit) => {
       const latentPika = draft.kind === 'latent' && latentRecipeValue === 'pika'
       const latentH3 = draft.kind === 'latent' && latentRecipeValue === 'h3'
       const pikaLoRARequired = draft.kind === 'pika' || latentPika
+      const taomateKind = pageId === 'upscale' && draft.kind === 'taomate'
 
       const messageClass = (result) => {
         if (!result) return 'tw-file-msg'
@@ -8172,6 +8888,10 @@ const normalizeRefSlots = (refs, limit) => {
             ? h('div', { style: { fontSize: 11, color: c.text2, lineHeight: 1.6 } },
                 '图生图/改图需要视频 VAE 来编码参考图；只做纯文字生图可以留空。')
             : null,
+          taomateKind && role === 'latentUpscaler'
+            ? h('div', { style: { fontSize: 11, color: c.text2, lineHeight: 1.6 } },
+                'TaoMate-RefVSR 配对的空间残差放大器（upsampler.safetensors）；插件按权重内容识别它。')
+            : null,
           h('div', { className: 'tw-file-row' },
             h('input', {
               className: 'tw-file-input',
@@ -8200,12 +8920,16 @@ const normalizeRefSlots = (refs, limit) => {
       const loraVariantHint = pageId === 'fl' || pageId === 'ref'
         ? '请确认文件变体与当前页面匹配：首尾帧用 FL2VA，参考图用 Ref2VA（LoRA 变体不会自动拦截）。'
         : ''
-      const loraSection = pageId === 'upscale' ? null : h('div', { className: 'tw-cfg-section' },
+      const loraSection = pageId === 'upscale' && !taomateKind ? null : h('div', { className: 'tw-cfg-section' },
         h('div', { className: 'tw-cfg-section-head' },
-          h('div', { className: 'tw-cfg-section-title' }, pikaLoRARequired ? 'LoRA（至少一个 Pika）' : 'LoRA（可选）'),
-          h('div', { className: 'tw-cfg-section-hint' }, pikaLoRARequired
-            ? 'Pika 配方需要至少一个文件名包含 Pika 的 LoRA；其它 LoRA 可以继续添加。' + loraVariantHint
-            : '每个 LoRA 单独填写路径；不需要就留空。' + loraVariantHint),
+          h('div', { className: 'tw-cfg-section-title' }, taomateKind
+            ? 'LoRA（至少一个 TaoMate adapter）'
+            : (pikaLoRARequired ? 'LoRA（至少一个 Pika）' : 'LoRA（可选）')),
+          h('div', { className: 'tw-cfg-section-hint' }, taomateKind
+            ? 'TaoMate-RefVSR 需要至少一个 TaoMate adapter LoRA（通常是 adapter.safetensors），强度建议 1.0；INT4 / NVFP4 主模型上的 LoRA 请用 branch。'
+            : (pikaLoRARequired
+              ? 'Pika 配方需要至少一个文件名包含 Pika 的 LoRA；其它 LoRA 可以继续添加。' + loraVariantHint
+              : '每个 LoRA 单独填写路径；不需要就留空。' + loraVariantHint)),
           h('button', {
             type: 'button', className: 'tw-file-btn', disabled: saving,
             onClick: () => updateLoras(loraList.concat([{ path: '', strength: 1, apply: 'fold' }])),
@@ -8677,7 +9401,11 @@ const normalizeRefSlots = (refs, limit) => {
               ? 'Pi-H3 1.5（DWD）版本使用 DWD Adapter，不使用视频 VAE。'
                 : (draft.kind === 'latent'
               ? '二采版本使用 Pika H3 / 其他 H3 的视频模型，并额外需要潜空间放大器；不使用 DWD Adapter。'
-              : 'Pika H3 / 其他 H3 使用视频 VAE 和音频 VAE。'))
+              : (pageId === 'upscale'
+                ? (draft.kind === 'taomate'
+                  ? 'TaoMate-RefVSR 使用 Ref2VA 主模型、文本编码器、视频/音频 VAE、TaoMate adapter LoRA 和空间残差放大器。'
+                  : 'RelayVSR / SeedVR2 使用独立超分模型和配套 VAE。')
+                : 'Pika H3 / 其他 H3 使用视频 VAE 和音频 VAE。')))
               : null),
           draft.kind === 'latent' ? h('div', {
             className: 'tw-cfg-note',
@@ -8699,6 +9427,20 @@ const normalizeRefSlots = (refs, limit) => {
               '生成时选择一采/二采步数，二者相加必须等于总步数；每步 sigma 由 Tela 自动生成。潜空间放大器请选择 latent_upscale_models 目录下的 .safetensors；其它基础文件可选择本页 Pika 版本所使用的相同文件。'),
             h('div', { style: { color: c.text2 } },
               '二采是可选的模型类型；不需要时可以不创建、删除或改成其他类型。'))
+            : null,
+          taomateKind ? h('div', {
+            className: 'tw-cfg-note',
+            style: {
+              padding: '10px 12px', marginTop: 10, borderRadius: 8,
+              border: '1px solid ' + c.border, background: c.layer2, lineHeight: 1.75,
+            },
+          },
+            h('div', { style: { color: c.text, fontWeight: 600 } }, 'TaoMate-RefVSR 2K 说明'),
+            h('div', null, '主模型使用 Ref2VA（不要选 FL2VA 或 H3-Image）；文本编码器、视频 VAE 和音频 VAE 都复用 H3 Ref2VA 那套文件。'),
+            h('div', null, 'LoRA 放 TaoMate-RefVSR 的 adapter.safetensors（强度 1.0）；潜空间放大器放 upsampler.safetensors。'),
+            h('div', null, '插件按权重内容确认空间残差放大器，不依赖文件名或特定文件夹；TaoMate 固定 ×2、2 步 Euler 精修，并保留源视频音频。'),
+            h('div', { style: { color: c.warn } }, 'TaoMate-RefVSR 上游项目声明仅供学术研究和演示、禁止商用；使用前请阅读它的许可说明。'),
+            h('div', { style: { color: c.text2 } }, '超分页会再收集源视频、参考图和提示词。运行时必须停止生成引擎，并且不能和其它超分或早停接力同时使用显卡。'))
             : null,
           h('div', { className: 'tw-cfg-section' },
             h('div', { className: 'tw-cfg-section-head' },
@@ -8723,17 +9465,18 @@ const normalizeRefSlots = (refs, limit) => {
         },
         error || notice || (isNewDraft
           ? '保存并通过检查后，新版本会自动设为当前版本。'
-          : '保存只更新当前版本；要切换功能正在使用的版本，请点「设为当前」或页签旁的版本按钮。')),
+          : '保存只更新当前版本；要切换功能正在使用的版本，请点「设为当前」或在「模型选择」下拉切换。')),
         button(fromHome ? '返回模型配置' : '关闭', requestClose, { disabled: saving }),
         button(saving ? '保存中…' : '保存并检查', save, { primary: true, disabled: saving }))
 
       return shell(body, footer)
     }
 
-    function JobRow({ job, onSave, onPreview, onDiscard, onReveal, onContinue }) {
+    function JobRow({ job, onSave, onPreview, onPreviewStage1, onContinueEarlyStop, onDiscard, onReveal, onContinue }) {
       const done = job.status === 'completed'
       const failed = job.status === 'failed'
-      const tone = done ? c.ok : (failed ? c.error : c.brand)
+      const waiting = job.status === 'waiting'
+      const tone = done ? c.ok : (failed ? c.error : (waiting ? c.warn : c.brand))
       const clock = (ms) => {
         if (!ms) return '—'
         const d = new Date(ms)
@@ -8742,6 +9485,18 @@ const normalizeRefSlots = (refs, limit) => {
       }
       const elapsed = Math.round(job.elapsed || 0)
       const took = elapsed >= 60 ? Math.floor(elapsed / 60) + '分' + String(elapsed % 60).padStart(2, '0') + '秒' : elapsed + '秒'
+      // The engine cannot interrupt a serve render, but an early-stop handoff is
+      // a plugin-owned CLI process, so it can be cancelled while it runs.
+      const cancellable = job.status === 'queued'
+        || (Boolean(job.earlyStop) && (job.status === 'in_progress' || waiting))
+      const earlyStopActive = Boolean(job.earlyStop && job.status === 'in_progress')
+      const earlyStopFact = job.earlyStop
+        ? (uiLang === 'en'
+          ? 'Early-stop handoff ' + job.earlyStop.step + '/' + job.earlyStop.totalSteps
+            + (Number(job.pass) > 0 ? ' · pass ' + job.pass + '/2' : '')
+          : '早停接力 ' + job.earlyStop.step + '/' + job.earlyStop.totalSteps
+            + (Number(job.pass) > 0 ? ' · 第 ' + job.pass + '/2 段' : ''))
+        : null
       const actionButton = (label, onClick, tone) => h('button', {
         type: 'button', onClick, className: 'tw-btn tw-soft',
         style: {
@@ -8771,11 +9526,20 @@ const normalizeRefSlots = (refs, limit) => {
         }, job.name || job.promptHead || job.id),
         h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: tone, flex: '0 0 auto' } },
           h('span', { style: { width: 6, height: 6, borderRadius: 999, background: tone, flex: '0 0 auto' } }),
-          job.status === 'in_progress' ? '渲染中' : (done ? '完成' : (failed ? '失败' : '排队'))),
-        job.status === 'queued' ? actionButton('取消', () => onDiscard(job.id), 'danger') : null,
+          waiting ? '等待确认'
+            : (job.status === 'in_progress' ? '渲染中' : (done ? '完成' : (failed ? '失败' : '排队')))),
+        job.earlyStop && waiting && onContinueEarlyStop
+          ? actionButton(uiLang === 'en' ? 'Continue pass 2' : '继续第 2 段',
+              () => onContinueEarlyStop(job), 'primary')
+          : null,
+        cancellable ? actionButton('取消', () => onDiscard(job), 'danger') : null,
+        job.earlyStop && job.previewReady && onPreviewStage1
+          ? actionButton(uiLang === 'en' ? 'Pass-1 preview' : '第 1 段预览',
+              () => onPreviewStage1(job), 'neutral')
+          : null,
         done && !job.savedTo ? actionButton('预览', () => onPreview(job), 'neutral') : null,
         done && !job.savedTo ? actionButton('保存', () => onSave(job.id), 'primary') : null,
-        done && !job.savedTo ? actionButton('放弃', () => onDiscard(job.id), 'danger') : null,
+        done && !job.savedTo ? actionButton('放弃', () => onDiscard(job), 'danger') : null,
         job.savedTo ? h('span', {
           style: {
             fontSize: 11, color: c.ok, whiteSpace: 'nowrap', flex: '0 0 auto',
@@ -8788,7 +9552,7 @@ const normalizeRefSlots = (refs, limit) => {
         job.savedTo ? actionButton('在文件夹中查看', () => onReveal(job), 'neutral') : null,
         job.savedTo ? actionButton('续首尾帧', () => onContinue(job.savedTo, 'fl'), 'neutral') : null,
         job.savedTo ? actionButton('续参考图', () => onContinue(job.savedTo, 'ref'), 'neutral') : null,
-        failed ? actionButton('放弃', () => onDiscard(job.id), 'danger') : null),
+        failed ? actionButton('放弃', () => onDiscard(job), 'danger') : null),
       // Second line: facts on the left, the bar fills the rest, timings on the right.
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 } },
         // The facts line gets the flexible width so a long seed is never cut for
@@ -8804,12 +9568,19 @@ const normalizeRefSlots = (refs, limit) => {
           job.id.slice(0, 18),
           job.size,
           job.frames + ' 帧',
+          earlyStopFact,
           job.seed ? '种子 ' + job.seed : null,
         ].filter(Boolean).join('  ·  ')),
         h('div', { style: { flex: '0 0 132px', display: 'grid', gap: 3 } },
-          bar(job.progress, tone)),
+          earlyStopActive
+            ? h('div', { className: 'tw-indet', style: { height: 5 } })
+            : bar(job.progress, tone)),
         h('div', { style: { flex: '0 0 auto', fontSize: 10.5, color: c.text2, fontFamily: mono, whiteSpace: 'nowrap' } },
-          Math.round(job.progress || 0) + '% · ' + took),
+          earlyStopActive
+            ? (uiLang === 'en'
+              ? (Number(job.pass) >= 2 ? 'pass 2/2' : 'pass 1/2') + ' · ' + took
+              : (Number(job.pass) >= 2 ? '第 2/2 段' : '第 1/2 段') + ' · ' + took)
+            : Math.round(job.progress || 0) + '% · ' + took),
         h('div', { style: { flex: '0 0 auto', fontSize: 10.5, color: c.text2, fontFamily: mono, whiteSpace: 'nowrap' } },
           clock(job.createdAt) + (done && job.completedAt ? ' → ' + clock(job.completedAt) : '')),
         failed && job.error ? h('span', {
@@ -8876,6 +9647,536 @@ const normalizeRefSlots = (refs, limit) => {
 
     function PanelSafe() {
       return h(PanelBoundary, null, h(Panel))
+    }
+
+    // ---------------------------------------------------------------------------
+    // Minimal studio UI primitives (first-last page)
+    // ---------------------------------------------------------------------------
+    function StudioChevron({ open }) {
+      return h('svg', {
+        viewBox: '0 0 24 24', width: 12, height: 12, fill: 'none',
+        stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round',
+        strokeLinejoin: 'round', 'aria-hidden': 'true',
+        className: 'tw-st-chevron' + (open ? ' is-open' : ''),
+      }, h('path', { d: 'M6 9l6 6 6-6' }))
+    }
+
+    function studioMenuRow(key, label, onClick, options) {
+      const opts = options || {}
+      return h('button', {
+        key,
+        type: 'button',
+        role: opts.role || 'menuitem',
+        className: 'tw-st-menu-item' + (opts.current ? ' is-current' : ''),
+        disabled: Boolean(opts.disabled),
+        title: opts.title,
+        onClick: opts.disabled ? undefined : onClick,
+      },
+      h('span', { className: 'tw-st-menu-check' }, opts.current ? '✓' : ''),
+      h('span', { className: 'tw-st-menu-name' }, label),
+      opts.badge ? h('span', { className: 'tw-st-menu-pill' }, opts.badge) : null)
+    }
+
+    function StudioMenu({
+      trigger, triggerClass, triggerTitle, triggerLabel,
+      menuClass, menuLabel, menuRole, align, width, panelRef, children,
+    }) {
+      const [open, setOpen] = React.useState(false)
+      const [menuPos, setMenuPos] = React.useState(null)
+      const wrapRef = React.useRef(null)
+      const buttonRef = React.useRef(null)
+      React.useEffect(() => {
+        if (!open) return undefined
+        const onPointer = (event) => {
+          if (wrapRef.current && !wrapRef.current.contains(event.target)) setOpen(false)
+        }
+        const onKey = (event) => { if (event.key === 'Escape') setOpen(false) }
+        const onResize = () => setOpen(false)
+        document.addEventListener('mousedown', onPointer)
+        document.addEventListener('keydown', onKey)
+        window.addEventListener('resize', onResize)
+        return () => {
+          document.removeEventListener('mousedown', onPointer)
+          document.removeEventListener('keydown', onKey)
+          window.removeEventListener('resize', onResize)
+        }
+      }, [open])
+      const close = () => setOpen(false)
+      const toggle = () => {
+        if (open) {
+          setOpen(false)
+          return
+        }
+        const button = buttonRef.current
+        if (button) {
+          const rect = button.getBoundingClientRect()
+          const panelEl = panelRef && panelRef.current
+          const panel = panelEl ? panelEl.getBoundingClientRect() : {
+            top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight,
+            width: window.innerWidth, height: window.innerHeight,
+          }
+          const margin = 8
+          const gap = 8
+          const wanted = Math.max(180, Number(width) || 260)
+          const fitted = Math.max(150, Math.min(wanted, panel.width - margin * 2))
+          const wantedLeft = align === 'right' ? rect.right - fitted : rect.left
+          const left = Math.min(
+            Math.max(wantedLeft, panel.left + margin),
+            Math.max(panel.left + margin, panel.right - fitted - margin),
+          )
+          const below = Math.max(0, panel.bottom - rect.bottom - gap - margin)
+          const above = Math.max(0, rect.top - panel.top - gap - margin)
+          const openUp = below < 180 && above > below
+          setMenuPos({
+            width: fitted,
+            left: left - rect.left,
+            top: openUp ? 'auto' : gap,
+            bottom: openUp ? 'calc(100% + ' + gap + 'px)' : 'auto',
+            maxHeight: Math.max(120, Math.min(520, openUp ? above : below)),
+          })
+        } else {
+          setMenuPos(null)
+        }
+        setOpen(true)
+      }
+      return h('div', { ref: wrapRef, className: 'tw-st-menu-wrap' },
+        h('button', {
+          ref: buttonRef,
+          type: 'button',
+          className: triggerClass,
+          title: triggerTitle,
+          'aria-label': triggerLabel,
+          'aria-haspopup': menuRole === 'dialog' ? 'dialog' : 'menu',
+          'aria-expanded': open,
+          onClick: toggle,
+        }, typeof trigger === 'function' ? trigger(open) : trigger),
+        open ? h('div', {
+          className: 'tw-st-menu'
+            + (menuClass ? ' ' + menuClass : '')
+            + (align === 'right' ? ' is-right' : ''),
+          role: menuRole || 'menu',
+          'aria-label': menuLabel,
+          style: menuPos
+            ? {
+                width: menuPos.width, left: menuPos.left,
+                minWidth: 0, maxWidth: 'none',
+                top: menuPos.top, right: 'auto', bottom: menuPos.bottom,
+                maxHeight: menuPos.maxHeight, overflowY: 'auto',
+              }
+            : undefined,
+        }, typeof children === 'function' ? children(close) : children) : null)
+    }
+
+    function StudioFrameSlot({
+      label, file, dims, active, onSelect, onFile, onOpen, onPlay, onMeta, onClear, onRemove, video, accept,
+    }) {
+      useUiLang()
+      const inputRef = React.useRef(null)
+      const [over, setOver] = React.useState(false)
+      const [broken, setBroken] = React.useState(false)
+      React.useEffect(() => { setBroken(false) }, [file])
+      const openPicker = (event) => {
+        if (event) event.stopPropagation()
+        onSelect()
+        if (inputRef.current) inputRef.current.click()
+      }
+      const lang = uiLang === 'en'
+      const hasFile = Boolean(file) && (video || !broken)
+      const fileName = video ? String(file || '').split(/[\\/]/).pop() : ''
+      const allowsVideo = Boolean(accept && accept.includes('video'))
+      const openMedia = () => {
+        if (video) {
+          if (onPlay) onPlay()
+        } else if (onOpen) {
+          onOpen()
+        }
+      }
+      return h('div', {
+        className: 'tw-st-shot-slot'
+          + (file ? ' has-file' : '')
+          + (active ? ' is-active' : '')
+          + (over ? ' is-over' : ''),
+        tabIndex: 0,
+        role: 'group',
+        'aria-label': label + (hasFile ? (lang ? ', selected' : '，已选择') : (lang ? ' (empty)' : '（空）')),
+        title: video ? label + (fileName ? ' · ' + fileName : '') : (dims ? label + ' · ' + dims : label),
+        onFocus: onSelect,
+        onClick: (event) => {
+          if (event.target === inputRef.current) return
+          if (!hasFile) return
+          event.stopPropagation()
+          openMedia()
+        },
+        onKeyDown: (event) => {
+          if ((event.key === 'Enter' || event.key === ' ') && hasFile) {
+            event.preventDefault()
+            openMedia()
+          }
+        },
+        onDragOver: (event) => { event.preventDefault(); setOver(true) },
+        onDragLeave: () => setOver(false),
+        onDrop: (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          setOver(false)
+          const dropped = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]
+          if (dropped) onFile(dropped)
+        },
+      },
+      hasFile
+        ? (video
+          ? h('span', { className: 'tw-st-shot-video' },
+            h('span', { className: 'tw-st-shot-video-icon', 'aria-hidden': 'true' },
+              h('svg', {
+                viewBox: '0 0 24 24', width: 16, height: 16, fill: 'currentColor',
+              }, h('path', { d: 'M8 5v14l11-7z' }))),
+            h('span', { className: 'tw-st-shot-video-name' }, fileName))
+          : h('img', {
+            src: API + '/image?path=' + encodeURIComponent(file),
+            alt: '',
+            draggable: false,
+            onError: () => setBroken(true),
+            onLoad: (event) => {
+              const target = event.currentTarget
+              if (onMeta && target && target.naturalWidth && target.naturalHeight) {
+                onMeta(target.naturalWidth, target.naturalHeight)
+              }
+            },
+          }))
+        : h('span', { className: 'tw-st-shot-empty' },
+          h('svg', {
+            viewBox: '0 0 24 24', width: 26, height: 26, fill: 'none',
+            stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round',
+            strokeLinejoin: 'round', 'aria-hidden': 'true',
+          },
+          h('rect', { x: 3, y: 4.5, width: 18, height: 15, rx: 2.5 }),
+          h('circle', { cx: 8.7, cy: 9.7, r: 1.4 }),
+          h('path', { d: 'M4.5 17l4.6-4.3 3.8 3.4 2.7-2.3 3.9 3.2' })),
+          h('span', { className: 'tw-st-shot-empty-title' },
+            file && broken ? (lang ? 'Image unavailable' : '图片读不到') : label),
+        h('span', { className: 'tw-st-shot-empty-hint' },
+          lang ? 'drop / paste' : '拖入 / 粘贴'),
+          h('button', {
+            type: 'button',
+            className: 'tw-st-shot-pick',
+            onClick: openPicker,
+          }, file && broken
+            ? (lang ? 'Choose again' : '点击重新选择')
+            : (lang ? 'Choose' : '点击选择'))),
+      hasFile ? h('span', { className: 'tw-st-shot-label' }, label) : null,
+      hasFile ? h('div', { className: 'tw-st-shot-actions' },
+        h('button', {
+          type: 'button', className: 'tw-st-shot-action',
+          title: lang
+            ? (allowsVideo ? 'Replace image or video' : 'Replace image')
+            : (allowsVideo ? '更换图片或视频' : '更换图片'),
+          onClick: openPicker,
+        }, lang ? 'Replace' : '更换'),
+        onRemove ? h('button', {
+          type: 'button', className: 'tw-st-shot-action tw-st-shot-action-remove',
+          title: lang ? 'Remove input box' : '移除输入框',
+          'aria-label': lang ? 'Remove input box' : '移除输入框',
+          onClick: (event) => { event.stopPropagation(); onRemove() },
+        }, '−') : null,
+        h('button', {
+          type: 'button', className: 'tw-st-shot-action tw-st-shot-action-clear',
+          title: lang ? 'Clear' : '清除',
+          onClick: (event) => { event.stopPropagation(); onClear() },
+        }, '×')) : null,
+      h('input', {
+        ref: inputRef, type: 'file',
+        accept: accept || 'image/png,image/jpeg,image/webp',
+        style: { display: 'none' },
+        onChange: (event) => {
+          const picked = event.target.files && event.target.files[0]
+          event.target.value = ''
+          if (picked) onFile(picked)
+        },
+      }))
+    }
+
+    function StudioRefAddTile({
+      onFiles, accept, label, hint, title, multiple = true, showPick = true, onRemove,
+    }) {
+      useUiLang()
+      const lang = uiLang === 'en'
+      const inputRef = React.useRef(null)
+      const [over, setOver] = React.useState(false)
+      const acceptValue = accept
+        || 'image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm'
+      const take = (files) => {
+        const list = Array.from(files || [])
+        if (list.length && onFiles) onFiles(list)
+      }
+      const hintText = hint === undefined
+        ? (lang ? 'drop / paste' : '拖入 / 粘贴')
+        : hint
+      const openPicker = () => { if (inputRef.current) inputRef.current.click() }
+      const dragHandlers = {
+        onDragOver: (event) => { event.preventDefault(); setOver(true) },
+        onDragLeave: () => setOver(false),
+        onDrop: (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          setOver(false)
+          take(event.dataTransfer && event.dataTransfer.files)
+        },
+      }
+      const tileTitle = title || (lang ? 'Add reference images or videos' : '添加参考图或参考视频')
+      const tileClass = 'tw-st-ref-add' + (showPick ? ' has-pick' : '') + (over ? ' is-over' : '')
+      const parts = [
+        h('span', { key: 'plus', className: 'tw-st-ref-add-plus', 'aria-hidden': 'true' }, '+'),
+        h('span', { key: 'title', className: 'tw-st-ref-add-title' }, label || (lang ? 'Add image / video' : '添加参考图 / 视频')),
+        hintText ? h('span', { key: 'hint', className: 'tw-st-ref-add-hint' }, hintText) : null,
+      ]
+      return h('div', { className: 'tw-st-ref-item' },
+        showPick
+          ? h('div', Object.assign({ className: tileClass, title: tileTitle }, dragHandlers),
+            ...parts,
+            showPick && onRemove ? h('button', {
+              type: 'button', className: 'tw-st-ref-remove',
+              title: lang ? 'Remove input box' : '移除输入框',
+              'aria-label': lang ? 'Remove input box' : '移除输入框',
+              onClick: (event) => { event.stopPropagation(); onRemove() },
+            }, '−') : null,
+            h('button', {
+              type: 'button', className: 'tw-st-shot-pick', onClick: openPicker,
+            }, lang ? 'Choose' : '点击选择'))
+          : h('button', Object.assign({
+            type: 'button', className: tileClass, title: tileTitle, onClick: openPicker,
+          }, dragHandlers), ...parts),
+        h('input', {
+          ref: inputRef, type: 'file', multiple,
+          accept: acceptValue,
+          style: { display: 'none' },
+          onChange: (event) => {
+            take(event.target.files)
+            event.target.value = ''
+          },
+        }))
+    }
+
+    function studioChip(label, control, unit, title) {
+      return h('label', {
+        className: 'tw-st-chip',
+        title,
+      },
+      h('span', { className: 'tw-st-chip-label' }, label),
+      control,
+      unit ? h('span', { className: 'tw-st-chip-unit' }, unit) : null)
+    }
+
+    function studioPickChip(panelRef, label, value, items, onPick, title, menuWidth) {
+      const currentItem = (items || []).find((item) => item.value === value)
+      return h(StudioMenu, {
+        triggerClass: 'tw-st-chip tw-st-chip-button',
+        triggerLabel: label,
+        triggerTitle: title || label,
+        menuLabel: label,
+        width: menuWidth || 170,
+        panelRef,
+        trigger: (open) => [
+          h('span', { key: 'label', className: 'tw-st-chip-label' }, label),
+          h('span', { key: 'value', className: 'tw-st-chip-value' },
+            currentItem ? currentItem.label : value),
+          h(StudioChevron, { key: 'chev', open }),
+        ],
+      }, (close) => (items || []).map((item) => studioMenuRow(
+        'pick-' + String(item.value),
+        item.label,
+        () => { close(); onPick(item.value) },
+        {
+          current: item.value === value,
+          disabled: Boolean(item.disabled),
+          title: item.title,
+        },
+      )))
+    }
+
+    function StudioImageToolsSwitch({ imageTools, busy, onToggle }) {
+      useUiLang()
+      const info = imageTools || null
+      const enabled = Boolean(info && info.enabled)
+      const checking = Boolean(info && info.checking)
+      const error = info && info.error ? String(info.error) : ''
+      const detail = info && info.errorDetail ? String(info.errorDetail) : error
+      const disabled = busy || checking || !info
+      const lang = uiLang === 'en'
+      const label = lang
+        ? 'DSH image gen/edit'
+        : 'DSH生图/改图'
+      const switchLabel = (lang
+        ? label + ' switch'
+        : label + '开关') + (lang
+        ? (enabled ? ', currently on' : ', currently off')
+        : (enabled ? '，当前已开启' : '，当前已关闭'))
+      const status = error
+        ? (lang ? 'Unavailable' : '不可用')
+        : (checking
+          ? (lang ? 'Checking…' : '检查中…')
+          : (!info
+            ? (lang ? 'Reading…' : '读取中…')
+            : (enabled ? (lang ? 'On' : '已开启') : (lang ? 'Off' : '已关闭'))))
+      const title = error
+        ? (lang
+          ? 'Chat image capability unavailable: ' + detail
+          : '聊天生图 / 改图能力当前不可用：' + detail)
+        : (enabled
+          ? (lang
+            ? 'Chat image capability is on. Click to turn it off; the engine is not stopped.'
+            : '聊天生图 / 改图能力当前已开启。点击关闭；不会停止引擎。')
+          : (lang
+            ? 'Chat image capability is off. Click to turn it on; the engine is not started.'
+            : '聊天生图 / 改图能力当前已关闭。点击开启；不会启动引擎。'))
+      const showState = Boolean(error || checking || !info)
+      return h('div', {
+        className: 'tw-st-switch' + (error ? ' is-error' : ''),
+        title,
+      },
+      h('span', { className: 'tw-st-switch-label' }, label),
+      h('button', {
+        type: 'button', role: 'switch',
+        'aria-checked': enabled, 'aria-label': switchLabel,
+        className: 'tw-st-seg-switch', disabled, title,
+        onClick: onToggle,
+      },
+      h('span', { className: 'tw-st-seg-thumb', 'aria-hidden': 'true' }),
+      h('span', { className: 'tw-st-seg-label tw-st-seg-on' }, lang ? 'On' : (enabled ? '已开启' : '开启')),
+      h('span', { className: 'tw-st-seg-label tw-st-seg-off' }, lang ? 'Off' : (enabled ? '关闭' : '已关闭'))),
+      showState ? h('span', { className: 'tw-st-switch-state' }, status) : null)
+    }
+
+    function StudioMetric({ label, value, ratio, tone, title }) {
+      const pct = Math.max(0, Math.min(100, (Number(ratio) || 0) * 100))
+      const color = tone || c.text
+      return h('div', {
+        className: 'tw-st-metric', title,
+        role: 'group', 'aria-label': label + ' ' + value,
+      },
+      h('div', { className: 'tw-st-metric-top' },
+        h('span', { className: 'tw-st-metric-label' }, label),
+        h('span', { className: 'tw-st-metric-value', style: { color } }, value)),
+      h('div', { className: 'tw-st-meter', 'aria-hidden': 'true' },
+        h('span', {
+          className: 'tw-st-meter-fill',
+          style: { width: pct + '%', color },
+        })))
+    }
+
+    function StudioResourceControls({ resources, vramTotalMB, busy, onResources }) {
+      useUiLang()
+      const lang = uiLang === 'en'
+      const L = (zh, en) => (lang ? en : zh)
+      const maxVramGb = vramTotalMB && vramTotalMB > 0
+        ? Math.max(1, Math.round((vramTotalMB / 1024) * 100) / 100)
+        : ENGINE_VRAM_FALLBACK_MAX_GB
+      const currentVramBudget = String((resources && resources.vramBudget) || 'auto')
+      const currentGpuLimit = Number.isFinite(Number(resources && resources.gpuLimit))
+        ? Number(resources.gpuLimit) : 100
+      const currentAuto = currentVramBudget === 'auto'
+      const currentVramGb = engineVramGb(currentVramBudget)
+      const currentVramText = currentAuto || currentVramGb === null ? ''
+        : String(Number(Math.min(currentVramGb, maxVramGb).toFixed(2)))
+      const [vramDraft, setVramDraft] = React.useState(currentVramText)
+      const [gpuDraft, setGpuDraft] = React.useState(String(currentGpuLimit))
+      const vramDirtyRef = React.useRef(false)
+      const gpuDirtyRef = React.useRef(false)
+      React.useEffect(() => {
+        vramDirtyRef.current = false
+        setVramDraft(currentAuto ? '' : currentVramText)
+      }, [currentVramBudget, maxVramGb])
+      React.useEffect(() => {
+        gpuDirtyRef.current = false
+        setGpuDraft(String(currentGpuLimit))
+      }, [currentGpuLimit])
+      const commitVram = () => {
+        if (!vramDirtyRef.current) return
+        const text = String(vramDraft).trim()
+        const current = currentAuto ? '' : currentVramText
+        vramDirtyRef.current = false
+        if (text === current) return
+        if (text === '') {
+          if (!currentAuto) onResources({ vramBudget: 'auto' })
+          return
+        }
+        const amount = Number(text)
+        if (!/^\d+(?:\.\d+)?$/.test(text) || !Number.isFinite(amount)
+          || amount < 1 || amount > maxVramGb) {
+          setVramDraft(current)
+          return
+        }
+        onResources({ vramBudget: text + 'gb' })
+      }
+      const commitGpu = () => {
+        if (!gpuDirtyRef.current) return
+        const text = String(gpuDraft).trim()
+        gpuDirtyRef.current = false
+        if (text === String(currentGpuLimit)) return
+        const amount = Number(text)
+        if (!/^\d+$/.test(text) || !Number.isInteger(amount) || amount < 10 || amount > 100) {
+          setGpuDraft(String(currentGpuLimit))
+          return
+        }
+        onResources({ gpuLimit: amount })
+      }
+      return h('div', { className: 'tw-st-resource-controls' },
+        h('label', {
+          className: 'tw-st-chip',
+          title: L('显存上限：留空使用自动值；可填 1–' + maxVramGb + ' GB',
+            'VRAM cap: leave blank for Auto; enter 1–' + maxVramGb + ' GB'),
+        },
+        h('span', { className: 'tw-st-chip-label' }, L('显存上限', 'VRAM')),
+        h('input', {
+          className: 'tw-st-chip-input',
+          type: 'number', min: '1', max: String(maxVramGb), step: '0.1',
+          style: { width: 38 },
+          value: vramDraft,
+          placeholder: L('自动', 'Auto'),
+          disabled: busy,
+          'aria-label': L('显存上限（GB，留空自动）', 'VRAM cap in GB, blank for Auto'),
+          onChange: (event) => {
+            vramDirtyRef.current = true
+            setVramDraft(event.target.value)
+          },
+          onBlur: commitVram,
+          onKeyDown: (event) => {
+            if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() }
+          },
+        }),
+        h('span', { className: 'tw-st-chip-unit' }, 'GB')),
+        h('label', {
+          className: 'tw-st-chip',
+          title: L('GPU 使用上限：10–100%', 'GPU usage cap: 10–100%'),
+        },
+        h('span', { className: 'tw-st-chip-label' }, L('GPU 上限', 'GPU')),
+        h('input', {
+          className: 'tw-st-chip-input',
+          type: 'number', min: '10', max: '100', step: '1',
+          style: { width: 32 },
+          value: gpuDraft,
+          disabled: busy,
+          'aria-label': L('GPU 使用上限（%）', 'GPU usage cap in percent'),
+          onChange: (event) => {
+            gpuDirtyRef.current = true
+            setGpuDraft(event.target.value)
+          },
+          onBlur: commitGpu,
+          onKeyDown: (event) => {
+            if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() }
+          },
+        }),
+        h('span', { className: 'tw-st-chip-unit' }, '%')))
+    }
+
+    function studioField(label, control, options) {
+      const opts = options || {}
+      return h('label', {
+        className: 'tw-st-field',
+        title: opts.title,
+      },
+      h('span', { className: 'tw-st-field-label' }, label),
+      control,
+      opts.hint ? h('span', { className: 'tw-st-field-hint' }, opts.hint) : null)
     }
 
     function Panel() {
@@ -8971,6 +10272,8 @@ const normalizeRefSlots = (refs, limit) => {
       const [upscaleExtra, setUpscaleExtra] = React.useState([])
       const [upscaleSourceKind, setUpscaleSourceKind] = React.useState('video')
       const [upscaleLibraryImages, setUpscaleLibraryImages] = React.useState(null)
+      const [upscalePrompt, setUpscalePrompt] = React.useState('')
+      const [upscaleRefs, setUpscaleRefs] = React.useState(['', ''])
       // Viggle Remake: one guide clip, up to four painted reference frames.
       // Restored from localStorage so switching panels does not wipe the draft.
       const [remakeGuide, setRemakeGuide] = React.useState(() => readRemakeDraft().guide || '')
@@ -9004,6 +10307,7 @@ const normalizeRefSlots = (refs, limit) => {
       const presetDrafts = React.useRef({})
       const [modelEditor, setModelEditor] = React.useState(null)
       const [modelConfigHome, setModelConfigHome] = React.useState(false)
+      const [modelConfigHomePage, setModelConfigHomePage] = React.useState('fl')
       const [versionManager, setVersionManager] = React.useState(null)
       const [preflight, setPreflight] = React.useState(null)
       const [settingsForm, setSettingsForm] = React.useState(null)
@@ -9065,7 +10369,14 @@ const normalizeRefSlots = (refs, limit) => {
           ? draft.editSlots
           : (Array.isArray(draft.editSources) ? draft.editSources : (draft.editSource ? [draft.editSource] : []))
         const slots = saved.filter((item) => typeof item === 'string').slice(0, IMAGE_EDIT_MAX_REFS)
-        while (slots.length < 2) slots.push('')
+        if (draft.editSlotCount === undefined) {
+          while (slots.length > 2 && !slots[slots.length - 1]) slots.pop()
+        }
+        const boxes = draft.editSlotCount === undefined
+          ? Math.max(2, slots.length)
+          : Math.min(IMAGE_EDIT_MAX_REFS,
+            Math.max(2, Math.floor(Number(draft.editSlotCount)) || 2))
+        while (slots.length < boxes) slots.push('')
         return slots
       })
       const [imageEditAspect, setImageEditAspect] = React.useState(() => readImageModeDraft().edit.aspect)
@@ -9074,10 +10385,12 @@ const normalizeRefSlots = (refs, limit) => {
       const [imageRedrawFocus, setImageRedrawFocus] = React.useState('')
       const [imageRedrawSource, setImageRedrawSource] = React.useState(() => readImageDraft().redrawSource || '')
       const [imageRedrawDenoise, setImageRedrawDenoise] = React.useState(() => {
-        const saved = readImageDraft().denoise
+        const draft = readImageDraft()
+        const saved = draft.denoise
         const value = Number(saved)
         return saved === undefined || saved === null || saved === ''
-          || !Number.isFinite(value) || value <= 0 || value > 1 ? '0.65' : String(value)
+          || !Number.isFinite(value) || value <= 0 || value > 1
+          || (draft.denoiseDefaultVersion !== 2 && value === 0.65) ? '1' : String(value)
       })
       const [imageRedrawDims, setImageRedrawDims] = React.useState(null)
       const [imageRedrawSeed, setImageRedrawSeed] = React.useState(() => readImageModeDraft().redraw.seed)
@@ -9166,8 +10479,9 @@ const normalizeRefSlots = (refs, limit) => {
             editPrompt: imageEditPrompt, redrawPrompt: imageRedrawPrompt,
             editName: imageEditName, editMP: imageEditMP, editSeed: imageEditSeed, editCount: imageEditCount,
             redrawName: imageRedrawName, redrawSeed: imageRedrawSeed, redrawCount: imageRedrawCount,
-            editSlots: imageEditSources, editAspect: imageEditAspect,
+            editSlots: imageEditSources, editSlotCount: imageEditSources.length, editAspect: imageEditAspect,
             redrawSource: imageRedrawSource, denoise: imageRedrawDenoise,
+            denoiseDefaultVersion: 2,
             redrawMask: imageRedrawMask, redrawFacefix: imageRedrawFacefix, redrawRefs: imageRedrawRefs,
             redrawMaskGrow: imageRedrawMaskGrow, redrawMaskFeather: imageRedrawMaskFeather,
             redrawMaskInvert: imageRedrawMaskInvert,
@@ -9264,6 +10578,8 @@ const normalizeRefSlots = (refs, limit) => {
       }
       const [clearOpen, setClearOpen] = React.useState(false)
       const [helpModal, setHelpModal] = React.useState('')
+      const [studioEngineFull, setStudioEngineFull] = React.useState(false)
+      const [studioAdvancedOpen, setStudioAdvancedOpen] = React.useState({})
       const [mergeList, setMergeList] = React.useState(null)
       const [page, setPage] = React.useState(1)
       const [pageInfo, setPageInfo] = React.useState({ page: 1, pages: 1, total: 0 })
@@ -9384,7 +10700,7 @@ const normalizeRefSlots = (refs, limit) => {
       const [drafts, setDrafts] = React.useState(() => {
         const fresh = (mode) => ({
           version: 2,
-          shots: [newShot(mode === 'fl' ? 'generate' : 'auto')],
+          shots: [newShot('generate')],
         })
         try {
           const raw = window.localStorage.getItem(DRAFT_KEY)
@@ -9404,10 +10720,10 @@ const normalizeRefSlots = (refs, limit) => {
             framesText: saved.framesText || '',
           }
           const reviveWith = (shot, mode) => {
-            const merged = Object.assign(newShot(mode === 'fl' ? 'generate' : 'auto'), carried, shot)
+            const merged = Object.assign(newShot('generate'), carried, shot)
             merged.id = shot && shot.id ? shot.id : freshShotId()
             if (migrating && !merged.seed) merged.seed = '-1'
-            if (mode === 'fl' && merged.audio === 'auto') merged.audio = 'generate'
+            if (merged.audio === 'auto' && !merged.audioTouched) merged.audio = 'generate'
             return merged
           }
           const reviveForm = (bucket, mode) => {
@@ -9592,16 +10908,15 @@ const normalizeRefSlots = (refs, limit) => {
       }))
       const addShot = () => setForm((prev) => {
         const last = prev.shots[prev.shots.length - 1]
-        const defaultAudio = bucket === 'fl' ? 'generate' : 'auto'
+        const defaultAudio = 'generate'
         return Object.assign({}, prev, {
           shots: prev.shots.concat([Object.assign(newShot(defaultAudio), {
             seconds: last ? last.seconds : 15,
             seed: last ? last.seed : '',
             ratio: last ? last.ratio : '9:16',
             mp: last ? last.mp : 1,
-            audio: last
-              ? (bucket === 'fl' && last.audio === 'auto' ? 'generate' : last.audio)
-              : defaultAudio,
+            audio: last ? last.audio : defaultAudio,
+            audioTouched: last ? Boolean(last.audioTouched) : false,
           })]),
         })
       })
@@ -9788,8 +11103,8 @@ const normalizeRefSlots = (refs, limit) => {
           setState((prev) => prev ? Object.assign({}, prev, { imageTools: out.imageTools }) : prev)
         }
         flash(uiLang === 'en'
-          ? (enabled ? 'Disabled DSH local image generation / editing.' : 'Enabled DSH local image generation / editing.')
-          : (enabled ? '已关闭 DSH 本地生图 / 改图能力' : '已开启 DSH 本地生图 / 改图能力'), c.ok)
+          ? (enabled ? 'Disabled DSH image generation/editing.' : 'Enabled DSH image generation/editing.')
+          : (enabled ? '已关闭 DSH生图/改图' : '已开启 DSH生图/改图'), c.ok)
       })
       const openModelEditor = (pageId, versionId, options) => {
         const opts = options || {}
@@ -9804,9 +11119,13 @@ const normalizeRefSlots = (refs, limit) => {
           stamp: Date.now() + Math.random(),
         })
       }
-      const openModelHome = () => {
+      const openModelHome = (requested) => {
+        const page = typeof requested === 'string' && MODEL_PAGES.some((item) => item.id === requested)
+          ? requested
+          : (MODEL_PAGE_FOR_TAB[tab] || MODEL_PAGES[0].id)
         setVersionManager(null)
         setModelEditor(null)
+        setModelConfigHomePage(page)
         setModelConfigHome(true)
       }
       const openVersionManager = (pageId) => setVersionManager({ pageId })
@@ -9985,6 +11304,7 @@ const normalizeRefSlots = (refs, limit) => {
         try {
           const out = await call('POST', '/install-tela', dir ? { dir } : {})
           flash('tela 已安装：v' + (out.version || '?'), c.ok)
+          setStudioEngineFull(false)
         } finally {
           setInstallingTela(false)
         }
@@ -9995,6 +11315,7 @@ const normalizeRefSlots = (refs, limit) => {
         if (out && out.path) {
           await call('POST', '/settings', { exe: out.path })
           flash('已选择 tela.exe', c.ok)
+          setStudioEngineFull(false)
         }
       })
 
@@ -10006,6 +11327,7 @@ const normalizeRefSlots = (refs, limit) => {
       const installFfmpeg = () => run(async () => {
         await call('POST', '/install-ffmpeg', {})
         flash('ffmpeg 已安装', c.ok)
+        setStudioEngineFull(false)
       })
 
       const cancelFfmpeg = () => run(async () => {
@@ -10025,7 +11347,7 @@ const normalizeRefSlots = (refs, limit) => {
         } catch { /* storage blocked */ }
         const blank = (mode) => ({
           version: 2,
-          shots: [newShot(mode === 'fl' ? 'generate' : 'auto')],
+          shots: [newShot('generate')],
         })
         setDrafts({ fl: blank('fl'), ref: blank('ref') })
         setSlot(null)
@@ -10088,7 +11410,7 @@ const normalizeRefSlots = (refs, limit) => {
         setImageEditActive(null)
         setImageRedrawFocus('')
         setImageRedrawSource('')
-        setImageRedrawDenoise('0.65')
+        setImageRedrawDenoise('1')
         setImageRedrawDims(null)
         setImageRedrawMask('')
         setImageRedrawMaskDims(null)
@@ -10102,6 +11424,8 @@ const normalizeRefSlots = (refs, limit) => {
         setImageResults([])
         setUpscaleSel({})
         setUpscaleExtra([])
+        setUpscalePrompt('')
+        setUpscaleRefs(['', ''])
         setSelected({})
         setStoryForms({ fl: freshStoryboardForm(), ref: freshStoryboardForm() })
         setLongPromptBusy(false)
@@ -10156,9 +11480,9 @@ const normalizeRefSlots = (refs, limit) => {
           const bucket = prev[target] || { version: 2, shots: [] }
           const shots = Array.isArray(bucket.shots) ? bucket.shots : []
           const previous = shots[shots.length - 1]
-          const fresh = newShot(target === 'fl' ? 'generate' : 'auto')
+          const fresh = newShot('generate')
           if (previous) {
-            for (const key of ['ratio', 'mp', 'seconds', 'audio', 'manual', 'sizeText', 'framesText']) {
+            for (const key of ['ratio', 'mp', 'seconds', 'audio', 'audioTouched', 'manual', 'sizeText', 'framesText']) {
               if (previous[key] !== undefined) fresh[key] = previous[key]
             }
           }
@@ -10187,9 +11511,35 @@ const normalizeRefSlots = (refs, limit) => {
       // The same task rows are used by every page: keyframe shots, Viggle
       // remake and scene replacements all get the same preview/save/discard/continue
       // actions instead of page-specific result cards.
+      const playEarlyStopPreview = (target) => {
+        if (!target || !target.previewReady) return
+        setPlaying({
+          name: uiLang === 'en' ? 'Pass-1 preview' : '第 1 段预览',
+          url: API + '/early-stop-preview?id=' + encodeURIComponent(target.id),
+          saved: false,
+          path: '',
+        })
+      }
+      const continueEarlyStopJob = (target) => run(async () => {
+        const id = typeof target === 'string' ? target : (target && target.id)
+        if (!id) return
+        await call('POST', '/early-stop/continue', { id })
+        flash(uiLang === 'en' ? 'Continuing pass 2' : '继续渲染第 2 段', c.ok)
+      })
+
       const renderTaskPanel = (rows, title, saveName, showEngineNote = true) => {
         if (!rows || !rows.length) return null
         const ordered = rows.slice().sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
+        const hasEarlyStop = rows.some((job) => job.earlyStop)
+        const engineNote = !hasEarlyStop
+          ? (uiLang === 'en' ? '(engine jobs cannot be interrupted)' : '（引擎不支持中断渲染）')
+          : (rows.every((job) => job.earlyStop)
+            ? (uiLang === 'en'
+              ? '(a running or waiting early-stop handoff can be canceled)'
+              : '（早停接力运行中或等待确认可取消）')
+            : (uiLang === 'en'
+              ? '(a running or waiting early-stop handoff can be canceled; engine jobs cannot be interrupted)'
+              : '（早停接力运行中或等待确认可取消；引擎任务不支持中断渲染）'))
         return h('div', {
           style: {
             border: '1px solid ' + c.borderStrong, borderRadius: 10, background: c.layer1,
@@ -10199,7 +11549,7 @@ const normalizeRefSlots = (refs, limit) => {
         h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text2, padding: '8px 0 2px' } },
           title,
           showEngineNote
-            ? h('span', { style: { fontWeight: 400, marginLeft: 6 } }, '（引擎不支持中断渲染）')
+            ? h('span', { style: { fontWeight: 400, marginLeft: 6 } }, engineNote)
             : null),
         ordered.map((job) => h(JobRow, {
           key: job.id, job,
@@ -10215,13 +11565,20 @@ const normalizeRefSlots = (refs, limit) => {
             saved: Boolean(target.savedTo),
             path: target.savedTo || '',
           }),
+          onPreviewStage1: playEarlyStopPreview,
+          onContinueEarlyStop: continueEarlyStopJob,
           onSave: (id) => run(async () => {
             const saved = await call('POST', '/save', { id, name: saveName || '' })
             flash('已保存到 ' + saved.path)
           }),
-          onDiscard: (id) => run(async () => {
-            await call('POST', '/discard', { id })
-            flash('已放弃这条，临时文件已删除')
+          onDiscard: (target) => run(async () => {
+            const running = Boolean(target && target.earlyStop
+              && (target.status === 'in_progress' || target.status === 'waiting'))
+            await call('POST', '/discard', { id: target.id })
+            flash(running
+              ? (uiLang === 'en' ? 'Requested cancellation of the early-stop handoff' : '已请求取消早停接力')
+              : (uiLang === 'en' ? 'Discarded this result; temporary files were removed' : '已放弃这条，临时文件已删除'),
+              running ? c.warn : undefined)
           }),
         })))
       }
@@ -10419,8 +11776,12 @@ const normalizeRefSlots = (refs, limit) => {
         if (!shots.length) throw new Error(uiLang === 'en' ? 'Add at least one shot' : '至少添加 1 个镜头')
         if (shots.length > STORYBOARD_MAX_SHOTS) throw new Error(uiLang === 'en' ? 'Add at most 64 shots' : '最多支持 64 个镜头')
         const seedText = String(form.seed || '').trim()
-        if (seedText && seedText !== '-1' && !/^-?\d+$/.test(seedText)) {
-          throw new Error(uiLang === 'en' ? 'The base seed must be an integer' : '基础种子必须是整数')
+        const seedIsRandom = !seedText || seedText === '0' || seedText === '-1'
+          || seedText.toLowerCase() === 'random'
+        if (!seedIsRandom && !/^[1-9]\d*$/.test(seedText)) {
+          throw new Error(uiLang === 'en'
+            ? 'The base seed must be a positive integer, or blank, 0, -1, or random for a random seed'
+            : '基础种子必须是正整数，或留空、0、-1 或 random 表示随机')
         }
         await ensureEngineForPage(pageId)
         const name = String(form.name || '').trim() || (defaultNamePrefix('storyboard') + shortStamp())
@@ -10874,7 +12235,9 @@ const normalizeRefSlots = (refs, limit) => {
             flash('没有找到 tela.exe，请先安装 tela', c.error)
             return
           }
-          flash('找到 tela ' + (detected.version || '') + '；模型文件请在页签栏右侧「修改模型配置」里检查', c.ok)
+          flash(uiLang === 'en'
+            ? 'Found tela ' + (detected.version || '') + '; check the model files in Model configuration'
+            : '找到 tela ' + (detected.version || '') + '；模型文件请在「模型配置」里检查', c.ok)
         } finally {
           setScanning(false)
           refresh()
@@ -10890,6 +12253,10 @@ const normalizeRefSlots = (refs, limit) => {
       const imageBusyNow = Boolean(state && state.imageBusy)
       const upscalesActiveNow = Boolean(state && Array.isArray(state.upscales)
         && state.upscales.some((row) => row.status === 'running' || row.status === 'queued' || row.status === 'orphan'))
+      const activeEarlyStopJobs = jobs.filter((job) => job && job.earlyStop
+        && job.status !== 'completed' && job.status !== 'failed')
+      const activeEarlyStopJob = activeEarlyStopJobs.find((job) => job.status === 'in_progress')
+        || activeEarlyStopJobs[0] || null
       const workInProgress = Boolean(longPromptBusy
         || jobs.some((job) => job.status !== 'completed' && job.status !== 'failed')
         || imageBusyNow
@@ -10949,6 +12316,7 @@ const normalizeRefSlots = (refs, limit) => {
           },
         }, content)
         const section = (number, title, hint, ...children) => h('section', {
+          className: 'tw-card',
           style: storyboardSectionStyle,
         }, titleRow(number, title, hint), ...children)
         const shotCard = (shot, index) => {
@@ -11216,14 +12584,14 @@ const normalizeRefSlots = (refs, limit) => {
               }, [['generate', en ? 'Generate audio' : '生成音频'], ['none', en ? 'No audio' : '无音频']]
                 .map(([value, label]) => h('option', { key: value, value }, label)))),
               field(en ? 'Whole-video seed (optional)' : '全片种子（可不填）', input({
-                type: 'number', step: '1', value: board.seed,
+                value: board.seed,
                 placeholder: en ? 'random' : '不填就自动随机',
                 onChange: (event) => setLongForm((prev) => Object.assign({}, prev, { seed: event.target.value })),
               }))),
             h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.7 } },
               en
-                ? 'Leave it blank to use a random seed. Each shot can also set its own seed.'
-                : '不填会自动随机；每个镜头也可以单独设置种子。')),
+                ? 'Blank, 0, -1, or random uses a random seed. Each shot can also set its own seed.'
+                : '留空、0、-1 或 random 会自动随机；每个镜头也可以单独设置种子。')),
           section(3, en ? 'Shots' : '镜头', '',
             h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
               shots.length
@@ -11256,6 +12624,7 @@ const normalizeRefSlots = (refs, limit) => {
             h('div', { style: { display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' } },
               h('button', {
                 type: 'button', disabled: busy || longPromptBusy || latentBlocked || !shots.length,
+                className: 'tw-btn is-primary',
                 onClick: submitStoryboardJob,
                 style: Object.assign({}, storyboardPrimary, {
                   opacity: busy || longPromptBusy || latentBlocked || !shots.length ? 0.55 : 1,
@@ -11274,9 +12643,65 @@ const normalizeRefSlots = (refs, limit) => {
       }
       // One click, one clip: the segment owns its own submission.
       const submitShot = (shot) => run(async () => {
-        if (!shot.prompt.trim()) throw new Error('这一段还没有提示词')
+        if (!shot.prompt.trim()) {
+          throw new Error(uiLang === 'en' ? 'This clip has no prompt yet' : '这一段还没有提示词')
+        }
         const pageId = tab === 'ref' ? 'ref' : 'fl'
         const summary = (modelPages[pageId] || {}).summary || {}
+        const wantsEarlyStop = Boolean(shot.earlyStopEnabled)
+        if (wantsEarlyStop) {
+          if (summary.kind !== 'standard' && summary.kind !== 'pika') {
+            throw new Error(summary.kind === 'dwd'
+              ? (uiLang === 'en'
+                ? 'The current model (Pi-H3 DWD) does not support early-stop handoff; turn off this option or switch to another H3 version'
+                : '当前模型版本（Pi-H3 DWD）不支持早停接力，请关闭该选项或切换其他 H3 版本')
+              : (summary.kind === 'latent'
+                ? (uiLang === 'en'
+                  ? 'The current model (two-stage generation) does not support early-stop handoff; turn off this option or switch to another H3 version'
+                  : '当前模型版本（两阶段生成）不支持早停接力，请关闭该选项或切换其他 H3 版本')
+                : (uiLang === 'en'
+                  ? 'The current model does not support early-stop handoff; finish checking and configuring it in Model configuration first'
+                  : '当前模型版本不支持早停接力，请先在模型配置里完成检查和设置')))
+          }
+          const plan = summary.earlyStop || {}
+          const totalSteps = Number(plan.totalSteps) || 0
+          if (!plan.supported || totalSteps < 2) {
+            throw new Error(uiLang === 'en'
+              ? 'The current model version has an invalid total step count; set the schedule and step count or Sigma in Model configuration first'
+              : '当前模型版本的总步数无效，请先在模型配置里填写调度方案和步数或 Sigma')
+          }
+          if (shot.windowEnabled) {
+            throw new Error(uiLang === 'en'
+              ? 'Custom long-video windows are enabled; turn them off before using early-stop handoff'
+              : '自定义长视频分窗已开启，不能同时使用早停接力；请先关闭分窗')
+          }
+          const rawStep = String(shot.earlyStopStep === undefined || shot.earlyStopStep === null
+            ? '' : shot.earlyStopStep).trim()
+          if (!rawStep) {
+            throw new Error(uiLang === 'en'
+              ? 'Enter early-stop step k (1–' + (totalSteps - 1) + ')'
+              : '请先填写早停步数 k（1–' + (totalSteps - 1) + '）')
+          }
+          const stepValue = Number(rawStep)
+          if (!/^\d+$/.test(rawStep) || !Number.isInteger(stepValue)
+            || stepValue < 1 || stepValue >= totalSteps) {
+            throw new Error(uiLang === 'en'
+              ? 'Early-stop step k must be an integer from 1 to ' + (totalSteps - 1)
+              : '早停步数 k 必须是 1 到 ' + (totalSteps - 1) + ' 的整数')
+          }
+          const busyNow = Boolean(engine && (engine.running
+            || engine.status === 'ready' || engine.status === 'starting'))
+          if (busyNow) {
+            throw new Error(uiLang === 'en'
+              ? 'Early-stop handoff needs exclusive VRAM; stop the engine before submitting'
+              : '早停接力需要独占显存，请先停止生成引擎')
+          }
+          if (upscalesActiveNow) {
+            throw new Error(uiLang === 'en'
+              ? 'An upscale is using the GPU; wait for it to finish before submitting the early-stop handoff'
+              : '当前有超分任务正在使用显卡，等它完成后再提交早停接力')
+          }
+        }
         let latentSplit = shot.latentSplit || '4+2'
         if (summary.kind === 'latent') {
           latentSplit = resolveLatentSplit(Number(summary.latentSteps), shot.latentSplit)
@@ -11289,12 +12714,12 @@ const normalizeRefSlots = (refs, limit) => {
         const windowPayload = (() => {
           if ((pageId !== 'fl' && pageId !== 'ref') || !shot.windowEnabled) return {}
           if (summary.kind === 'dwd' || summary.kind === 'latent') {
-            throw new Error('当前模型版本（DWD / 二采）不支持自定义长视频分窗，请关闭该选项或切换其他 H3 版本')
+              throw new Error('当前模型版本（DWD / 两阶段生成）不支持自定义长视频分段处理，请关闭该选项或切换其他 H3 版本')
           }
           const windowFrames = windowFramesTextOf(shot).trim()
           const windowOverlap = windowOverlapTextOf(shot).trim()
-          if (!/^\d+$/.test(windowFrames) || Number(windowFrames) < 1) throw new Error('窗口帧数必须填写正整数')
-          if (!/^\d+$/.test(windowOverlap)) throw new Error('窗口重叠帧数必须填写非负整数')
+          if (!/^\d+$/.test(windowFrames) || Number(windowFrames) < 1) throw new Error('每段帧数必须填写正整数')
+          if (!/^\d+$/.test(windowOverlap)) throw new Error('衔接帧数必须填写非负整数')
           return {
             windowEnabled: true,
             windowFrames,
@@ -11303,17 +12728,33 @@ const normalizeRefSlots = (refs, limit) => {
             windowRope: windowRopeOf(shot),
           }
         })()
-        await ensureEngineForPage(pageId)
-  await call('POST', '/jobs', {
-    name: shot.name || (defaultNamePrefix(tab === 'ref' ? 'ref' : 'fl') + shortStamp()),
-    source: shot.id,
-    page: pageId,
-    first: shot.first, last: shot.last, prompt: shot.prompt,
+        const jobName = shot.name || (defaultNamePrefix(tab === 'ref' ? 'ref' : 'fl') + shortStamp())
+        const payload = {
+          name: jobName,
+          source: shot.id,
+          page: pageId,
+          first: shot.first, last: shot.last, prompt: shot.prompt,
           size: sizeFor(shot), frames: framesFor(shot), seed: shot.seed, audio: shot.audio,
           latentSplit, latentScale: shot.latentScale || '2',
           refs, audios,
           ...windowPayload,
-        })
+        }
+        if (wantsEarlyStop) {
+          payload.earlyStopEnabled = true
+          payload.earlyStopStep = String(shot.earlyStopStep === undefined || shot.earlyStopStep === null
+            ? '' : shot.earlyStopStep).trim()
+          const out = await call('POST', '/jobs', payload)
+          const stepInfo = out && out.earlyStop
+            ? (uiLang === 'en'
+              ? ' (step ' + out.earlyStop.step + '/' + out.earlyStop.totalSteps + ')'
+              : '（第 ' + out.earlyStop.step + '/' + out.earlyStop.totalSteps + ' 步）') : ''
+          flash(new Date().toLocaleTimeString() + ' · '
+            + (uiLang === 'en' ? 'Submitted early-stop handoff' : '已提交早停接力') + stepInfo
+            + (uiLang === 'en' ? ' "' + jobName + '"' : '「' + jobName + '」'))
+          return
+        }
+        await ensureEngineForPage(pageId)
+        await call('POST', '/jobs', payload)
         flash(new Date().toLocaleTimeString() + ' · 已提交「' + (shot.name || ('片段 ' + (form.shots.indexOf(shot) + 1))) + '」')
       })
 
@@ -11409,6 +12850,15 @@ const normalizeRefSlots = (refs, limit) => {
         const manualTypedFrames = Number(manualTypedText)
         const manualFrameAdjusted = Boolean(manualTypedText
           && (!Number.isFinite(manualTypedFrames) || manualTypedFrames !== frames))
+        const manualSizeSource = shot.manual
+          ? String(shot.sizeText || '').replace(/[×✕✖＊*]/g, 'x').replace(/\s+/g, '')
+          : ''
+        const manualSizeParts = manualSizeSource.split(/x/i)
+        const manualWidthValue = /^\d+$/.test(manualSizeParts[0] || '') ? manualSizeParts[0] : ''
+        const manualHeightValue = /^\d+$/.test(manualSizeParts[1] || '') ? manualSizeParts[1] : ''
+        const autoSizeParts = shot.manual
+          ? sizeFor({ ratio: shot.ratio, mp: shot.mp, manual: false, sizeText: '' }).split('x')
+          : ['', '']
         const busyMode = promptBusy && promptBusy.shotId === shot.id ? promptBusy.mode : null
         const stored = undoMap[shot.id]
         const canUndo = typeof stored === 'string'
@@ -11510,9 +12960,9 @@ const normalizeRefSlots = (refs, limit) => {
         h('span', null, '删除')) : null
         const shotHeader = h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
           shotBadge, shotNameInput, h('div', { style: { flex: 1 } }), shotDelete)
-        // Tela numbers pictures/videos independently; a video's reference audio
-        // takes an Audio label before extra audio. Show both the input slot and
-        // the canonical label so users can write prompts unambiguously.
+    // Tela numbers pictures/videos independently; a video's reference audio
+    // takes an Audio label before extra audio. Show each material's own
+    // sequence number with its canonical tag so prompts can reference it.
         const referenceMap = buildTelaReferenceLabels(shot, videoAudioMeta)
         const refLabels = {}
         for (let index = 0; index < refKeys.length; index += 1) {
@@ -11522,11 +12972,11 @@ const normalizeRefSlots = (refs, limit) => {
           if (!file) {
             refLabels[key] = '参考图 / 视频'
           } else if (isVideoPath(file)) {
-            refLabels[key] = '槽 ' + (index + 1) + ' · 参考视频 ' + map.tag
+        refLabels[key] = '参考视频 ' + map.index + ' · ' + map.tag
               + (map.hasAudio === true ? ' · 参考原声 ' + map.audioTag
                 : (map.hasAudio === false ? ' · 没有声音' : ''))
           } else {
-            refLabels[key] = '槽 ' + (index + 1) + ' · 参考图 ' + map.tag
+        refLabels[key] = '参考图 ' + map.index + ' · ' + map.tag
           }
         }
         const audioLabels = {}
@@ -11588,7 +13038,7 @@ const normalizeRefSlots = (refs, limit) => {
         ]
         const audioModeSelect = h('select', {
           value: audioChoice,
-          onChange: (e) => patchShot(shot.id, { audio: e.target.value }),
+            onChange: (e) => patchShot(shot.id, { audio: e.target.value, audioTouched: true }),
           title: mode === 'ref' ? '参考视频原声、生成音频或无音频' : '生成音频或无音频',
           style: {
             padding: '6px 9px', borderRadius: 8, fontSize: 12, color: c.text,
@@ -11609,7 +13059,7 @@ const normalizeRefSlots = (refs, limit) => {
           h('span', null, audioModeHint),
           audioChoice === 'generate' && autoWouldForce ? h('button', {
             type: 'button',
-            onClick: () => patchShot(shot.id, { audio: 'auto' }),
+              onClick: () => patchShot(shot.id, { audio: 'auto', audioTouched: true }),
             style: {
               padding: '2px 8px', borderRadius: 6, border: '1px solid ' + SLOT_BUTTON_BORDER,
               background: c.layer2, color: c.text, fontSize: 10.5, cursor: 'pointer',
@@ -11630,14 +13080,44 @@ const normalizeRefSlots = (refs, limit) => {
         const highMp = latentHigh
           ? (latentHigh.split('x').map(Number).reduce((a, b) => a * b, 1) / 1048576).toFixed(2)
           : ''
+        const earlyStopInfo = generationSummary.earlyStop || { supported: false, totalSteps: 0 }
+        const earlyStopKindSupported = generationSummary.kind === 'standard' || generationSummary.kind === 'pika'
+        const earlyStopTotal = Number(earlyStopInfo.totalSteps) || 0
+        const earlyStopSupported = earlyStopKindSupported && Boolean(earlyStopInfo.supported) && earlyStopTotal >= 2
+        const earlyStopWindowConflict = Boolean(shot.earlyStopEnabled && shot.windowEnabled)
+        const earlyStopCheckboxDisabled = (!earlyStopSupported && !shot.earlyStopEnabled)
+          || (Boolean(shot.windowEnabled) && !shot.earlyStopEnabled)
+        const earlyStopStepValue = String(shot.earlyStopStep === undefined || shot.earlyStopStep === null
+          ? '' : shot.earlyStopStep).trim()
+        const earlyStopHintId = 'early-stop-hint-' + String(shot.id || index).replace(/[^A-Za-z0-9_-]/g, '-')
+        const engineBusyNow = Boolean(engine && (engine.running
+          || engine.status === 'ready' || engine.status === 'starting'))
+        let earlyStopHint = ''
+        if (!earlyStopKindSupported) {
+          earlyStopHint = generationSummary.kind === 'dwd'
+            ? '当前模型版本（Pi-H3 DWD）不支持早停接力'
+            : (generationSummary.kind === 'latent'
+              ? '当前模型版本（二采）不支持早停接力'
+              : '当前模型版本不支持早停接力；请先在模型配置里完成检查和设置')
+        } else if (!earlyStopSupported) {
+          earlyStopHint = '当前模型版本的总步数无效，请先在模型配置里填写调度方案和步数或 Sigma'
+        } else if (earlyStopWindowConflict) {
+          earlyStopHint = '自定义长视频分窗和早停接力不能同时开启，请关闭其中一个'
+        } else if (shot.windowEnabled && !shot.earlyStopEnabled) {
+          earlyStopHint = '自定义长视频分窗已开启，不能同时使用早停接力；请先关闭分窗'
+        } else {
+          earlyStopHint = '同一模型和采样器在第 k 步早停，再从同一 latent 续跑剩余步数；分辨率不变。第一段完成后会暂停等待你确认，再运行第 2 段；结果直接保存到视频库。'
+        }
         const windowFramesValue = windowFramesTextOf(shot)
         const windowOverlapValue = windowOverlapTextOf(shot)
         const windowModeValue = windowBlendModeOf(shot)
         const windowParamValue = windowBlendParamOf(shot)
         const windowRopeValue = windowRopeOf(shot)
         const windowPage = mode === 'fl' || mode === 'ref'
-        const windowUnsupported = windowPage
+        const windowKindBlocked = windowPage
           && (generationSummary.kind === 'dwd' || generationSummary.kind === 'latent')
+        const windowEarlyStopBlocked = windowPage && Boolean(shot.earlyStopEnabled)
+        const windowUnsupported = windowKindBlocked || windowEarlyStopBlocked
         const windowParamVisible = windowModeValue === 'pin' || windowModeValue === 'warmup'
         const windowSelectStyle = {
           width: '100%', padding: '7px 10px', borderRadius: 8, fontSize: 13, color: c.text,
@@ -11682,9 +13162,11 @@ const normalizeRefSlots = (refs, limit) => {
             h('span', { style: { fontWeight: 600 } }, '自定义长视频分窗'),
             h('span', {
               style: { fontSize: 11.5, color: windowUnsupported ? c.warn : c.text2 },
-            }, windowUnsupported
-              ? '当前模型版本（DWD / 二采）不支持自定义长视频分窗'
-              : '不开启时使用 Tela 默认长视频处理；开启后使用自定义窗口参数')),
+            }, windowEarlyStopBlocked
+              ? '已开启早停接力，不能同时使用自定义长视频分窗（先关闭早停接力）'
+              : (windowKindBlocked
+                ? '当前模型版本（DWD / 二采）不支持自定义长视频分窗'
+                : '不开启时使用 Tela 默认长视频处理；开启后使用自定义窗口参数'))),
           shot.windowEnabled ? h('div', {
             style: {
               display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
@@ -11716,6 +13198,698 @@ const normalizeRefSlots = (refs, limit) => {
             style: { fontSize: 11, color: c.text2, lineHeight: 1.6, gridColumn: '1 / -1' },
           }, '窗口帧数会由 Tela 吸附到 17n+5（最低 39），过短片段仍可能单次生成；average / warmup 需要无历史采样器。')) : null,
         ) : null
+        const earlyStopSection = windowPage ? h('div', {
+          className: 'tw-inset',
+          style: { display: 'grid', gap: 10, padding: '10px 12px', minWidth: 0 },
+        },
+          h('label', {
+            style: {
+              display: 'flex', alignItems: 'center', gap: 8,
+              cursor: earlyStopCheckboxDisabled ? 'default' : 'pointer',
+              fontSize: 12.5, color: c.text,
+            },
+          },
+            h('input', {
+              type: 'checkbox',
+              checked: Boolean(shot.earlyStopEnabled),
+              disabled: earlyStopCheckboxDisabled,
+              accentColor: c.brand,
+              style: { margin: 0 },
+              'aria-describedby': earlyStopHintId,
+              onChange: (event) => patchShot(shot.id, { earlyStopEnabled: event.target.checked }),
+            }),
+            h('span', { style: { fontWeight: 600 } }, '同分辨率早停接力')),
+          h('div', {
+            id: earlyStopHintId,
+            style: {
+              fontSize: 11.5, lineHeight: 1.55,
+              color: (!earlyStopSupported || earlyStopWindowConflict) ? c.warn : c.text2,
+            },
+          }, earlyStopHint),
+          shot.earlyStopEnabled && earlyStopSupported ? h('div', {
+            style: {
+              display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gap: 10, alignItems: 'end',
+            },
+          },
+            field('早停步数 k（总步数 ' + earlyStopTotal + '）', input({
+              type: 'number', step: '1', min: '1', max: String(Math.max(1, earlyStopTotal - 1)),
+              required: true, value: earlyStopStepValue,
+              onChange: (event) => patchShot(shot.id, { earlyStopStep: event.target.value }),
+            })),
+            h('div', { style: { fontSize: 11, color: c.text2, lineHeight: 1.6, paddingBottom: 7 } },
+              '必填（1–' + (earlyStopTotal - 1)
+              + '）。第一段输出第 k 步 latent，并额外生成预览视频；完成后会暂停等待你确认，再续跑剩余步数。')) : null,
+          shot.earlyStopEnabled && engineBusyNow ? h('div', {
+            style: {
+              display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap',
+              padding: '8px 10px', borderRadius: 9,
+              background: 'color-mix(in srgb, ' + c.warn + ' 12%, transparent)',
+              border: '1px solid color-mix(in srgb, ' + c.warn + ' 35%, transparent)',
+            },
+          },
+            h('span', { style: { fontSize: 12, color: c.warn } },
+              '引擎正在运行；早停接力使用命令行，需要独占显存，请先停止生成引擎'),
+            h('div', { style: { flex: 1 } }),
+            button('停止引擎', () => run(async () => {
+              await call('POST', '/engine/stop')
+              flash('引擎已停止，可以提交早停接力', c.ok)
+            }), { primary: true, style: { padding: '4px 10px', fontSize: 11.5 } })) : null,
+          shot.earlyStopEnabled && !engineBusyNow && upscalesActiveNow ? h('div', {
+            style: {
+              padding: '8px 10px', borderRadius: 9,
+              background: 'color-mix(in srgb, ' + c.warn + ' 12%, transparent)',
+              border: '1px solid color-mix(in srgb, ' + c.warn + ' 35%, transparent)',
+            },
+          }, h('span', { style: { fontSize: 12, color: c.warn } },
+            '当前有超分任务正在使用显卡，等它完成后再提交早停接力')) : null,
+        ) : null
+        if (mode === 'fl' || mode === 'ref') {
+          const lang = uiLang === 'en'
+          const L = (zh, en) => (lang ? en : zh)
+          const studioStopEngineForDraft = () => run(async () => {
+            await call('POST', '/engine/stop')
+            flash(L('引擎已停止，可以提交早停接力', 'Engine stopped; the early-stop handoff can be submitted'), c.ok)
+          })
+          const studioFrame = (field, label) => {
+            const key = shot.id + ':' + field
+            return h(StudioFrameSlot, {
+              key: field,
+              label,
+              file: shot[field],
+              dims: dims[key],
+              active: Boolean(slot && slot.shotId === shot.id && slot.field === field),
+              onSelect: () => setSlot({ shotId: shot.id, field }),
+              onFile: (file) => acceptImage(file, { shotId: shot.id, field }, false),
+              onOpen: () => setZoom({ path: shot[field] }),
+              onMeta: (w, hh) => setDims((prev) => Object.assign({}, prev, { [key]: w + '×' + hh })),
+              onClear: () => patchShot(shot.id, { [field]: '' }),
+            })
+          }
+          const studioPromptTools = h('div', { className: 'tw-st-promptbar' },
+            h('span', { className: 'tw-st-prompt-title' }, L('提示词', 'Prompt')),
+            h('div', { className: 'tw-st-prompt-actions' },
+              canUndo ? h('button', {
+                type: 'button', className: 'tw-st-tool',
+                title: L('撤销上一次提示词生成', 'Undo the previous prompt rewrite'),
+                onClick: () => {
+                  patchShot(shot.id, { prompt: stored })
+                  setUndoMap((prev) => {
+                    const next = Object.assign({}, prev)
+                    delete next[shot.id]
+                    return next
+                  })
+                },
+              }, L('撤销', 'Undo')) : null,
+              h('button', {
+                type: 'button', className: 'tw-st-tool',
+                onClick: () => runPrompt(shot, 'format', mode),
+                disabled: promptBusy !== null,
+                title: L('只整理格式和素材标签，不新增内容', 'Tidy the structure and reference tags without adding content'),
+              }, busyMode === 'format' ? L('整理中…', 'Tidying…') : L('整理提示词', 'Tidy prompt')),
+              h('button', {
+                type: 'button', className: 'tw-st-tool',
+                onClick: () => runPrompt(shot, 'expand', mode),
+                disabled: promptBusy !== null,
+                title: L('按当前写作风格扩写内容，使用 DSH 默认对话模型', 'Expand using the current writing style and the default DSH chat model'),
+              }, busyMode === 'expand' ? L('扩写中…', 'Expanding…') : L('扩写提示词', 'Expand prompt')),
+              h(StudioMenu, {
+                triggerClass: 'tw-st-tool',
+                menuLabel: L('写作风格', 'Writing style'),
+                triggerTitle: L('选择扩写提示词时使用的写作风格', 'Choose the writing style used when expanding the prompt'),
+                trigger: (open) => [
+                  h('span', { key: 'cap' }, L('写作风格', 'Style')),
+                  h('span', { key: 'name', className: 'tw-st-tool-value' }, promptProfile.name),
+                  h(StudioChevron, { key: 'chev', open }),
+                ],
+                width: 260,
+                panelRef: panelRootRef,
+              }, (close) => [
+                h('div', { key: 'head', className: 'tw-st-menu-head' }, L('写作风格', 'Writing style')),
+                ...((promptProfiles || []).map((item) => studioMenuRow(
+                  'style-' + item.id,
+                  item.name,
+                  () => { close(); changePromptProfile(promptGroup, item.id) },
+                  { current: Boolean(promptProfile && item.id === promptProfile.id) },
+                ))),
+                h('div', { key: 'sep', className: 'tw-st-menu-sep' }),
+                studioMenuRow('manage-styles', L('管理写作风格…', 'Manage writing styles…'), () => {
+                  close()
+                  openPromptManager(promptGroup)
+                }),
+              ]))
+          )
+          const outputNoteText = latentActive && latentHigh
+            ? L('一阶段 ' + mpFor(shot) + ' MP，二阶段 ' + highMp + ' MP；',
+              'Stage 1 ' + mpFor(shot) + ' MP, stage 2 ' + highMp + ' MP; ')
+              + L('宽高取最接近的 32 的倍数，帧数按 17n+5 对齐（H3 模型要求）',
+                'width and height snap to the nearest multiple of 32; frame count snaps to 17n+5 (H3 requirement)')
+            : L('宽高取最接近的 32 的倍数，帧数按 17n+5 对齐（H3 模型要求）',
+              'Width and height snap to the nearest multiple of 32; frame count snaps to 17n+5 (H3 requirement)')
+          const outputValue = latentActive && latentHigh
+            ? lowSize.replace('x', '×') + ' → ' + latentHigh.replace('x', '×')
+              + ' · ' + frames + L(' 帧', ' frames')
+            : sizeFor(shot).replace('x', '×') + ' · ' + frames + L(' 帧', ' frames')
+          const studioResultText = outputValue
+          let submitHint = ''
+          let submitTone = ''
+          if (currentPageInfo && pageModelNeedsConfig(currentPageInfo)) {
+            if (currentPageInfo.summary && currentPageInfo.summary.migrationPending) {
+              submitTone = 'warn'
+              submitHint = L('模型配置待确认，点上方「模型配置」核对后再提交',
+                'Model configuration needs confirmation; verify it in Model configuration before submitting')
+            } else {
+              submitTone = 'error'
+              submitHint = L('模型配置还没完成，点上方「模型配置」补齐后再提交',
+                'Model configuration is incomplete; finish it in Model configuration before submitting')
+            }
+          } else if (shot.earlyStopEnabled) {
+            if (engineBusyNow) {
+              submitTone = 'warn'
+              submitHint = L('早停接力需要独占显存，先停止引擎再提交',
+                'Early-stop handoff needs exclusive VRAM; stop the engine before submitting')
+            } else if (upscalesActiveNow) {
+              submitTone = 'warn'
+              submitHint = L('有超分任务正在使用显卡，等它完成后再提交',
+                'An upscale is using the GPU; wait for it to finish before submitting')
+            } else {
+              submitHint = L('提交后先运行第 1 段，在任务里预览并确认后再继续第 2 段成片',
+                'Submitting runs pass 1 first; preview it in this clip’s task row and confirm before pass 2 finishes the video')
+            }
+          } else if (engine && engine.status === 'error') {
+            submitTone = 'error'
+            submitHint = L('引擎出错，打开「引擎」查看日志后再提交',
+              'The engine reported an error; open Engine to check the log before submitting')
+          } else if (workInProgress && !((pageEngineMatch(mode, modelPages, engine) || {}).matches)) {
+            const matched = pageEngineMatch(mode, modelPages, engine)
+            submitTone = 'warn'
+            submitHint = matched && matched.ready
+              ? L('当前有任务正在运行，完成后再切换引擎', 'A job is running; wait for it to finish before switching engines')
+              : L('当前有任务正在运行，完成后再启动引擎', 'A job is running; wait for it to finish before starting the engine')
+          } else {
+            const engineState = pageEngineMatch(mode, modelPages, engine)
+            if (!engineState) {
+              submitHint = L('正在读取模型配置…', 'Loading model configuration…')
+            } else if (engineState.ready) {
+              if (engineState.matches) {
+                submitTone = 'ok'
+                submitHint = L('引擎已就绪，提交后直接开始', 'The engine is ready; submission starts right away')
+              } else if (engineState.stale) {
+                submitTone = 'warn'
+                submitHint = L('提交时会重启引擎读取最新配置，通常需要等待 20–30 秒',
+                  'Submitting restarts the engine to load the latest configuration; this usually takes 20–30 seconds')
+              } else {
+                submitTone = 'warn'
+                submitHint = L('提交时会切换模型并重启引擎，通常需要等待 20–30 秒',
+                  'Submitting switches the model and restarts the engine; this usually takes 20–30 seconds')
+              }
+            } else if (engineState.starting) {
+              submitTone = 'warn'
+              submitHint = L('引擎正在启动，提交后会排队等待', 'The engine is starting; the job waits in the queue')
+            } else {
+              submitHint = L('提交时会自动启动引擎，需要等待几十秒',
+                'The engine starts automatically on submit; this usually takes 20–30 seconds')
+            }
+          }
+          let studioEarlyHint = ''
+          let studioEarlyWarn = false
+          if (!earlyStopKindSupported) {
+            studioEarlyWarn = true
+            studioEarlyHint = generationSummary.kind === 'dwd'
+              ? L('当前模型版本（Pi-H3 DWD）不支持早停接力', 'The current model (Pi-H3 DWD) does not support early-stop handoff')
+              : (generationSummary.kind === 'latent'
+                ? L('当前模型版本（两阶段生成）不支持早停接力', 'The current model (two-stage) does not support early-stop handoff')
+                : L('当前模型版本不支持早停接力，请先在模型配置里完成检查',
+                  'The current model does not support early-stop handoff; finish checking it in Model configuration first'))
+          } else if (!earlyStopSupported) {
+            studioEarlyWarn = true
+            studioEarlyHint = L('当前模型版本的总步数无效，请先在模型配置里填写调度方案和步数或 Sigma',
+              'The total step count is invalid; set the schedule and step count or Sigma in Model configuration first')
+          } else if (earlyStopWindowConflict) {
+            studioEarlyWarn = true
+            studioEarlyHint = L('自定义长视频分段处理开启时，不能使用早停接力；请先关闭其中一个',
+              'Early-stop handoff cannot be used while custom long-video segmentation is on; turn off one of them')
+          } else if (shot.windowEnabled && !shot.earlyStopEnabled) {
+            studioEarlyWarn = true
+            studioEarlyHint = L('已开启自定义长视频分段处理，不能同时使用早停接力；请先关闭自定义长视频分段处理',
+              'Custom long-video segmentation is on, so early-stop handoff cannot be used; turn off custom long-video segmentation first')
+          }
+          const studioEarlyNote = L('（先运行第 1 段并生成预览，确认后再运行第 2 段成片）',
+            ' (Run pass 1 and generate a preview, then confirm before pass 2 finishes the video)')
+          const studioEarlySection = h('div', { className: 'tw-st-adv-section' },
+            h('label', {
+              className: 'tw-st-check',
+              title: L('早停接力在同一分辨率下先出一段预览，再继续渲染成片',
+                'Early-stop handoff renders a preview pass at the same resolution before finishing'),
+            },
+            h('input', {
+              type: 'checkbox',
+              checked: Boolean(shot.earlyStopEnabled),
+              disabled: earlyStopCheckboxDisabled,
+              'aria-describedby': studioEarlyHint ? earlyStopHintId : undefined,
+              onChange: (event) => patchShot(shot.id, { earlyStopEnabled: event.target.checked }),
+            }),
+            h('span', { className: 'tw-st-check-text' },
+              L('同分辨率早停接力', 'Same-resolution early-stop handoff'),
+              h('span', { className: 'tw-st-check-note' }, studioEarlyNote))),
+            studioEarlyHint ? h('div', {
+              id: earlyStopHintId,
+              className: 'tw-st-adv-note' + (studioEarlyWarn ? ' is-warn' : ''),
+            }, studioEarlyHint) : null,
+            shot.earlyStopEnabled && earlyStopSupported ? h('div', {
+              className: 'tw-st-adv-fields',
+            },
+              studioField(L('早停步数 k（必填，取值范围为 1–' + (earlyStopTotal - 1)
+                + '；第 1 段完成后，任务将暂停并等待确认，确认后继续生成。）',
+              'Early-stop step k (required, range 1–' + (earlyStopTotal - 1)
+                + '; once pass 1 is complete, the job pauses for confirmation and then continues generation.)'), h('input', {
+                className: 'tw-st-control', type: 'number', step: '1',
+                style: { width: 180, maxWidth: '100%' },
+                min: '1', max: String(Math.max(1, earlyStopTotal - 1)),
+                required: true,
+                value: earlyStopStepValue,
+                onChange: (event) => patchShot(shot.id, { earlyStopStep: event.target.value }),
+              }))) : null,
+            shot.earlyStopEnabled && engineBusyNow ? h('div', { className: 'tw-st-inline-warning' },
+              h('span', { className: 'tw-st-inline-warning-text' },
+                L('引擎正在运行，早停接力需要独占显存，请先停止引擎。',
+                  'The engine is running; early-stop handoff needs exclusive VRAM. Stop the engine first.')),
+              h('button', {
+                type: 'button', className: 'tw-st-smallbtn is-primary',
+                onClick: studioStopEngineForDraft,
+                disabled: busy,
+              }, L('停止引擎', 'Stop engine'))) : null,
+            shot.earlyStopEnabled && !engineBusyNow && upscalesActiveNow ? h('div', {
+              className: 'tw-st-inline-warning',
+            }, h('span', { className: 'tw-st-inline-warning-text' },
+              L('有超分任务正在使用显卡，等它完成后再提交早停接力。',
+                'An upscale is using the GPU; wait for it to finish before submitting the early-stop handoff.'))) : null
+          )
+          let studioWindowHint = ''
+          let studioWindowWarn = false
+          if (windowEarlyStopBlocked) {
+            studioWindowWarn = true
+            studioWindowHint = L('已开启早停接力，不能同时使用自定义长视频分段处理；请先关闭早停接力',
+              'Early-stop handoff is on, so custom long-video segmentation cannot be used; turn off early-stop handoff first')
+          } else if (windowKindBlocked) {
+            studioWindowWarn = true
+            studioWindowHint = L('当前模型版本不支持自定义长视频分段处理',
+              'The current model does not support custom long-video segmentation')
+          }
+          const studioWindowNote = L('（关闭时按 Tela 默认分段；开启后可自定义每段帧数和衔接方式）',
+            ' (Off uses Tela’s default segmentation; on lets you set segment length and how segments join)')
+          const studioWindowSection = h('div', { className: 'tw-st-adv-section' },
+            h('label', { className: 'tw-st-check' },
+              h('input', {
+                type: 'checkbox',
+                checked: Boolean(shot.windowEnabled),
+                disabled: windowUnsupported && !shot.windowEnabled,
+                onChange: (event) => {
+                  const enabled = event.target.checked
+                  patchShot(shot.id, enabled ? {
+                    windowEnabled: true,
+                    windowFrames: windowFramesValue,
+                    windowOverlap: windowOverlapValue,
+                    windowBlendMode: windowModeValue,
+                    windowBlendParam: windowParamValue,
+                    windowRope: windowRopeValue,
+                  } : { windowEnabled: false })
+                },
+              }),
+              h('span', { className: 'tw-st-check-text' },
+                L('自定义长视频分段处理', 'Custom long-video segmentation'),
+                h('span', { className: 'tw-st-check-note' }, studioWindowNote))),
+            studioWindowHint ? h('div', {
+              className: 'tw-st-adv-note' + (studioWindowWarn ? ' is-warn' : ''),
+            }, studioWindowHint) : null,
+            shot.windowEnabled ? h('div', { className: 'tw-st-adv-fields' },
+              studioField(L('每段帧数', 'Frames per segment'), h('input', {
+                className: 'tw-st-control', type: 'number', step: '1', min: '1',
+                value: windowFramesValue,
+                onChange: (event) => patchShot(shot.id, { windowFrames: event.target.value }),
+              })),
+              studioField(L('衔接帧数', 'Join frames'), h('input', {
+                className: 'tw-st-control', type: 'number', step: '1', min: '0',
+                value: windowOverlapValue,
+                onChange: (event) => patchShot(shot.id, { windowOverlap: event.target.value }),
+              })),
+              studioField(L('衔接方式', 'Join method'), h('select', {
+                className: 'tw-st-control',
+                value: windowModeValue,
+                onChange: updateWindowBlendMode,
+              }, WINDOW_BLEND_MODES.map((value) => h('option', { key: value, value }, value)))),
+              windowParamVisible ? studioField(L('衔接参数（可选）', 'Join parameter (optional)'), h('input', {
+                className: 'tw-st-control',
+                value: windowParamValue,
+                placeholder: windowModeValue === 'pin' ? 'full / auto / 9' : '4:5',
+                onChange: (event) => patchShot(shot.id, { windowBlendParam: event.target.value }),
+              })) : null,
+              studioField(L('位置编码', 'Position encoding'), h('select', {
+                className: 'tw-st-control',
+                value: windowRopeValue,
+                onChange: (event) => patchShot(shot.id, { windowRope: event.target.value }),
+              }, ['local', 'global'].map((value) => h('option', { key: value, value }, value))), {
+                title: L('一般保持 local', 'Usually keep local'),
+              })) : null,
+          )
+          const studioManualNote = L('（关闭时按画面比例和清晰度自动计算）',
+            ' (Off: calculated from aspect and detail)')
+          const studioManualSection = h('div', { className: 'tw-st-adv-section' },
+            h('label', { className: 'tw-st-check' },
+              h('input', {
+                type: 'checkbox', checked: Boolean(shot.manual),
+                onChange: (event) => patchShot(shot.id, { manual: event.target.checked }),
+              }),
+              h('span', { className: 'tw-st-check-text' },
+                L('自定义尺寸和帧数', 'Custom size and frames'),
+                h('span', { className: 'tw-st-check-note' }, studioManualNote))),
+            shot.manual ? h('div', { className: 'tw-st-adv-fields' },
+              studioField(L('宽', 'Width'), h('input', {
+                className: 'tw-st-control', type: 'number', min: '1', step: '1',
+                value: manualWidthValue,
+                placeholder: autoSizeParts[0],
+                onChange: (event) => patchShot(shot.id, {
+                  sizeText: event.target.value + 'x' + manualHeightValue,
+                }),
+              }), {
+                title: L('宽度（像素）；最终按 32 的倍数对齐',
+                  'Width in pixels; snapped to a multiple of 32'),
+              }),
+              studioField(L('高', 'Height'), h('input', {
+                className: 'tw-st-control', type: 'number', min: '1', step: '1',
+                value: manualHeightValue,
+                placeholder: autoSizeParts[1],
+                onChange: (event) => patchShot(shot.id, {
+                  sizeText: manualWidthValue + 'x' + event.target.value,
+                }),
+              }), {
+                title: L('高度（像素）；最终按 32 的倍数对齐',
+                  'Height in pixels; snapped to a multiple of 32'),
+              }),
+              studioField(L('帧数', 'Frames'), h('input', {
+                className: 'tw-st-control', value: shot.framesText,
+                placeholder: String(frames),
+                onChange: (event) => patchShot(shot.id, { framesText: event.target.value }),
+              }), {
+                title: L('H3 要求帧数按 17n+5 对齐', 'H3 requires frame counts to follow 17n+5'),
+              })) : null,
+            shot.manual && manualFrameAdjusted ? h('div', { className: 'tw-st-adv-note is-warn' },
+              !Number.isFinite(manualTypedFrames)
+                ? L('帧数输入无法识别，会按 ' + frames + ' 帧提交。',
+                  'The frame count is not readable; it will be submitted as ' + frames + ' frames.')
+                : L('手动帧数会按 17n+5 对齐为 ' + frames + ' 帧提交。',
+                  'The manual frame count snaps to ' + frames + ' frames under the 17n+5 rule.')) : null
+          )
+          const studioLatentSection = latentActive ? h('div', { className: 'tw-st-adv-section' },
+            h('div', { className: 'tw-st-adv-title' }, L('两阶段生成参数', 'Two-stage generation')),
+            h('div', { className: 'tw-st-adv-fields' },
+              studioField(L('两阶段步数（总步数 ' + (Number.isInteger(latentStepTotal) && latentStepTotal >= 2 ? latentStepTotal : '?') + '）',
+                'Stage steps (total ' + (Number.isInteger(latentStepTotal) && latentStepTotal >= 2 ? latentStepTotal : '?') + ')'),
+              h('select', {
+                className: 'tw-st-control',
+                value: latentSplitValue,
+                disabled: latentSplitChoices.length === 0,
+                onChange: (event) => patchShot(shot.id, { latentSplit: event.target.value }),
+              }, latentSplitChoices.length
+                ? latentSplitChoices.map((value) => {
+                    const pair = parseLatentSplitValue(value)
+                    return h('option', { key: value, value },
+                      lang && pair
+                        ? value + ' (stage 1: ' + pair.s1 + ' steps + stage 2: ' + pair.s2 + ' steps)'
+                        : latentSplitLabel(value))
+                  })
+                : [h('option', { key: 'invalid', value: '' },
+                  L('当前模型总步数无效', 'The current model has an invalid total step count'))])),
+              studioField(L('二阶段放大倍率', 'Stage 2 upsample scale'), h('input', {
+                className: 'tw-st-control', type: 'number', step: '0.25', min: '1', max: '4',
+                value: shot.latentScale || '2',
+                onChange: (event) => patchShot(shot.id, { latentScale: event.target.value }),
+              }))),
+            h('div', { className: 'tw-st-adv-note' },
+              L('先用较低分辨率生成，再放大细化；总步数在模型配置里调整。',
+                'Generate at a lower resolution first, then upsample; adjust the total steps in Model configuration.'))
+          ) : null
+          const studioDelete = form.shots.length > 1 ? h('button', {
+            type: 'button', className: 'tw-st-remove',
+            title: L('删除这个片段', 'Delete this clip'),
+            'aria-label': L('删除这个片段', 'Delete this clip'),
+            onClick: () => removeShot(shot.id),
+          },
+          h('svg', {
+            viewBox: '0 0 24 24', width: 13, height: 13, fill: 'none',
+            stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round',
+            strokeLinejoin: 'round', 'aria-hidden': 'true',
+          },
+          h('path', { d: 'M4 7h16' }),
+          h('path', { d: 'M9 7V4h6v3' }),
+          h('path', { d: 'M6 7l1 13h10l1-13' }),
+          h('path', { d: 'M10 11v5M14 11v5' }))) : null
+          const advancedOpen = Boolean(studioAdvancedOpen[shot.id])
+          const advancedActive = Boolean(shot.earlyStopEnabled || shot.windowEnabled
+            || shot.manual || latentActive)
+          const studioAdvancedToggle = h('button', {
+            type: 'button',
+            className: 'tw-st-chip tw-st-chip-button',
+            'aria-expanded': advancedOpen,
+            title: L('高级参数', 'Advanced settings'),
+            onClick: () => setStudioAdvancedOpen((prev) => Object.assign({}, prev, {
+              [shot.id]: !prev[shot.id],
+            })),
+          },
+          advancedActive ? h('span', { className: 'tw-st-chip-dot', 'aria-hidden': 'true' }) : null,
+          h('span', { className: 'tw-st-chip-label' }, L('高级', 'Advanced')),
+          h(StudioChevron, { open: advancedOpen }))
+          const studioChips = h('div', { className: 'tw-st-chips' },
+            studioPickChip(
+              panelRootRef,
+              L('画面比例', 'Aspect'),
+              shot.ratio,
+              RATIOS.map(([label]) => ({ value: label, label })),
+              (value) => patchShot(shot.id, { ratio: value }),
+              L('输出画面比例', 'Output aspect ratio'),
+              170),
+            studioChip(L('清晰度', 'Detail'), h('input', {
+              className: 'tw-st-chip-input', type: 'number', step: '0.1', min: '0.1',
+              style: { width: 30 },
+              value: shot.mp,
+              'aria-label': L('清晰度（MP）', 'Detail (MP)'),
+              onChange: (event) => patchShot(shot.id, { mp: event.target.value }),
+            }), 'MP', L('数值越大，画面越大，生成越慢', 'Larger values produce larger frames and take longer')),
+            studioChip(L('时长', 'Seconds'), h('input', {
+              className: 'tw-st-chip-input', type: 'number', step: '0.1', min: '0.2',
+              style: { width: 30 },
+              value: shot.seconds,
+              'aria-label': L('时长（秒）', 'Seconds'),
+              onChange: (event) => patchShot(shot.id, { seconds: event.target.value }),
+            }), L('秒', 's')),
+            studioChip(L('种子', 'Seed'), h('input', {
+              className: 'tw-st-chip-input',
+              style: { width: 42 },
+              value: shot.seed,
+              placeholder: L('随机', 'Random'),
+              'aria-label': L('种子', 'Seed'),
+              onChange: (event) => patchShot(shot.id, { seed: event.target.value }),
+            }), null, L('留空、0、-1 或 random = 每次随机；正整数 = 固定可复现',
+              'Blank, 0, -1, or random = random each time; a positive integer reproduces the result')),
+            studioPickChip(
+              panelRootRef,
+              L('音频', 'Audio'),
+              audioChoice,
+              audioModeOptions.map(([value, label]) => ({
+                value,
+                label,
+                disabled: value === 'forced' && !referenceMap.forcedAllowed,
+                title: value === 'forced' && !referenceMap.forcedAllowed
+                  ? referenceMap.forcedReason : undefined,
+              })),
+              (value) => patchShot(shot.id, { audio: value, audioTouched: true }),
+              audioModeHint || L('生成音频或无音频', 'Generate audio or no audio'),
+              170),
+            studioAdvancedToggle)
+          let studioRefMedia = null
+          if (mode === 'ref') {
+            const refItems = []
+            refKeys.forEach((key) => {
+              if (!shot[key]) {
+                refItems.push(h(StudioRefAddTile, {
+                  key: 'ref-add-' + key,
+                  multiple: false,
+                  accept: 'image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm',
+                  onFiles: (files) => {
+                    const picked = files && files[0]
+                    if (!picked) return
+                    setSlot({ shotId: shot.id, field: key })
+                    acceptImage(picked, { shotId: shot.id, field: key }, true)
+                  },
+                  label: L('参考图 / 视频', 'Image / video'),
+                  title: L('添加参考图或参考视频', 'Add an image or video'),
+                  showPick: true,
+                }))
+                return
+              }
+              const isVideo = isVideoPath(shot[key])
+              const boxKey = shot.id + ':' + key
+              refItems.push(h('div', { key, className: 'tw-st-ref-item' },
+                h(StudioFrameSlot, {
+                  label: isVideo
+                    ? L('参考视频', 'Reference video')
+                    : L('参考图', 'Reference image'),
+                  file: shot[key],
+                  dims: dims[boxKey],
+                  video: isVideo,
+                  active: Boolean(slot && slot.shotId === shot.id && slot.field === key),
+                  accept: 'image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm',
+                  onSelect: () => setSlot({ shotId: shot.id, field: key }),
+                  onFile: (picked) => acceptImage(picked, { shotId: shot.id, field: key }, true),
+                  onOpen: () => setZoom({ path: shot[key] }),
+                  onPlay: () => setPlaying({
+                    name: pathName(shot[key]),
+                    url: API + '/clip?path=' + encodeURIComponent(shot[key]),
+                    saved: false,
+                    path: shot[key],
+                  }),
+                  onMeta: (width, height) => setDims((prev) => Object.assign({}, prev, {
+                    [boxKey]: width + '×' + height,
+                  })),
+                  onClear: () => patchShot(shot.id, { [key]: '' }),
+                }),
+                h('div', { className: 'tw-st-ref-caption', title: refLabels[key] }, refLabels[key])))
+            })
+            const audioAddKey = audioKeys.find((key) => !shot[key]) || ''
+            const audioNodes = []
+            if (showAudioPanel) {
+              audioKeys.forEach((key) => {
+                if (!shot[key]) return
+                audioNodes.push(h(AudioSlot, {
+                  key,
+                  file: shot[key],
+                  label: audioLabels[key].label,
+                  tag: audioLabels[key].tag,
+                  onFile: (picked) => acceptAudio(picked, { shotId: shot.id, field: key }),
+                  onClear: () => patchShot(shot.id, { [key]: '' }),
+                  onPlay: () => setPlaying({
+                    name: pathName(shot[key]),
+                    url: API + '/clip?path=' + encodeURIComponent(shot[key]),
+                    audio: true,
+                    saved: true,
+                    path: shot[key],
+                  }),
+                }))
+              })
+              if (audioAddKey) {
+                audioNodes.push(h(AudioSlot, {
+                  key: 'audio-add',
+                  file: '',
+                  label: L('额外音频（可选）', 'Extra audio (optional)'),
+                  tag: '',
+                  onFile: (picked) => acceptAudio(picked, { shotId: shot.id, field: audioAddKey }),
+                  onClear: () => {},
+                  onPlay: () => {},
+                }))
+              }
+            }
+            studioRefMedia = h('div', { className: 'tw-st-ref-section' },
+              h('div', { className: 'tw-st-ref-head' },
+                h('span', { className: 'tw-st-ref-title' }, L('参考素材', 'References')),
+                h('span', { className: 'tw-st-ref-count' },
+                  L('已放 ' + refUsed + ' / ' + refKeys.length,
+                    refUsed + ' / ' + refKeys.length + ' added'))),
+            h('div', { className: 'tw-st-ref-grid tw-st-ref-grid-9' }, refItems),
+              h('div', { className: 'tw-st-ref-audio' },
+                showAudioPanel
+                  ? h('div', { className: 'tw-st-ref-audio-head' },
+                    h('span', { className: 'tw-st-ref-subtitle' },
+                      L('额外音频', 'Additional audio'),
+                      h('span', { className: 'tw-st-ref-count' },
+                        ' ' + audioUsed + ' / ' + audioKeys.length)),
+                    h('div', { style: { flex: 1 } }),
+                    audioUsed === 0 ? h('button', {
+                      type: 'button', className: 'tw-st-tool',
+                      onClick: () => setAudioPanelsOpen((prev) => Object.assign({}, prev, { [shot.id]: false })),
+                    }, L('收起', 'Collapse')) : null)
+                  : h('div', { className: 'tw-st-ref-audio-head' },
+                    h('button', {
+                      type: 'button', className: 'tw-st-tool',
+                      title: L('参考视频自带的声音会自动编号；需要另外上传声音时再添加。',
+                        'Audio in reference videos is numbered automatically; add extra audio here only if needed.'),
+                      onClick: () => setAudioPanelsOpen((prev) => Object.assign({}, prev, { [shot.id]: true })),
+                    }, L('＋ 添加额外音频（可选）', '＋ Add extra audio (optional)'))),
+                showAudioPanel && audioNumberingNote ? h('div', { className: 'tw-st-hintline' },
+                  h('span', { className: 'tw-st-hintdot', 'aria-hidden': 'true' }),
+                  h('span', null, audioNumberingNote)) : null,
+                showAudioPanel && audioNodes.length
+                  ? h('div', { className: 'tw-st-ref-audio-grid' }, audioNodes)
+                  : null))
+          }
+          const studioAdvancedPanel = advancedOpen ? h('div', { className: 'tw-st-adv-panel' },
+            h('div', { className: 'tw-st-adv-head' },
+              h('span', { className: 'tw-st-adv-head-title' }, L('高级参数', 'Advanced settings')),
+              h('div', { style: { flex: 1 } }),
+              shot.earlyStopEnabled
+                ? h('span', { className: 'tw-st-adv-head-note' },
+                  L('早停接力结果始终保存到视频库，不受自动保存开关影响',
+                    'Early-stop handoff results are always saved to the Video library, regardless of the auto-save switch'))
+                : autoSaveToggle()),
+            studioEarlySection,
+            studioWindowSection,
+            studioManualSection,
+            studioLatentSection) : null
+          const studioCardFoot = h('div', { className: 'tw-st-cardfoot' },
+            studioChips,
+            h('div', { className: 'tw-st-foot-right' },
+              h('span', {
+                className: 'tw-st-result',
+                title: outputNoteText,
+                'aria-label': L('实际输出', 'Actual output') + (lang ? ': ' : '：') + studioResultText,
+              }, studioResultText),
+              h('button', {
+                type: 'button', className: 'tw-st-primary',
+                disabled: busy,
+                title: submitHint,
+                onClick: () => submitShot(shot),
+              }, shot.earlyStopEnabled
+                ? L('提交早停接力', 'Submit early-stop handoff')
+                : L('提交本片段', 'Submit this clip'))))
+          return h('section', {
+            key: shot.id,
+            className: 'tw-st-card',
+            'aria-label': L('片段 ', 'Clip ') + (index + 1),
+          },
+          h('div', { className: 'tw-st-clip-head' },
+            h('span', { className: 'tw-st-clip-pill' },
+              L('片段', 'Clip') + ' ' + String(index + 1).padStart(2, '0')),
+            h('input', {
+              className: 'tw-st-clip-name',
+              value: shot.name,
+              placeholder: L('给这个片段起个名字（可选）', 'Name this clip (optional)'),
+              'aria-label': L('片段名称', 'Clip name'),
+              onChange: (event) => patchShot(shot.id, { name: event.target.value }),
+            }),
+            studioDelete),
+          mode === 'fl'
+            ? h('div', { className: 'tw-st-shot-row' },
+              studioFrame('first', L('首帧', 'First frame')),
+              h('div', { className: 'tw-st-shot-arrow', 'aria-hidden': 'true' },
+                h('svg', {
+                  viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none',
+                  stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round',
+                  strokeLinejoin: 'round',
+                },
+                h('path', { d: 'M5 12h14' }),
+                h('path', { d: 'M13 6l6 6-6 6' }))),
+              studioFrame('last', L('尾帧', 'Last frame')))
+            : studioRefMedia,
+          h('div', { className: 'tw-st-prompt-section' },
+            studioPromptTools,
+            h('textarea', {
+              className: 'tw-st-prompt-input',
+              value: shot.prompt,
+              'aria-label': L('提示词', 'Prompt'),
+              onChange: (event) => patchShot(shot.id, { prompt: event.target.value }),
+            })),
+          studioCardFoot,
+          studioAdvancedPanel)
+        }
         return h('div', {
           key: shot.id,
           className: 'tw-card',
@@ -11847,7 +14021,7 @@ const normalizeRefSlots = (refs, limit) => {
             type: 'number', step: '0.1', min: '0.2', value: shot.seconds,
             onChange: (e) => patchShot(shot.id, { seconds: e.target.value }),
           })),
-          field('种子（留空或 -1 = 每次随机；填数字 = 固定可复现）', input({
+          field('种子（留空、0、-1 或 random = 每次随机；正整数 = 固定可复现）', input({
             value: shot.seed,
             onChange: (e) => patchShot(shot.id, { seed: e.target.value }),
           })),
@@ -11862,7 +14036,7 @@ const normalizeRefSlots = (refs, limit) => {
         h('span', null, audioModeHint),
         audioChoice === 'generate' && autoWouldForce ? h('button', {
           type: 'button',
-          onClick: () => patchShot(shot.id, { audio: 'auto' }),
+              onClick: () => patchShot(shot.id, { audio: 'auto', audioTouched: true }),
           style: {
             padding: '2px 8px', borderRadius: 6, border: '1px solid ' + SLOT_BUTTON_BORDER,
             background: c.layer2, color: c.text, fontSize: 10.5, cursor: 'pointer',
@@ -11891,7 +14065,7 @@ const normalizeRefSlots = (refs, limit) => {
             style: { gridColumn: '1 / -1', fontSize: 11, color: c.text2, lineHeight: 1.6 },
           },
           '一采 + 二采 = 总步数；每步 sigma 由 Tela 按当前模型调度自动生成。' +
-          '总步数在「修改模型配置 → 二采总步数方案」里改。')) : null,
+          '总步数在「模型配置」→「二采总步数方案」里改。')) : null,
         h('div', {
           style: {
             display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
@@ -11933,18 +14107,46 @@ const normalizeRefSlots = (refs, limit) => {
           ? '帧数输入无法识别，会按 ' + frames + ' 帧提交。'
           : '手动帧数会按 17n+5 对齐为 ' + frames + ' 帧提交。') : null,
         windowSection,
+        earlyStopSection,
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
-          button('提交任务', () => submitShot(shot), { primary: true, disabled: busy }),
+          button(shot.earlyStopEnabled ? '提交早停接力' : '提交任务', () => submitShot(shot), {
+            primary: true, disabled: busy,
+          }),
           h('span', { style: { fontSize: 11.5, color: c.text2 } }, '只提交本片段任务'),
           h('div', { style: { flex: 1 } }),
-          autoSaveToggle(),
+          shot.earlyStopEnabled
+            ? h('span', { style: { fontSize: 11.5, color: c.text2 } },
+                '早停接力结果始终保存到视频库，不受自动保存开关影响')
+            : autoSaveToggle(),
           null),
-        h(SubmitEngineHint, {
-          pageId: mode === 'ref' ? 'ref' : 'fl',
-          pages: modelPages,
-          engine,
-          workRunning: workInProgress,
-        }))
+        shot.earlyStopEnabled
+          ? h('div', { style: { display: 'grid', gap: 6 } },
+              h(SubmitEngineHint, {
+                pageId: mode === 'ref' ? 'ref' : 'fl',
+                pages: modelPages,
+                engine,
+                workRunning: workInProgress,
+                configOnly: true,
+              }),
+              h('div', {
+                className: 'tw-submit-hint ' + (engineBusyNow || upscalesActiveNow ? 'is-warn' : 'is-idle'),
+              },
+              h('span', { className: 'tw-submit-hint-dot' }),
+              h('span', { className: 'tw-submit-hint-text' },
+                h('span', { className: 'tw-submit-hint-main' },
+                  engineBusyNow
+                    ? '先停止生成引擎，再提交早停接力'
+                    : (upscalesActiveNow
+                      ? '当前有超分任务在使用显卡，等它完成后再提交早停接力'
+                      : '早停接力使用命令行；第 1 段完成后暂停等确认')),
+                h('span', { className: 'tw-submit-hint-meta' },
+                  '结果直接保存到视频库；第一段完成后会暂停等确认，继续和取消在片段的任务行；运行期间引擎保持停止'))))
+          : h(SubmitEngineHint, {
+              pageId: mode === 'ref' ? 'ref' : 'fl',
+              pages: modelPages,
+              engine,
+              workRunning: workInProgress,
+            }))
       }
 
       // Tasks belong to the clip that produced them, so each card carries its own
@@ -11983,6 +14185,10 @@ const normalizeRefSlots = (refs, limit) => {
       const upscaleMediaName = /\.(?:mp4|mov|webm|mkv|avi|m4v|wmv|flv|ts|png|jpe?g|webp)$/i
       const isUpscaleImageName = (value) => /\.(?:png|jpe?g|webp)$/i.test(String(value || ''))
       const isUpscaleVideoName = (value) => /\.(?:mp4|mov|webm|mkv|avi|m4v|wmv|flv|ts)$/i.test(String(value || ''))
+      const currentUpscaleKind = () => {
+        const page = modelPages && modelPages.upscale
+        return (page && page.summary && page.summary.kind) || ''
+      }
       const upscaleVideoFiles = () => {
         const base = state && Array.isArray(state.outputs) ? state.outputs : []
         const rows = base.map((row) => ({ path: row.path, name: row.name, probe: row.probe, kind: 'video' }))
@@ -12004,23 +14210,34 @@ const normalizeRefSlots = (refs, limit) => {
         }
         return rows
       }
-      const upscaleFiles = () => (upscaleSourceKind === 'image' ? upscaleImageFiles() : upscaleVideoFiles())
-      const pickedSources = () => upscaleVideoFiles().concat(upscaleImageFiles())
-        .filter((row) => upscaleSel[row.path])
-        .map((row) => row.path)
+      const upscaleFiles = () => (upscaleSourceKind === 'image' && currentUpscaleKind() !== 'taomate'
+        ? upscaleImageFiles() : upscaleVideoFiles())
+      const pickedSources = () => {
+        const rows = currentUpscaleKind() === 'taomate'
+          ? upscaleVideoFiles()
+          : upscaleVideoFiles().concat(upscaleImageFiles())
+        return rows.filter((row) => upscaleSel[row.path]).map((row) => row.path)
+      }
 
-      const submitUpscale = (sources) => run(async () => {
+      const submitUpscale = (sources, extra) => run(async () => {
         if (!sources.length) throw new Error('先选择要超分的文件')
-        const out = await call('POST', '/upscale', { sources })
+        const out = await call('POST', '/upscale', Object.assign({ sources }, extra || {}))
         flash('已加入超分队列：' + (out.queued || sources.length) + ' 个', c.ok)
         setUpscaleSel({})
         setUpscaleExtra([])
       })
 
       const addUpscaleFiles = (rawFiles) => {
-        const files = Array.from(rawFiles || [])
+        const taoMateActive = currentUpscaleKind() === 'taomate'
+        const incoming = Array.from(rawFiles || [])
           .filter((file) => upscaleMediaName.test(file.name || ''))
-        if (!files.length) { flash('只能添加视频或图片文件', c.warn); return }
+        const files = incoming
+          .filter((file) => !taoMateActive || isUpscaleVideoName(file.name || ''))
+        const ignored = incoming.length - files.length
+        if (!files.length) {
+          flash(taoMateActive ? 'TaoMate-RefVSR 只能放大视频' : '只能添加视频或图片文件', c.warn)
+          return
+        }
         run(async () => {
           const added = []
           for (const file of files) {
@@ -12052,7 +14269,8 @@ const normalizeRefSlots = (refs, limit) => {
             for (const row of added) next[row.path] = true
             return next
           })
-          flash('已加入 ' + added.length + ' 个文件')
+          flash('已加入 ' + added.length + ' 个文件'
+            + (ignored ? '；已忽略 ' + ignored + ' 个非视频文件（TaoMate 只能放大视频）' : ''))
         })
       }
 
@@ -12060,6 +14278,29 @@ const normalizeRefSlots = (refs, limit) => {
         event.preventDefault()
         event.stopPropagation()
         addUpscaleFiles(event.dataTransfer && event.dataTransfer.files)
+      }
+
+      const acceptUpscaleRef = (file, index) => run(async () => {
+        const name = String((file && file.name) || '')
+        if (!/\.(?:png|jpe?g|webp)$/i.test(name)
+          && !/^image\/(?:png|jpeg|webp)$/i.test(String((file && file.type) || ''))) {
+          throw new Error('TaoMate-RefVSR 的参考图只支持 PNG / JPEG / WebP')
+        }
+        const uploaded = await uploadImageSourceFile(file)
+        setUpscaleRefs((prev) => {
+          const next = prev.slice()
+          if (index === null || index === undefined || index < 0 || index >= next.length) next.push(uploaded)
+          else next[index] = uploaded
+          return next
+        })
+        flash('参考图已存入输入文件夹')
+      })
+      const appendUpscaleRefSlot = () => {
+        setUpscaleRefs((prev) => (prev.length >= TAOMATE_MAX_REFS ? prev : prev.concat('')))
+      }
+      const removeUpscaleRefSlot = (index) => {
+        if (index < 2) return
+        setUpscaleRefs((prev) => prev.filter((_, i) => i !== index))
       }
 
       const upscaleView = () => {
@@ -12075,12 +14316,13 @@ const normalizeRefSlots = (refs, limit) => {
         const upscaleIsSeedvr = Boolean(
           (upscaleSummary && upscaleSummary.kind === 'seedvr2') || /seedvr/i.test(upscaleModelFile),
         )
+        const upscaleIsTaoMate = Boolean(upscaleSummary && upscaleSummary.kind === 'taomate')
         // RelayVSR is a one-step keyframe pass plus a flash decoder, so 0.12s/frame
         // is only a rough guide for that family. SeedVR2 speed varies too much to
         // pretend we can estimate it here.
         const SECONDS_PER_FRAME = 0.12
         const estimate = (file) => {
-          if (upscaleIsSeedvr) return 0
+          if (upscaleIsSeedvr || upscaleIsTaoMate) return 0
           const probe = file.probe || {}
           const frames = probe.frames || (probe.duration && probe.fps ? Math.round(probe.duration * probe.fps) : 0)
           if (!frames) return 0
@@ -12090,26 +14332,43 @@ const normalizeRefSlots = (refs, limit) => {
           ? '约 ' + Math.round(seconds / 60) + ' 分钟'
           : '约 ' + Math.max(1, Math.round(seconds)) + ' 秒'
         const busy = engine.status === 'ready' || engine.status === 'starting'
+        const earlyStopActiveNow = Boolean(state && Array.isArray(state.jobs)
+          && state.jobs.some((job) => job && job.earlyStop
+            && job.status !== 'completed' && job.status !== 'failed'))
         const videos = upscaleVideoFiles()
         const images = upscaleImageFiles()
-        const sourceIsImage = upscaleSourceKind === 'image'
+        const sourceIsImage = !upscaleIsTaoMate && upscaleSourceKind === 'image'
         const files = sourceIsImage ? images : videos
         const picked = pickedSources()
         const runs = upscaleRuns().slice().sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
         const videoSelected = videos.filter((file) => upscaleSel[file.path]).length
-        const imageSelected = images.filter((file) => upscaleSel[file.path]).length
+        const imageSelected = upscaleIsTaoMate ? 0 : images.filter((file) => upscaleSel[file.path]).length
         const chosenVideos = videos.filter((file) => upscaleSel[file.path])
-        const chosenImages = images.filter((file) => upscaleSel[file.path])
+        const chosenImages = upscaleIsTaoMate ? [] : images.filter((file) => upscaleSel[file.path])
         const chosenCount = chosenVideos.length + chosenImages.length
         const totalSeconds = chosenVideos.reduce((sum, file) => sum + estimate(file), 0)
         const chosenParts = []
         if (chosenVideos.length) chosenParts.push('视频 ' + chosenVideos.length + ' 个')
         if (chosenImages.length) chosenParts.push('图片 ' + chosenImages.length + ' 张')
+        const taomatePromptMissing = upscaleIsTaoMate && !upscalePrompt.trim()
         const refreshImages = () => run(async () => {
           setUpscaleLibraryImages(await loadAllImagesForUpscale())
           flash('已刷新图片库', c.ok)
         })
-        const startNow = () => submitUpscale(picked)
+        const startNow = () => {
+          if (earlyStopActiveNow) {
+            flash('早停接力正在运行或等待确认，等它完成后再开始超分', c.warn)
+            return
+          }
+          if (taomatePromptMissing) {
+            flash('请先填写 TaoMate 提示词', c.warn)
+            return
+          }
+          const extra = upscaleIsTaoMate
+            ? { prompt: upscalePrompt.trim(), refs: upscaleRefs.filter(Boolean) }
+            : undefined
+          submitUpscale(picked, extra)
+        }
         // Stop only. Starting the upscale is the user's next, separate action.
         const stopOnly = () => run(async () => {
           await call('POST', '/engine/stop')
@@ -12122,7 +14381,7 @@ const normalizeRefSlots = (refs, limit) => {
           return next
         })
         const sourceKindButton = (kind, label, count) => {
-          const active = upscaleSourceKind === kind
+          const active = upscaleIsTaoMate ? kind === 'video' : upscaleSourceKind === kind
           return h('button', {
             type: 'button',
             onClick: () => setUpscaleSourceKind(kind),
@@ -12270,14 +14529,115 @@ const normalizeRefSlots = (refs, limit) => {
             },
           }, '▶ 播放'))
         }
+      const taomateRefSlots = []
+      {
+        let ordinal = 0
+        for (let index = 0; index < upscaleRefs.length; index += 1) {
+          const file = upscaleRefs[index]
+          if (!file) {
+            taomateRefSlots.push(h(StudioRefAddTile, {
+              key: 'taomate-ref-add-' + index,
+              onFiles: (files) => {
+                const picked = files && files[0]
+                if (picked) acceptUpscaleRef(picked, index)
+              },
+              accept: 'image/png,image/jpeg,image/webp',
+              label: '参考图',
+              title: '添加参考图',
+              multiple: false,
+              onRemove: index >= 2 ? () => removeUpscaleRefSlot(index) : undefined,
+            }))
+            continue
+          }
+          ordinal += 1
+          const caption = '参考图 ' + ordinal + ' · <Picture ' + ordinal + '>'
+          taomateRefSlots.push(h('div', {
+            key: 'taomate-ref-' + index + '-' + file,
+            className: 'tw-st-ref-item',
+          },
+          h(StudioFrameSlot, {
+            label: '参考图',
+            file,
+            active: false,
+            accept: 'image/png,image/jpeg,image/webp',
+            onSelect: () => {},
+            onFile: (picked) => acceptUpscaleRef(picked, index),
+            onOpen: () => setZoom({ path: file }),
+            onClear: () => setUpscaleRefs((prev) => prev.map((item, i) => (i === index ? '' : item))),
+            onRemove: index >= 2 ? () => removeUpscaleRefSlot(index) : undefined,
+          }),
+          h('div', { className: 'tw-st-ref-caption', title: caption }, caption)))
+        }
+        if (upscaleRefs.length < TAOMATE_MAX_REFS) {
+          taomateRefSlots.push(h('div', {
+            key: 'taomate-ref-add-slot',
+            className: 'tw-st-ref-item',
+          },
+          h('button', {
+            type: 'button', className: 'tw-st-ref-add',
+            title: '添加一个参考图输入框',
+            onClick: appendUpscaleRefSlot,
+          },
+          h('span', { className: 'tw-st-ref-add-plus', 'aria-hidden': 'true' }, '+'),
+          h('span', { className: 'tw-st-ref-add-title' }, '添加输入框'))))
+        }
+      }
+      const taomateSpecNote = '固定 ×2、2 步 Euler 精修，保留源视频音频；Tela 按 24fps H3 画布处理源视频，帧数会自动对齐 17k+5'
+      const taomatePlainPrompt = uiLang === 'en'
+        ? 'Upscale the original video in high resolution while keeping its exact content, composition, action, camera movement, lighting, color, background, and timing unchanged.\nRestore clean edges, natural textures, small text, and material details.\nDo not change the style, add or remove anything, or reinterpret the scene.\nAvoid over-sharpening, artifacts, and flicker; keep details temporally consistent.'
+        : '将原视频高清放大，严格保持原有画面内容、构图、动作、镜头运动、光线、色彩、背景和时长不变。\n恢复清晰边缘、自然纹理、细小文字和材质细节，不改变风格，不添加或删减内容。\n避免过度锐化、伪影和帧间闪烁，保持细节在时间上自然稳定。'
+      const taomateSection = upscaleIsTaoMate ? h('div', {
+        className: 'tw-st-ref-section',
+      },
+      h('div', { className: 'tw-st-ref-head' },
+        h('span', { className: 'tw-st-ref-title', title: taomateSpecNote }, '参考图'),
+        h('span', {
+          className: 'tw-st-ref-count',
+          title: '可选，建议 1–4 张，最多 ' + TAOMATE_MAX_REFS + ' 张',
+        }, '可选 · 已放 ' + upscaleRefs.filter(Boolean).length + ' / ' + TAOMATE_MAX_REFS)),
+      h('div', { className: 'tw-st-ref-grid tw-st-ref-grid-9' }, taomateRefSlots),
+      h('div', { className: 'tw-st-prompt-section' },
+        h('div', { className: 'tw-st-promptbar' },
+          h('span', { className: 'tw-st-prompt-title' }, '提示词'),
+          h('span', { className: 'tw-st-ref-count' }, '必填'),
+          h('div', { className: 'tw-st-prompt-actions' },
+            h('button', {
+              type: 'button', className: 'tw-st-tool',
+              title: uiLang === 'en'
+                ? 'Fill the generic plain-upscale prompt (replaces the current prompt)'
+                : '填入通用纯高清放大提示词（替换当前提示词）',
+              onClick: () => setUpscalePrompt(taomatePlainPrompt),
+            }, uiLang === 'en' ? 'Plain HD upscale' : '纯高清放大'))),
+        h('textarea', {
+          id: 'taomate-prompt',
+          className: 'tw-st-prompt-input',
+          value: upscalePrompt,
+          onChange: (event) => setUpscalePrompt(event.target.value),
+          'aria-label': '提示词（必填）',
+          placeholder: '示例：保留人物的五官、发型与服装纹理，使用 <Picture 1> 作为面部和衣物细节参考；恢复清晰边缘与针脚，同时保持原视频动作、构图、光线和背景一致。',
+        }))) : null
+        const chosenNote = chosenCount
+          ? '已选 ' + chosenParts.join('、') + '，按顺序处理'
+            + (totalSeconds ? ' · 视频预计 ' + pace(totalSeconds) : '')
+            + (upscaleIsTaoMate ? ' · TaoMate 固定 ×2、保留源音频' : '')
+            + (taomatePromptMissing ? ' · 请先填写提示词' : '')
+          : (upscaleIsTaoMate
+            ? '先在下面选择源视频' + (taomatePromptMissing ? '，并填写提示词' : '')
+            : '先在下面选择或拖入视频或图片')
         return h('div', { style: { display: 'grid', gap: 12 } },
           h('section', { className: 'tw-card', style: { padding: 14, display: 'grid', gap: 10 } },
             h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' } },
-              h('div', { style: { fontSize: 13, fontWeight: 600 } }, '超分（把已有视频或图片放大）'),
+              h('div', { style: { fontSize: 13, fontWeight: 600 } }, upscaleIsTaoMate
+                ? 'TaoMate-RefVSR 2K（参考图引导视频超分）'
+                : '超分（把已有视频或图片放大）'),
               h('div', { style: { fontSize: 11.5, color: c.text2 } },
-                '模型、VAE 和倍率由当前超分版本'
-                + (upscaleVersionName ? '「' + upscaleVersionName + '」' : '')
-                + '配置决定')),
+                upscaleIsTaoMate
+                  ? '模型、LoRA 和放大器由当前超分版本'
+                    + (upscaleVersionName ? '「' + upscaleVersionName + '」' : '')
+                    + '配置决定'
+                  : '模型、VAE 和倍率由当前超分版本'
+                    + (upscaleVersionName ? '「' + upscaleVersionName + '」' : '')
+                    + '配置决定')),
             busy
               ? h('div', {
                   style: {
@@ -12292,13 +14652,21 @@ const normalizeRefSlots = (refs, limit) => {
                 h('div', { style: { flex: 1 } }),
                 button('停止引擎', stopOnly, { primary: true }))
               : null,
+            earlyStopActiveNow ? h('div', {
+              style: {
+                padding: '8px 10px', borderRadius: 9,
+                background: 'color-mix(in srgb, ' + c.warn + ' 12%, transparent)',
+                border: '1px solid color-mix(in srgb, ' + c.warn + ' 35%, transparent)',
+              },
+            }, h('span', { style: { fontSize: 12, color: c.warn } },
+              '早停接力正在运行或等待确认，等它完成后再开始超分')) : null,
+            taomateSection,
             h('div', { style: { display: 'flex', gap: 10, alignItems: 'center' } },
-              button(busy ? '开始超分（先停引擎）' : '开始超分', startNow, { primary: true, disabled: busy || !chosenCount }),
-              h('span', { style: { fontSize: 11.5, color: c.text2 } },
-                chosenCount
-                  ? '已选 ' + chosenParts.join('、') + '，按顺序处理'
-                    + (totalSeconds ? ' · 视频预计 ' + pace(totalSeconds) : '')
-                  : '先在下面选择或拖入视频或图片'))),
+              button(upscaleIsTaoMate
+                ? (busy ? '开始 TaoMate 超分（先停引擎）' : '开始 TaoMate 2K 超分')
+                : (busy ? '开始超分（先停引擎）' : '开始超分'),
+              startNow, { primary: true, disabled: busy || !chosenCount || taomatePromptMissing || earlyStopActiveNow }),
+              h('span', { style: { fontSize: 11.5, color: c.text2 } }, chosenNote))),
           h('section', {
             className: 'tw-card',
             style: { padding: 12, display: 'grid', gap: 8 },
@@ -12307,7 +14675,7 @@ const normalizeRefSlots = (refs, limit) => {
           },
           h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
             h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-              h('div', { style: { fontSize: 12.5, fontWeight: 600 } }, '源文件'),
+              h('div', { style: { fontSize: 12.5, fontWeight: 600 } }, upscaleIsTaoMate ? '源视频' : '源文件'),
               h('div', {
                 style: {
                   display: 'inline-flex', gap: 2, padding: 2, borderRadius: 8,
@@ -12315,7 +14683,7 @@ const normalizeRefSlots = (refs, limit) => {
                 },
               },
               sourceKindButton('video', '视频', videoSelected),
-              sourceKindButton('image', '图片', imageSelected))),
+              upscaleIsTaoMate ? null : sourceKindButton('image', '图片', imageSelected))),
             h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } },
               sourceIsImage
                 ? h('button', {
@@ -12324,16 +14692,18 @@ const normalizeRefSlots = (refs, limit) => {
                   }, '刷新图片')
                 : null,
               h('label', {
-                title: '选择视频或图片文件',
+                title: upscaleIsTaoMate ? '选择源视频文件' : '选择视频或图片文件',
                 style: {
                   padding: '4px 10px', borderRadius: 8, fontSize: 11.5, cursor: 'pointer',
                   border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
                   whiteSpace: 'nowrap',
                 },
-              }, '添加文件',
+              }, upscaleIsTaoMate ? '添加视频' : '添加文件',
               h('input', {
                 type: 'file', multiple: true,
-                accept: 'image/png,image/jpeg,image/webp,video/*,.mp4,.mov,.webm,.mkv,.avi,.m4v,.png,.jpg,.jpeg,.webp',
+                accept: upscaleIsTaoMate
+                  ? 'video/*,.mp4,.mov,.webm,.mkv,.avi,.m4v,.wmv,.flv,.ts'
+                  : 'image/png,image/jpeg,image/webp,video/*,.mp4,.mov,.webm,.mkv,.avi,.m4v,.png,.jpg,.jpeg,.webp',
                 style: { display: 'none' },
                 onChange: (event) => {
                   const list = Array.from(event.target.files || [])
@@ -12370,7 +14740,7 @@ const normalizeRefSlots = (refs, limit) => {
               padding: '14px 10px', borderRadius: 10, textAlign: 'center',
               border: '1px dashed ' + c.borderStrong, fontSize: 12, color: c.text2,
             },
-          }, '把视频或图片拖到这里加入列表')),
+          }, upscaleIsTaoMate ? '把源视频拖到这里加入列表' : '把视频或图片拖到这里加入列表')),
           runs.length
             ? h('section', { className: 'tw-card', style: { padding: 12, display: 'grid', gap: 6 } },
                 h('div', { style: { fontSize: 12.5, fontWeight: 600, marginBottom: 2 } }, '超分任务'),
@@ -12738,6 +15108,511 @@ const normalizeRefSlots = (refs, limit) => {
         // rows belonging to its own image mode.
         const latest = (Array.isArray(imageResults) ? imageResults : [])
           .filter((row) => (row && row.mode ? row.mode : 'text') === mode)
+        const lang = uiLang === 'en'
+        const L = (zh, en) => (lang ? en : zh)
+        const imageSubtitle = isRedraw ? 'Ref2VA · 底图重绘' : imageModelLabel
+        const imageOutputText = isRedraw
+          ? (imageSourceDims
+            ? imageSourceDims.w + '×' + imageSourceDims.h
+            : (imageSource ? L('读取中…', 'Reading…') : ''))
+          : (imageSizePending ? L('读取参考图尺寸…', 'Reading reference size…') : sizeValue)
+        let imageStatus = ''
+        if (!imageConfigured) {
+          imageStatus = L('请先在模型配置里完成图片模型配置',
+            'Finish configuring the image model in Model configuration first')
+        } else if (busy) {
+          imageStatus = imageProgress && imageProgress.total > 1
+            ? L('正在生成 ', 'Generating ') + Math.min(imageProgress.total, imageProgress.done + 1)
+              + ' / ' + imageProgress.total + '…'
+            : L('正在生成图片，请稍候…', 'Generating images; please wait…')
+        } else if (!sourceReady) {
+          imageStatus = isEdit
+            ? (imageSizePending
+              ? L('正在读取参考图尺寸…', 'Reading the reference size…')
+              : L('请先上传参考图', 'Upload a reference image first'))
+            : (isRedraw ? L('请先上传底图', 'Upload a base image first') : '')
+        } else if (!promptReady) {
+          imageStatus = L('请先写提示词', 'Write a prompt first')
+        }
+        const addImageEditFiles = (files) => run(async () => {
+          const list = Array.from(files || [])
+          if (!list.length) return
+          const filled = imageEditSources.filter(Boolean).length
+          const chosen = list.slice(0, Math.max(0, IMAGE_EDIT_MAX_REFS - filled))
+          if (!chosen.length) {
+            flash(L('最多支持 ' + IMAGE_EDIT_MAX_REFS + ' 张参考图',
+              'Up to ' + IMAGE_EDIT_MAX_REFS + ' reference images'), c.warn)
+            return
+          }
+          const paths = []
+          for (const file of chosen) paths.push(await uploadImageSourceFile(file))
+          setImageEditSources((prev) => {
+            const next = prev.slice()
+            for (const path of paths) {
+              let at = next.findIndex((item) => !item)
+              if (at < 0) {
+                if (next.length >= IMAGE_EDIT_MAX_REFS) break
+                next.push('')
+                at = next.length - 1
+              }
+              next[at] = path
+            }
+            return next
+          })
+          flash(L('参考图已添加', 'Reference images added'), c.ok)
+        })
+        const addImageEditRefsAt = (startIndex, files) => run(async () => {
+          const list = Array.from(files || [])
+          if (!list.length) return
+          const filled = imageEditSources.filter(Boolean).length
+          const chosen = list.slice(0, Math.max(0, IMAGE_EDIT_MAX_REFS - filled))
+          if (!chosen.length) {
+            flash(L('最多支持 ' + IMAGE_EDIT_MAX_REFS + ' 张参考图',
+              'Up to ' + IMAGE_EDIT_MAX_REFS + ' reference images'), c.warn)
+            return
+          }
+          const paths = []
+          for (const file of chosen) paths.push(await uploadImageSourceFile(file))
+          let active = Math.max(0, startIndex)
+          while (active < imageEditSources.length && imageEditSources[active]) active += 1
+          setImageEditSources((prev) => {
+            const next = prev.slice()
+            let at = Math.max(0, startIndex)
+            for (const path of paths) {
+              while (at < next.length && next[at]) at += 1
+              if (at >= IMAGE_EDIT_MAX_REFS) break
+              while (next.length <= at) next.push('')
+              next[at] = path
+              at += 1
+            }
+            return next
+          })
+          setImageEditActive(active)
+          flash(L('参考图已添加', 'Reference images added'), c.ok)
+        })
+        const editEntries = imageEditSources
+          .map((path, index) => (path ? { path, index } : null))
+          .filter(Boolean)
+        const editRefItems = []
+        {
+          let ordinal = 0
+          for (let index = 0; index < imageEditSources.length; index += 1) {
+            const path = imageEditSources[index]
+            if (!path) {
+              editRefItems.push(h(StudioRefAddTile, {
+                key: 'edit-ref-add-' + index,
+                onFiles: (files) => addImageEditRefsAt(index, files),
+                accept: 'image/png,image/jpeg,image/webp',
+                label: L('参考图', 'Reference image'),
+                title: L('添加参考图', 'Add reference image'),
+                onRemove: index >= 2 ? () => removeImageEditSlot(index) : undefined,
+              }))
+              continue
+            }
+            ordinal += 1
+            const caption = L(
+              '参考图 ' + ordinal + ' · <Picture ' + ordinal + '>',
+              'Reference ' + ordinal + ' · <Picture ' + ordinal + '>')
+            editRefItems.push(h('div', {
+              key: 'edit-ref-' + index,
+              className: 'tw-st-ref-item',
+            },
+            h(StudioFrameSlot, {
+              label: L('参考图', 'Reference image'),
+              file: path,
+              dims: imageEditDims[path]
+                ? imageEditDims[path].w + '×' + imageEditDims[path].h : '',
+              active: imageEditActive === index,
+              accept: 'image/png,image/jpeg,image/webp',
+              onSelect: () => setImageEditActive(index),
+              onFile: (file) => replaceImageEditRef(index, file),
+              onOpen: () => setZoom({ path }),
+              onMeta: (width, height) => {
+                if (!(width > 0 && height > 0)) return
+                setImageEditDims((prev) => Object.assign({}, prev, {
+                  [path]: { w: width, h: height },
+                }))
+              },
+              onClear: () => clearImageEditRef(index),
+              onRemove: index >= 2 ? () => removeImageEditSlot(index) : undefined,
+            }),
+            h('div', { className: 'tw-st-ref-caption', title: caption }, caption)))
+          }
+          if (imageEditSources.length < IMAGE_EDIT_MAX_REFS) {
+            editRefItems.push(h('div', {
+              key: 'edit-ref-add-slot',
+              className: 'tw-st-ref-item',
+            },
+            h('button', {
+              type: 'button',
+              className: 'tw-st-ref-add',
+              title: L('添加一个参考图输入框', 'Add another reference input box'),
+              onClick: appendImageEditSlot,
+            },
+            h('span', { className: 'tw-st-ref-add-plus', 'aria-hidden': 'true' }, '+'),
+            h('span', { className: 'tw-st-ref-add-title' },
+              L('添加输入框', 'Add input box')))))
+          }
+        }
+        const imageEditMedia = isEdit
+          ? h('div', { className: 'tw-st-ref-section' },
+            h('div', { className: 'tw-st-ref-head' },
+              h('span', { className: 'tw-st-ref-title' }, L('参考图', 'References')),
+              h('span', { className: 'tw-st-ref-count' },
+                L('已放 ' + editEntries.length + ' / ' + IMAGE_EDIT_MAX_REFS,
+                  editEntries.length + ' / ' + IMAGE_EDIT_MAX_REFS + ' added'))),
+            h('div', { className: 'tw-st-ref-grid tw-st-ref-grid-9' }, editRefItems))
+          : null
+        const imageRedrawMedia = isRedraw
+          ? h('div', {
+            style: {
+              display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap',
+              padding: '10px 12px', borderRadius: 10, border: '1px solid ' + c.border,
+              background: c.layer2,
+            },
+          }, [
+            h(ImageSlot, {
+              key: 'redraw-base',
+              label: '底图',
+              file: imageSource,
+              dims: imageSourceDims ? imageSourceDims.w + '×' + imageSourceDims.h : '',
+              active: imageRedrawFocus === 'base',
+              onSelect: () => setImageRedrawFocus('base'),
+              onFile: (file) => {
+                setImageRedrawFocus('base')
+                acceptRedrawBase(file)
+              },
+              onOpen: () => { if (imageSource) setZoom({ path: imageSource }) },
+              onMeta: (width, height) => {
+                if (width > 0 && height > 0) setImageRedrawDims({ w: width, h: height })
+              },
+              onClear: () => {
+                setImageRedrawSource('')
+                setImageRedrawDims(null)
+                setImageRedrawMask('')
+                setImageRedrawMaskDims(null)
+                setImageRedrawFacefix(false)
+                setImageRedrawMaskGrow('0')
+                setImageRedrawMaskFeather('0')
+                setImageRedrawMaskInvert(false)
+              },
+              accept: 'image/png,image/jpeg,image/webp',
+            }),
+            h(MaskSlot, {
+              key: 'redraw-mask',
+              label: '遮罩',
+              file: imageRedrawMask,
+              dims: imageRedrawMaskDims ? imageRedrawMaskDims.w + '×' + imageRedrawMaskDims.h : '',
+              disabled: !imageSource,
+              onEdit: openRedrawMaskEditor,
+            }),
+            ...imageRedrawRefs.map((path, index) => h(ImageSlot, {
+              key: 'redraw-ref-' + index,
+              label: redrawRefLabelNodes[index] || '参考图',
+              file: path || '',
+              active: imageRedrawFocus === 'ref:' + index,
+              onSelect: () => setImageRedrawFocus('ref:' + index),
+              onFile: (file) => replaceImageRedrawRef(index, file),
+              onOpen: () => { if (path) setZoom({ path }) },
+              onClear: () => clearImageRedrawRef(index),
+              accept: 'image/png,image/jpeg,image/webp',
+            })),
+            imageRedrawRefs.length < IMAGE_EDIT_MAX_REFS ? h(ImageAddTile, {
+              key: 'redraw-ref-add',
+              label: '添加参考图',
+              onAdd: appendImageRedrawRefSlot,
+            }) : null,
+          ])
+          : null
+        const templateMenu = h(StudioMenu, {
+          triggerClass: 'tw-st-tool',
+          triggerLabel: L('提示词模板', 'Prompt templates'),
+          triggerTitle: L('套用当前模式的提示词模板', 'Apply a prompt template for this mode'),
+          menuLabel: L('提示词模板', 'Prompt templates'),
+          width: 300,
+          panelRef: panelRootRef,
+          trigger: (open) => [
+            h('span', { key: 'label' }, L('模板', 'Templates')),
+            h(StudioChevron, { key: 'chev', open }),
+          ],
+        }, (close) => [
+          ...(modeTemplates.length
+            ? modeTemplates.map((item) => studioMenuRow(
+              'image-template-' + item.id,
+              item.name || L('未命名模板', 'Untitled template'),
+              () => { close(); applyImageTemplate(item.id) },
+              {
+                disabled: !String(item.text || '').trim(),
+                title: String(item.text || '').trim()
+                  ? '' : L('这个模板没有内容', 'This template is empty'),
+              },
+            ))
+            : [h('div', { key: 'empty', className: 'tw-st-menu-note' },
+              L('当前模式还没有模板', 'This mode has no templates yet'))]),
+          h('div', { key: 'sep', className: 'tw-st-menu-sep' }),
+          studioMenuRow(
+            'image-template-save',
+            L('把当前提示词存为模板', 'Save the current prompt as a template'),
+            () => {
+              close()
+              openImageTemplateManager(mode, modeLabel, { startNew: true, initialText: modePrompt })
+            },
+            {
+              disabled: !modePrompt.trim(),
+              title: modePrompt.trim() ? '' : L('先在提示词框里写内容', 'Write something in the prompt box first'),
+            },
+          ),
+          studioMenuRow(
+            'image-template-manage',
+            L('管理模板库…', 'Manage templates…'),
+            () => {
+              close()
+              openImageTemplateManager(mode, modeLabel, {})
+            },
+          ),
+        ])
+        const languageMenu = h(StudioMenu, {
+          triggerClass: 'tw-st-tool',
+          triggerLabel: L('扩写语言', 'Expansion language'),
+          triggerTitle: L('AI 扩写结果使用哪种语言', 'Language for AI prompt expansion'),
+          menuLabel: L('扩写语言', 'Expansion language'),
+          width: 190,
+          panelRef: panelRootRef,
+          trigger: (open) => [
+            h('span', { key: 'label' }, L('扩写语言', 'Language')),
+            h('span', { key: 'value', className: 'tw-st-tool-value' },
+              modePromptSettings.language === 'zh' ? '中文' : 'English'),
+            h(StudioChevron, { key: 'chev', open }),
+          ],
+        }, (close) => [
+          studioMenuRow('expand-lang-zh', '中文', () => {
+            close()
+            updateModePromptSettings({ language: 'zh' })
+          }, { current: modePromptSettings.language === 'zh' }),
+          studioMenuRow('expand-lang-en', 'English', () => {
+            close()
+            updateModePromptSettings({ language: 'en' })
+          }, { current: modePromptSettings.language !== 'zh' }),
+        ])
+        const imageExpandButton = h('button', {
+          type: 'button', className: 'tw-st-tool',
+          onClick: expandImagePrompt,
+          disabled: imageExpandDisabled,
+          title: aiExpandTitle
+            + (!modePrompt.trim() ? '；先在提示词框里写一句话' : '')
+            + (isEdit && !editFilled.length ? '；先上传参考图' : ''),
+        }, promptBusy ? L('扩写中…', 'Expanding…') : L('AI 扩写', 'AI expand'))
+        const imageUndoButton = promptUndo ? h('button', {
+          type: 'button', className: 'tw-st-tool',
+          title: L('撤销上一次提示词修改', 'Undo the previous prompt change'),
+          onClick: () => {
+            setModePrompt(promptUndo)
+            setPromptUndo('')
+          },
+        }, L('撤销', 'Undo')) : null
+        const imagePromptSection = h('div', {
+          className: 'tw-st-prompt-section',
+          style: isText ? { marginTop: 0 } : undefined,
+        },
+        h('div', { className: 'tw-st-promptbar' },
+          h('span', { className: 'tw-st-prompt-title' }, L('提示词', 'Prompt')),
+          h('div', { className: 'tw-st-prompt-actions' },
+            templateMenu,
+            imageExpandButton,
+            languageMenu,
+            imageUndoButton)),
+        h('textarea', {
+          className: 'tw-st-prompt-input',
+          value: modePrompt,
+          'aria-label': L('提示词', 'Prompt'),
+          spellCheck: false,
+          placeholder: isText
+            ? '描述你想要的画面，例如：阳光下的咖啡馆人像，35mm 镜头，纪实光感'
+            : (isEdit
+              ? '描述要改什么，例如：把参考图里的外套换成红色，背景保持不变；可用 <Picture 1> 指代参考图'
+              : '描述目标画面，例如：把这张照片重绘成更清晰的 35mm 纪实摄影风格'),
+          onChange: (event) => setModePrompt(event.target.value),
+        }))
+        const seedChip = studioChip(L('种子', 'Seed'), h('input', {
+          className: 'tw-st-chip-input',
+          style: { width: 42 },
+          value: modeSeed,
+          placeholder: L('随机', 'Random'),
+          'aria-label': L('种子', 'Seed'),
+          onChange: (event) => setModeSeed(event.target.value),
+        }), null, L('留空、0、-1 或 random = 每次随机；正整数 = 固定可复现',
+          'Blank, 0, -1, or random = random each time; a positive integer reproduces the result'))
+        const countChip = studioChip(L('张数', 'Count'), h('input', {
+          className: 'tw-st-chip-input', type: 'number', min: '1', max: '8', step: '1',
+          style: { width: 24 },
+          value: modeCount, disabled: busy,
+          'aria-label': L('生成张数', 'Image count'),
+          onChange: (event) => setModeCount(event.target.value),
+          onBlur: () => setModeCount(String(normalizeImageCount(modeCount))),
+        }), L('张', 'images'), L('连续出图可用于抽卡，建议种子随机',
+          'Continuous generation is useful for gacha sampling; a random seed is recommended'))
+        const imageChips = h('div', { className: 'tw-st-chips' },
+          isRedraw
+            ? [
+              studioChip(L('降噪', 'Denoise'), h('input', {
+                className: 'tw-st-chip-input', type: 'number', step: '0.05', min: '0.05', max: '1',
+                style: { width: 34 },
+                value: imageRedrawDenoise,
+                'aria-label': L('降噪', 'Denoise'),
+                onChange: (event) => setImageRedrawDenoise(event.target.value),
+              }), null, L('越低越接近底图，越高改动越大',
+                'Lower stays closer to the base image; higher changes more')),
+              seedChip,
+              countChip,
+              studioChip(L('人脸修复', 'Facefix'), h('input', {
+                type: 'checkbox',
+                checked: imageRedrawFacefix,
+                disabled: !imageRedrawMask,
+                onChange: (event) => setImageRedrawFacefix(event.target.checked),
+              }), imageRedrawMask ? null : L('需遮罩', 'mask first'),
+              L('只重画遮罩圈出的人脸区域，再把结果贴回底图（需要先绘制遮罩）',
+                'Repaint only the face inside the mask, then paste it back (draw a mask first)')),
+            ]
+            : [
+              studioPickChip(
+                panelRootRef,
+                L('画面比例', 'Aspect'),
+                modeAspect,
+                (isEdit ? [{ value: 'auto', label: L('自动（参考图）', 'Auto (reference)') }] : [])
+                  .concat(RATIOS.map(([label]) => ({ value: label, label }))),
+                setModeAspect,
+                L('输出画面比例', 'Output aspect ratio'),
+                190),
+              studioChip(L('清晰度', 'Detail'), h('input', {
+                className: 'tw-st-chip-input', type: 'number', step: '0.1', min: '0.1',
+                style: { width: 30 },
+                value: modeMP,
+                'aria-label': L('清晰度（MP）', 'Detail (MP)'),
+                onChange: (event) => setModeMP(event.target.value),
+              }), 'MP', L('数值越大，画面越大，生成越慢',
+                'Larger values produce larger frames and take longer')),
+              seedChip,
+              countChip,
+            ])
+        const imageCardFooter = h('div', { className: 'tw-st-cardfoot' },
+          imageChips,
+          h('div', { className: 'tw-st-foot-right' },
+            imageOutputText ? h('span', {
+              className: 'tw-st-result',
+              title: L('实际输出尺寸（宽高取 32 的倍数）',
+                'Actual output size (dimensions snap to multiples of 32)'),
+              'aria-label': L('实际输出', 'Actual output') + (lang ? ': ' : '：') + imageOutputText,
+            }, imageOutputText) : null,
+            h('button', {
+              type: 'button', className: 'tw-st-primary',
+              disabled: busy || !imageConfigured || !promptReady || !sourceReady,
+              title: imageStatus || actionLabel,
+              onClick: submitImage,
+            }, actionLabel)))
+        const resultsCard = latest.length ? h('section', {
+          className: 'tw-st-card',
+          style: { display: 'grid', gap: 12 },
+        },
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' } },
+            h('div', { className: 'tw-st-prompt-title' },
+              L('生成结果（', 'Results (') + latest.length + L('）', ')'))),
+          h('div', {
+            style: {
+              display: 'grid', gap: 12,
+              gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+            },
+          }, latest.map((row) => h('div', {
+            key: row.path,
+            style: {
+              position: 'relative',
+              display: 'grid', gap: 6, padding: 8, borderRadius: 10,
+              border: '1px solid ' + c.border, background: c.layer2,
+            },
+          },
+          h('button', {
+            type: 'button',
+            title: L('复制图片', 'Copy image'),
+            onClick: (event) => {
+              event.stopPropagation()
+              run(async () => {
+                await copyImageToClipboard(row.path)
+                flash(L('已复制图片', 'Image copied'), c.ok)
+              })
+            },
+            style: {
+              position: 'absolute', top: 12, right: 12, zIndex: 2,
+              padding: '4px 8px', borderRadius: 7, fontSize: 11, lineHeight: 1.2,
+              border: '1px solid rgba(255,255,255,0.28)', background: 'rgba(0,0,0,0.58)',
+              color: '#fff', cursor: 'pointer', backdropFilter: 'blur(4px)',
+            },
+          }, L('复制', 'Copy')),
+          h('button', {
+            type: 'button', title: row.path,
+            onClick: () => setZoom({ path: row.path }),
+            style: {
+              display: 'block', width: '100%', padding: 0, border: 'none',
+              background: 'transparent', cursor: 'zoom-in', borderRadius: 8, overflow: 'hidden',
+            },
+          }, h('img', {
+            src: API + '/image?path=' + encodeURIComponent(row.path),
+            alt: row.name || L('生成的图片', 'Generated image'),
+            loading: 'lazy', decoding: 'async',
+            style: {
+              display: 'block', width: '100%', height: 200, objectFit: 'contain',
+              background: 'var(--dsw-alias-bg-layer-1)',
+            },
+          })),
+          h('div', {
+            style: {
+              display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: c.text2,
+            },
+          },
+          h('span', {
+            title: row.name || '',
+            style: {
+              flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap', fontFamily: mono, color: c.text,
+            },
+          }, row.name || 'image')),
+          h('div', {
+            style: {
+              fontSize: 10.5, color: c.text2, whiteSpace: 'nowrap',
+              overflow: 'hidden', textOverflow: 'ellipsis',
+            },
+          }, [
+            (row.mode || 'text') === 'edit'
+              ? L('图生图', 'Image edit')
+              : ((row.mode || 'text') === 'redraw'
+                ? L('重绘', 'Redraw')
+                : L('文生图', 'Text to image')),
+            row.width && row.height ? row.width + '×' + row.height : row.size,
+            row.seed !== undefined && row.seed !== null && row.seed !== ''
+              ? L('种子 ', 'Seed ') + row.seed : '',
+            row.bytes ? (Math.round(row.bytes / 1024) + ' KB') : '',
+          ].filter(Boolean).join(' · ')))))) : null
+        return h('div', { style: { display: 'grid', gap: 16 } },
+          h('section', { className: 'tw-st-card' },
+            h('div', { className: 'tw-st-clip-head' },
+              h('span', { className: 'tw-st-clip-pill', title: imageSubtitle }, modeLabel),
+              h('input', {
+                className: 'tw-st-clip-name',
+                value: modeName,
+                placeholder: isText
+                  ? '留空自动用「文生图-月日-时分」命名'
+                  : (isEdit ? '留空自动用「图生图-月日-时分」命名' : '留空自动用「重绘-月日-时分」命名'),
+                'aria-label': L('名称', 'Name'),
+                onChange: (event) => setModeName(event.target.value),
+              }),
+              h('button', {
+                type: 'button', className: 'tw-st-tool',
+                title: L('打开图片库', 'Open the image library'),
+                onClick: () => setTab('images'),
+              }, L('图片库', 'Image library'))),
+            imageEditMedia,
+            imageRedrawMedia,
+            imagePromptSection,
+            imageCardFooter),
+          resultsCard)
         return h('div', { style: { display: 'grid', gap: 16 } },
           h('section', {
             className: 'tw-card',
@@ -12978,12 +15853,12 @@ const normalizeRefSlots = (refs, limit) => {
                 h('label', { style: { display: 'grid', gap: 6, minWidth: 0 } },
                   h('span', { style: redrawFieldLabel }, '种子'),
                 h('input', {
-                  value: modeSeed, inputMode: 'numeric', placeholder: '-1',
+                  value: modeSeed, placeholder: '-1',
                   'aria-label': '种子',
                   onChange: (event) => setModeSeed(event.target.value),
                     style: Object.assign({}, imageInput, { width: '100%', boxSizing: 'border-box' }),
                   }),
-                  h('span', { style: redrawFieldHint }, '留空或 -1 每次随机；填数字固定可复现')),
+                  h('span', { style: redrawFieldHint }, '留空、0、-1 或 random = 每次随机；正整数 = 固定可复现')),
                 h('div', { style: { display: 'grid', gap: 6, minWidth: 0 } },
                   h('span', { style: redrawFieldLabel }, 'facefix'),
                   h('label', {
@@ -13027,9 +15902,9 @@ const normalizeRefSlots = (refs, limit) => {
               h('span', { style: { color: c.text2, fontFamily: mono } },
                 imageSizePending ? '读取参考图尺寸…' : sizeValue),
               h('span', { style: { color: c.text2 } },
-                '种子（留空或 -1 = 每次随机；填数字 = 固定可复现）'),
+                '种子（留空、0、-1 或 random = 每次随机；正整数 = 固定可复现）'),
               h('input', {
-                value: modeSeed, inputMode: 'numeric', placeholder: '-1',
+                value: modeSeed, placeholder: '-1',
                 onChange: (event) => setModeSeed(event.target.value),
                 style: Object.assign({}, imageInput, { width: 130 }),
               })),
@@ -13060,8 +15935,8 @@ const normalizeRefSlots = (refs, limit) => {
             h('span', { style: { fontSize: 11.5, color: c.text2 } },
               !imageConfigured
                 ? (isRedraw
-                  ? '请先在右侧「修改模型配置」里配置重绘模型（Ref2VA 主模型、文本编码器和图片 VAE）'
-                  : '请先在右侧「修改模型配置」里配置图片模型（H3-Image 或 Ideogram 4.6 主模型、文本编码器和图片 VAE）')
+                  ? '请先在工具栏的「模型配置」里配置重绘模型（Ref2VA 主模型、文本编码器和图片 VAE）'
+                  : '请先在工具栏的「模型配置」里配置图片模型（H3-Image 或 Ideogram 4.6 主模型、文本编码器和图片 VAE）')
                 : (busy
                   ? (imageProgress && imageProgress.total > 1
                     ? '正在生成 ' + Math.min(imageProgress.total, imageProgress.done + 1)
@@ -13164,37 +16039,16 @@ const normalizeRefSlots = (refs, limit) => {
         const images = imageClips || []
         const imageDir = state && state.imageDir ? state.imageDir : ''
         const imagePageSelected = images.filter((row) => imageSelected[row.path]).length
-        const actionStyle = {
-          padding: '4px 8px', borderRadius: 7, fontSize: 11, cursor: 'pointer',
-          border: '1px solid ' + c.border, background: 'transparent', color: c.text2,
-        }
-        const imagePager = h('div', {
-          style: {
-            display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center',
-            marginTop: 12, fontSize: 12, color: c.text2, flexWrap: 'wrap',
-          },
-        },
-        h('button', {
-          type: 'button', disabled: imagePageInfo.page <= 1,
-          onClick: () => setImagePage(Math.max(1, imagePageInfo.page - 1)),
-          style: {
-            padding: '5px 12px', borderRadius: 8, fontSize: 12, whiteSpace: 'nowrap',
-            cursor: imagePageInfo.page <= 1 ? 'default' : 'pointer',
-            opacity: imagePageInfo.page <= 1 ? 0.55 : 1,
-            border: '1px solid ' + c.border, background: 'transparent', color: c.text2,
-          },
-        }, '‹ 上一页'),
-        h('span', null, '第 ' + imagePageInfo.page + ' / ' + imagePageInfo.pages + ' 页 · 共 ' + imagePageInfo.total + ' 条'),
-        h('button', {
-          type: 'button', disabled: imagePageInfo.page >= imagePageInfo.pages,
-          onClick: () => setImagePage(Math.min(imagePageInfo.pages, imagePageInfo.page + 1)),
-          style: {
-            padding: '5px 12px', borderRadius: 8, fontSize: 12, whiteSpace: 'nowrap',
-            cursor: imagePageInfo.page >= imagePageInfo.pages ? 'default' : 'pointer',
-            opacity: imagePageInfo.page >= imagePageInfo.pages ? 0.55 : 1,
-            border: '1px solid ' + c.border, background: 'transparent', color: c.text2,
-          },
-        }, '下一页 ›'))
+        const imagePager = h('div', { className: 'tw-lib-pager' },
+          h('button', {
+            type: 'button', className: 'tw-lib-btn', disabled: imagePageInfo.page <= 1,
+            onClick: () => setImagePage(Math.max(1, imagePageInfo.page - 1)),
+          }, '‹ 上一页'),
+          h('span', null, '第 ' + imagePageInfo.page + ' / ' + imagePageInfo.pages + ' 页 · 共 ' + imagePageInfo.total + ' 条'),
+          h('button', {
+            type: 'button', className: 'tw-lib-btn', disabled: imagePageInfo.page >= imagePageInfo.pages,
+            onClick: () => setImagePage(Math.min(imagePageInfo.pages, imagePageInfo.page + 1)),
+          }, '下一页 ›'))
         const imageCard = (file) => {
           const meta = file.meta || {}
           const isSelected = Boolean(imageSelected[file.path])
@@ -13208,39 +16062,25 @@ const normalizeRefSlots = (refs, limit) => {
             file.bytes ? (Math.round(file.bytes / 1024) + ' KB') : '',
           ].filter(Boolean).join(' · ')
           const cardAction = (label, onClick, danger) => h('button', {
-            type: 'button', onClick,
-            style: Object.assign({}, actionStyle, danger
-              ? { border: '1px solid ' + c.error, color: c.error }
-              : {}),
+            type: 'button', className: 'tw-lib-btn' + (danger ? ' is-danger' : ''), onClick,
           }, label)
           return h('div', {
             key: file.path,
-            style: {
-              position: 'relative',
-              display: 'grid', gap: 6, padding: 8, borderRadius: 10,
-              border: '1px solid ' + (isSelected ? c.brand : c.border), background: c.layer2,
-            },
+            className: 'tw-lib-imgcard' + (isSelected ? ' is-selected' : ''),
           },
           h('label', {
-            key: 'select',
             title: '选择图片',
             onClick: (event) => event.stopPropagation(),
-            style: {
-              position: 'absolute', top: 12, left: 12, zIndex: 3,
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              padding: 4, borderRadius: 7, border: '1px solid rgba(255,255,255,0.32)',
-              background: 'rgba(0,0,0,0.58)', cursor: 'pointer', backdropFilter: 'blur(4px)',
-            },
+            className: 'tw-lib-imgcheck',
           }, h('input', {
             type: 'checkbox',
             checked: isSelected,
             'aria-label': '选择图片',
             onChange: () => toggleImageSelected(file.path),
-            style: { width: 14, height: 14, margin: 0, cursor: 'pointer' },
           })),
           h('button', {
-            key: 'copy',
             type: 'button', title: '复制图片',
+            className: 'tw-lib-imgcopy',
             onClick: (event) => {
               event.stopPropagation()
               run(async () => {
@@ -13248,128 +16088,77 @@ const normalizeRefSlots = (refs, limit) => {
                 flash('已复制图片', c.ok)
               })
             },
-            style: {
-              position: 'absolute', top: 12, right: 12, zIndex: 3,
-              padding: '4px 8px', borderRadius: 7, fontSize: 11, lineHeight: 1.2,
-              border: '1px solid rgba(255,255,255,0.28)', background: 'rgba(0,0,0,0.58)',
-              color: '#fff', cursor: 'pointer', backdropFilter: 'blur(4px)',
-            },
           }, '复制'),
           h('button', {
             type: 'button', title: file.path,
+            className: 'tw-lib-imgopen',
             onClick: () => setZoom({ path: file.path }),
-            style: {
-              display: 'block', width: '100%', padding: 0, border: 'none',
-              background: 'transparent', cursor: 'zoom-in', borderRadius: 8, overflow: 'hidden',
-            },
           }, h('img', {
             src: API + '/image?path=' + encodeURIComponent(file.path),
             alt: file.name || '图片',
             loading: 'lazy', decoding: 'async',
-            style: {
-              display: 'block', width: '100%', height: 200, objectFit: 'contain',
-              background: 'var(--dsw-alias-bg-layer-1)',
-            },
+            className: 'tw-lib-img',
           })),
           h('div', {
             title: meta.promptHead || file.path,
-            style: {
-              minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              fontFamily: mono, fontSize: 11.5, color: c.text,
-            },
+            className: 'tw-lib-imgname',
           }, file.name || 'image'),
-          h('div', {
-            style: {
-              fontSize: 10.5, color: c.text2, whiteSpace: 'nowrap',
-              overflow: 'hidden', textOverflow: 'ellipsis',
-            },
-          }, facts),
-          h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } },
+          h('div', { className: 'tw-lib-imgmeta', title: facts }, facts),
+          h('div', { className: 'tw-lib-imgactions' },
             cardAction('查看', () => setZoom({ path: file.path })),
             cardAction('文件夹', () => run(async () => {
               await call('POST', '/reveal', { path: file.path })
             })),
             cardAction('删除', () => setPendingImageDelete([file.path]), true)))
         }
-        return h('section', {
-          style: {
-            border: '1px solid ' + c.borderStrong, borderRadius: 12, background: c.layer1,
-            boxShadow: '0 1px 3px rgba(0,0,0,0.07)', padding: 16,
-          },
-        },
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 4 } },
-          h('div', { style: { fontSize: 13, fontWeight: 600, color: c.text } },
-            '图片库（' + imagePageInfo.total + '）'),
-          h('div', { style: { flex: 1 } }),
-          h('button', {
-            type: 'button', disabled: !imageDir,
-            onClick: () => run(async () => {
-              if (!imageDir) throw new Error('图片文件夹还没有创建')
-              await call('POST', '/reveal', { path: imageDir })
-            }),
-            style: {
-              padding: '5px 12px', borderRadius: 8, fontSize: 12,
-              cursor: imageDir ? 'pointer' : 'default', opacity: imageDir ? 1 : 0.55,
-              border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-            },
-          }, '打开文件夹')),
-        h('div', { style: { fontSize: 11.5, color: c.text2, marginBottom: 10, fontFamily: mono, wordBreak: 'break-all' } },
-          imageDir ? '保存位置：' + imageDir : ''),
-        h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 } },
-          h('label', {
-            title: '全选本页',
-            style: {
-              display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12,
-              color: c.text2, whiteSpace: 'nowrap', cursor: images.length ? 'pointer' : 'default',
-            },
-          }, h('input', {
-            type: 'checkbox',
-            checked: images.length > 0 && imagePageSelected === images.length,
-            disabled: !images.length,
-            onChange: (event) => {
-              if (!event.target.checked) { setImageSelected({}); return }
-              const next = {}
-              for (const row of images) next[row.path] = true
-              setImageSelected(next)
-            },
-            style: { margin: 0, cursor: images.length ? 'pointer' : 'default' },
-          }), '全选本页'),
-          h('button', {
-            type: 'button', disabled: imagePageSelected === 0,
-            onClick: () => setPendingImageDelete(
-              images.filter((row) => imageSelected[row.path]).map((row) => row.path),
-            ),
-            style: {
-              padding: '5px 12px', borderRadius: 8, fontSize: 12, whiteSpace: 'nowrap',
-              cursor: imagePageSelected === 0 ? 'default' : 'pointer',
-              opacity: imagePageSelected === 0 ? 0.55 : 1,
-              border: '1px solid ' + c.error, background: 'transparent', color: c.error,
-            },
-          }, '删除本页选中'),
-          h('button', {
-            type: 'button', disabled: imagePageSelected === 0,
-            onClick: () => setImageSelected({}),
-            style: {
-              padding: '5px 12px', borderRadius: 8, fontSize: 12, whiteSpace: 'nowrap',
-              cursor: imagePageSelected === 0 ? 'default' : 'pointer',
-              opacity: imagePageSelected === 0 ? 0.55 : 1,
-              border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-            },
-          }, '取消选中'),
-          h('div', { style: { marginLeft: 6, fontSize: 11.5, color: c.text2, whiteSpace: 'nowrap' } },
-            '本页选中 ' + imagePageSelected + ' 条')),
-        imageClips === null
-          ? h('div', { style: { fontSize: 12, color: c.text2 } }, '读取中…')
-          : images.length
-            ? h('div', null,
-              h('div', {
-                style: {
-                  display: 'grid', gap: 12,
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-                },
-              }, images.map(imageCard)),
-              imagePager)
-            : h('div', { style: { fontSize: 12, color: c.text2 } }, '还没有图片。生成后会自动保存到这里。'))
+        return h('section', { className: 'tw-st-card tw-lib' },
+          h('div', { className: 'tw-lib-head' },
+            h('div', { className: 'tw-lib-head-main' },
+              h('div', { className: 'tw-lib-headline' },
+                h('div', { className: 'tw-lib-title' }, '图片库'),
+                h('span', { className: 'tw-lib-count' }, '共 ' + imagePageInfo.total + ' 条')),
+              imageDir
+                ? h('div', { className: 'tw-lib-path' }, '保存位置：' + imageDir)
+                : null),
+            h('button', {
+              type: 'button', className: 'tw-lib-btn', disabled: !imageDir,
+              onClick: () => run(async () => {
+                if (!imageDir) throw new Error('图片文件夹还没有创建')
+                await call('POST', '/reveal', { path: imageDir })
+              }),
+            }, '打开文件夹')),
+          imageClips === null
+            ? h('div', { className: 'tw-lib-empty' }, '读取中…')
+            : images.length
+              ? h(React.Fragment, null,
+                h('div', { className: 'tw-lib-toolbar' },
+                  h('label', { className: 'tw-lib-check', title: '全选本页' },
+                    h('input', {
+                      type: 'checkbox',
+                      checked: images.length > 0 && imagePageSelected === images.length,
+                      disabled: !images.length,
+                      onChange: (event) => {
+                        if (!event.target.checked) { setImageSelected({}); return }
+                        const next = {}
+                        for (const row of images) next[row.path] = true
+                        setImageSelected(next)
+                      },
+                    }), '全选本页'),
+                  h('button', {
+                    type: 'button', className: 'tw-lib-btn is-danger', disabled: imagePageSelected === 0,
+                    onClick: () => setPendingImageDelete(
+                      images.filter((row) => imageSelected[row.path]).map((row) => row.path),
+                    ),
+                  }, '删除本页选中'),
+                  h('button', {
+                    type: 'button', className: 'tw-lib-btn', disabled: imagePageSelected === 0,
+                    onClick: () => setImageSelected({}),
+                  }, '取消选中'),
+                  h('span', { className: 'tw-lib-count' }, '本页选中 ' + imagePageSelected + ' 条')),
+                h('div', { className: 'tw-lib-grid' }, images.map(imageCard)),
+                imagePager)
+              : h('div', { className: 'tw-lib-empty' },
+                '还没有图片。生成后会自动保存到这里。'))
       }
       // --- Viggle Remake tab ----------------------------------------------------
       // Recasting an existing clip: 1 guide video + up to 4 painted reference frames.
@@ -14447,31 +17236,15 @@ const normalizeRefSlots = (refs, limit) => {
       // Selection is page-local, like a mail list: turning the page forgets it,
       // so an accidental tick on page 3 can never delete something on page 1.
       const pageSelected = (clips || []).filter((row) => selected[row.path]).length
-      const pager = h('div', {
-        style: {
-          display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center',
-          marginTop: 12, fontSize: 12, color: c.text2, flexWrap: 'wrap',
-        },
-      },
+      const pager = h('div', { className: 'tw-lib-pager' },
       h('button', {
-        type: 'button', disabled: pageInfo.page <= 1,
+        type: 'button', className: 'tw-lib-btn', disabled: pageInfo.page <= 1,
         onClick: () => setPage(Math.max(1, pageInfo.page - 1)),
-        style: {
-          padding: '5px 12px', borderRadius: 8, fontSize: 12, whiteSpace: 'nowrap',
-          cursor: pageInfo.page <= 1 ? 'default' : 'pointer', opacity: pageInfo.page <= 1 ? 0.55 : 1,
-          border: '1px solid ' + c.border, background: 'transparent', color: c.text2,
-        },
       }, '‹ 上一页'),
       h('span', null, '第 ' + pageInfo.page + ' / ' + pageInfo.pages + ' 页 · 共 ' + pageInfo.total + ' 条'),
       h('button', {
-        type: 'button', disabled: pageInfo.page >= pageInfo.pages,
+        type: 'button', className: 'tw-lib-btn', disabled: pageInfo.page >= pageInfo.pages,
         onClick: () => setPage(Math.min(pageInfo.pages, pageInfo.page + 1)),
-        style: {
-          padding: '5px 12px', borderRadius: 8, fontSize: 12, whiteSpace: 'nowrap',
-          cursor: pageInfo.page >= pageInfo.pages ? 'default' : 'pointer',
-          opacity: pageInfo.page >= pageInfo.pages ? 0.55 : 1,
-          border: '1px solid ' + c.border, background: 'transparent', color: c.text2,
-        },
       }, '下一页 ›'))
       // Deletion always goes through one dialog, whether it is one clip or many.
       const askDelete = (paths) => { if (paths && paths.length) setPendingDelete(paths) }
@@ -14556,8 +17329,8 @@ const normalizeRefSlots = (refs, limit) => {
       const currentPageNeedsConfig = pageModelNeedsConfig(currentPageInfo)
       const navHint = currentPageNeedsConfig
         ? (currentPageInfo.summary.migrationPending
-          ? '旧配置待确认：请在右侧「修改模型配置」里核对并勾选确认。'
-          : '先完成模型配置：点右侧「修改模型配置」填写模型文件。')
+          ? '旧配置待确认：请在工具栏的「模型配置」里核对并勾选确认。'
+          : '先完成模型配置：点工具栏的「模型配置」填写模型文件。')
         : (TAB_HINTS[tab] || '')
       const startEngineAtPage = (targetPage, displayLabel) => run(async () => {
         await ensureEngineForPage(targetPage)
@@ -14593,13 +17366,652 @@ const normalizeRefSlots = (refs, limit) => {
           flash('已选择超分模型版本：' + targetVersion.name + '；超分不需要启动生成引擎', c.ok)
           return
         }
-        flash('已选择 ' + targetFunction.label + ' · ' + targetVersion.name
-          + '；请点击「启动当前功能引擎」', c.ok)
+        flash(uiLang === 'en'
+          ? 'Selected ' + targetFunction.label + ' · ' + targetVersion.name + '; click Start engine'
+          : '已选择 ' + targetFunction.label + ' · ' + targetVersion.name + '；请点击「启动引擎」', c.ok)
       })
       const configureEnginePage = (targetPage, switchTab) => {
         if (switchTab) setTab(targetPage)
         const info = modelPages[targetPage]
         openModelEditor(targetPage, (info && info.activeVersionId) || '')
+      }
+      // The shared studio shell for every workbench feature tab. Everything here
+      // is deliberately kept in the panel body rather than a second top-level app:
+      // modals, drag/drop/paste handling, and the shared engine control continue
+      // to live in one place.
+      const outputsView = () => h('section', {
+            className: 'tw-st-card tw-lib',
+          },
+          h('div', { className: 'tw-lib-head' },
+            h('div', { className: 'tw-lib-head-main' },
+              h('div', { className: 'tw-lib-headline' },
+                h('div', { className: 'tw-lib-title' }, '视频库'),
+                h('span', { className: 'tw-lib-count' }, '共 ' + pageInfo.total + ' 条')),
+              state && state.videoDir
+                ? h('div', { className: 'tw-lib-path' }, '保存位置：' + state.videoDir)
+                : null),
+            h('button', {
+              type: 'button', className: 'tw-lib-btn',
+              onClick: () => run(async () => {
+                await call('POST', '/reveal', { path: (state && state.videoDir) || engine.output })
+              }),
+            }, '打开文件夹')),
+          clips === null
+            ? h('div', { className: 'tw-lib-empty' }, '读取中…')
+            : clips.length
+              ? h(React.Fragment, null,
+                h('div', { className: 'tw-lib-toolbar' },
+                  h('label', { className: 'tw-lib-check', title: '全选本页' },
+                    h('input', {
+                      type: 'checkbox',
+                      checked: clips.length > 0 && clips.every((row) => selected[row.path]),
+                      onChange: (event) => {
+                        if (!event.target.checked) { setSelected({}); return }
+                        const next = {}
+                        for (const row of clips) next[row.path] = true
+                        setSelected(next)
+                      },
+                    }), '全选本页'),
+                  h('button', {
+                    type: 'button', className: 'tw-lib-btn', disabled: pageSelected < 2,
+                    onClick: () => setMergeList(clips.filter((row) => selected[row.path]).map((row) => row.path)),
+                  }, '合并所选'),
+                  h('button', {
+                    type: 'button', className: 'tw-lib-btn is-danger', disabled: pageSelected === 0,
+                    onClick: () => askDelete(Object.keys(selected)),
+                  }, '删除本页选中'),
+                  h('button', {
+                    type: 'button', className: 'tw-lib-btn', disabled: pageSelected === 0,
+                    onClick: () => setSelected({}),
+                  }, '取消选中'),
+                  h('span', { className: 'tw-lib-count' }, '本页选中 ' + pageSelected + ' 条')),
+                h('div', { className: 'tw-lib-rows' }, clips.map((file) => {
+                  const isSelected = Boolean(selected[file.path])
+                  const duration = file.probe && file.probe.duration
+                    ? file.probe.duration.toFixed(1) + 's' : ''
+                  const resolution = file.probe && file.probe.width
+                    ? file.probe.width + '×' + file.probe.height : ''
+                  const seed = file.meta && file.meta.seed ? file.meta.seed : ''
+                  const savedAt = new Date(file.at).toLocaleString('zh-CN', {
+                    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+                  })
+                  const playClip = () => setPlaying({
+                    name: file.name,
+                    url: API + '/clip?path=' + encodeURIComponent(file.path),
+                    saved: true,
+                    path: file.path,
+                  })
+                  const metaItems = []
+                  const metaTextParts = []
+                  if (duration) metaItems.push(h('span', null, duration))
+                  if (duration) metaTextParts.push(duration)
+                  if (resolution) metaItems.push(h('span', null, resolution))
+                  if (resolution) metaTextParts.push(resolution)
+                  if (seed) metaItems.push(h('span', { title: '种子 ' + seed }, '种子 ' + seed))
+                  if (seed) metaTextParts.push('种子 ' + seed)
+                  metaItems.push(h('span', null, (Math.round(file.bytes / 1024 / 102.4) / 10) + ' MB'))
+                  metaTextParts.push((Math.round(file.bytes / 1024 / 102.4) / 10) + ' MB')
+                  metaItems.push(h('span', null, savedAt))
+                  metaTextParts.push(savedAt)
+                  return h('div', {
+                    key: file.path,
+                    className: 'tw-lib-row' + (isSelected ? ' is-selected' : ''),
+                  },
+                  h('input', {
+                    type: 'checkbox',
+                    checked: isSelected,
+                    'aria-label': '选择 ' + file.name,
+                    onChange: () => toggleSelected(file.path),
+                  }),
+                  h('div', { className: 'tw-lib-row-lead' },
+                    h('button', {
+                      type: 'button', className: 'tw-lib-video-badge',
+                      title: '播放', 'aria-label': '播放 ' + file.name,
+                      onClick: playClip,
+                    }, h('span', { className: 'tw-lib-play-disc' }, h('svg', {
+                      viewBox: '0 0 24 24', width: 13, height: 13, fill: 'currentColor', 'aria-hidden': 'true',
+                    }, h('path', { d: 'M8 5v14l11-7z' })))),
+                    h('div', { className: 'tw-lib-row-main' },
+                      h('div', { className: 'tw-lib-row-name', title: file.path }, file.name),
+                      h('div', { className: 'tw-lib-row-meta', title: metaTextParts.join(' · ') },
+                        metaItems.map((item, index) => h(React.Fragment, { key: index },
+                          index
+                            ? h('span', { className: 'tw-lib-meta-sep', 'aria-hidden': 'true' }, '·')
+                            : null,
+                          item))))),
+                  h('div', { className: 'tw-lib-row-actions' },
+                    h('button', {
+                      type: 'button', className: 'tw-lib-btn is-sm is-quiet',
+                      onClick: () => continueFromFrame(file.path, 'fl'),
+                      title: '提取这条视频的最后一帧，在首尾帧功能新建一个镜头并填成首帧',
+                    }, '续首尾帧'),
+                    h('button', {
+                      type: 'button', className: 'tw-lib-btn is-sm is-quiet',
+                      onClick: () => continueFromFrame(file.path, 'ref'),
+                      title: '提取这条视频的最后一帧，在参考图页新建一个镜头并填成参考图 1',
+                    }, '续参考图'),
+                    h('button', {
+                      type: 'button', className: 'tw-lib-btn is-sm is-quiet is-icon',
+                      onClick: () => run(async () => { await call('POST', '/reveal', { path: file.path }) }),
+                      title: '在文件夹中打开', 'aria-label': '在文件夹中打开',
+                    }, h('svg', {
+                      viewBox: '0 0 24 24', width: 14, height: 14, fill: 'none', stroke: 'currentColor',
+                      strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true',
+                    }, h('path', { d: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z' }))),
+                    h('button', {
+                      type: 'button', className: 'tw-lib-btn is-sm is-quiet is-danger',
+                      onClick: () => askDelete([file.path]),
+                    }, '删除')))
+                })),
+                pager)
+              : h('div', { className: 'tw-lib-empty' },
+                '还没有保存的视频。生成完成后点击「保存」，即可在这里查看。'))
+
+      const logsView = () => h('section', { className: 'tw-st-card tw-lib' },
+        h('div', { className: 'tw-lib-head' },
+          h('div', { className: 'tw-lib-head-main' },
+            h('div', { className: 'tw-lib-headline' },
+              h('div', { className: 'tw-lib-title' }, '引擎日志')))),
+        h('pre', { className: 'tw-lib-log' }, log.length ? log.join('\n') : '（引擎未启动）'))
+
+      const studioPage = () => {
+        const lang = uiLang === 'en'
+        const L = (zh, en) => (lang ? en : zh)
+        const utilityTab = tab === 'outputs' || tab === 'images' || tab === 'logs'
+        const sys = state && state.sys
+        const engineNeedsConfig = currentPageNeedsConfig
+        const engineReady = engine.status === 'ready'
+        const engineStarting = engine.status === 'starting'
+        const engineParked = Boolean(engine.parked) && engineReady
+        const engineDetected = engine.detected || null
+        const engineEffective = engineDetected && engineDetected.effective
+          ? engineDetected.effective : null
+        const engineEnvProblems = []
+        if (engineDetected && !engineDetected.exe) {
+          engineEnvProblems.push(L('没有找到 tela.exe', 'tela.exe was not found'))
+        }
+        if (engineEffective
+          && (engineEffective.mediaFfmpeg === false || engineEffective.mediaFfprobe === false)) {
+          engineEnvProblems.push(L('缺少 ffmpeg / ffprobe', 'ffmpeg / ffprobe is missing'))
+        }
+        const earlyJob = activeEarlyStopJob
+        const earlyWaiting = Boolean(earlyJob && earlyJob.status === 'waiting')
+        let engineTone = engineReady ? (engineParked ? c.text2 : c.ok)
+          : (engineStarting ? c.warn : (engine.status === 'error' ? c.error : c.idle))
+        let engineLabel = engineReady
+          ? (engineParked ? L('已就绪 · 显存已释放', 'Ready · VRAM released') : L('已就绪', 'Ready'))
+          : (engineStarting ? L('启动中…', 'Starting…')
+            : (engine.status === 'error' ? L('出错', 'Error') : L('已停止', 'Stopped')))
+        if (earlyJob) {
+          engineTone = earlyWaiting ? c.warn : c.brand
+          engineLabel = earlyWaiting
+            ? L('草稿等待确认', 'Draft awaiting confirmation')
+            : L('草稿生成中', 'Draft rendering')
+        }
+        const modeLabels = {}
+        for (const [id, label] of tabs) modeLabels[id] = label
+        const currentModeLabel = modeLabels[tab] || L('首尾帧', 'First/Last frame')
+        const featureTab = Boolean(MODEL_PAGE_FOR_TAB[tab])
+        const studioPageId = currentModelPageId || 'fl'
+        const modeGroups = [
+          { id: 'video', title: L('视频', 'Video'), ids: ['fl', 'ref', 'remake', 'scene'] },
+          { id: 'storyboard', title: L('分镜', 'Storyboard'), ids: ['feature', 'feature_ref'] },
+          { id: 'image', title: L('图像', 'Image'), ids: ['image', 'imgedit', 'redraw'] },
+          { id: 'tools', title: L('工具', 'Tools'), ids: ['upscale'] },
+        ]
+        const modelInfo = modelPages && modelPages[studioPageId] ? modelPages[studioPageId] : null
+        const modelVersions = modelInfo && Array.isArray(modelInfo.versions) ? modelInfo.versions : []
+        const currentVersion = modelVersions.find((item) => item.id === modelInfo.activeVersionId) || null
+        const versionName = currentVersion
+          ? currentVersion.name
+          : ((modelInfo && modelInfo.summary && modelInfo.summary.versionName)
+            || L('未配置', 'Not configured'))
+        const modelAttention = Boolean(currentPageInfo && currentPageInfo.summary
+          && (currentPageInfo.summary.migrationPending || currentPageInfo.summary.visibleOk === false))
+        const modelAttentionTitle = currentPageInfo && currentPageInfo.summary
+          && currentPageInfo.summary.migrationPending
+          ? L('旧配置已迁移，需要确认', 'Migrated configuration needs confirmation')
+          : L('当前模型配置需要检查', 'The current model configuration needs a check')
+        const modeMenu = (close) => [
+          h('div', { key: 'head', className: 'tw-st-menu-head' }, L('模式选择', 'Mode')),
+          ...modeGroups.flatMap((group) => [
+            h('div', { key: 'group-' + group.id, className: 'tw-st-menu-section' }, group.title),
+            ...group.ids.map((id) => studioMenuRow(
+              'mode-' + id,
+              modeLabels[id] || id,
+              () => { close(); if (id !== tab) setTab(id) },
+              { current: id === tab },
+            )),
+          ]),
+        ]
+        const modelMenu = (close) => [
+          h('div', { key: 'head', className: 'tw-st-menu-head' }, L('模型版本', 'Model versions')),
+          modelVersions.length
+            ? modelVersions.map((version) => studioMenuRow(
+              'version-' + version.id,
+              version.name,
+              () => {
+                close()
+                if (version.id === modelInfo.activeVersionId) return
+                activateModelVersion(studioPageId, version.id)
+              },
+              {
+                current: version.id === modelInfo.activeVersionId,
+                disabled: Boolean(busy || workInProgress) && version.id !== modelInfo.activeVersionId,
+                badge: [
+                  version.kind === 'latent' ? L('两阶段', 'Two-stage') : null,
+                  version.migrationPending ? L('待确认', 'Needs confirmation') : null,
+                ].filter(Boolean).join(' · '),
+              }))
+            : h('div', { key: 'empty', className: 'tw-st-menu-note' },
+              L('还没有模型版本', 'No model versions yet')),
+          workInProgress ? h('div', { key: 'busy', className: 'tw-st-menu-note' },
+            L('任务运行中，暂不能切换模型版本', 'A job is running; model versions cannot be switched now')) : null,
+        ]
+        const moreMenu = (close) => [
+          h('div', { key: 'head', className: 'tw-st-menu-head' }, L('更多', 'More')),
+          studioMenuRow(
+            'check-tela',
+            checkingUpdate ? L('检查中…', 'Checking…') : L('检查 Tela 更新', 'Check Tela updates'),
+            () => { close(); checkUpdate() },
+            { disabled: checkingUpdate || checkingPluginUpdate },
+          ),
+          studioMenuRow(
+            'check-plugin',
+            checkingPluginUpdate ? L('检查中…', 'Checking…') : L('检查插件更新', 'Check plugin updates'),
+            () => { close(); checkPluginUpdate() },
+            { disabled: checkingUpdate || checkingPluginUpdate },
+          ),
+          studioMenuRow('more-engine-settings', L('引擎设置', 'Engine settings'), () => {
+            close()
+            openSettings()
+          }),
+          studioMenuRow('engine-logs', L('引擎日志', 'Engine log'), () => {
+            close()
+            setTab('logs')
+          }),
+          h('div', { key: 'sep-1', className: 'tw-st-menu-sep' }),
+          studioMenuRow('guide', L('说明文档', 'Documentation'), () => { close(); setHelpModal('guide') }),
+          studioMenuRow('models', L('模型下载', 'Model downloads'), () => { close(); setHelpModal('models') }),
+          studioMenuRow('thanks', L('致谢', 'Credits'), () => { close(); setHelpModal('thanks') }),
+        ]
+        const engineStartBlocked = busy || engineStarting || workInProgress || !currentEnginePageId
+        const engineStartTitle = utilityTab
+          ? L('当前模式没有可启动的模型；请先切到首尾帧 / 参考图 / 分镜 / 人物替换 / 场景替换等模式再启动引擎',
+            'This mode has no startable model; switch to a feature mode before starting the engine')
+          : (!currentEnginePageId
+          ? L('超分不需要启动生成引擎；选择超分模型版本和源文件即可开始',
+            'Upscaling does not need the generation engine; choose a model version and source files to begin')
+          : (engineNeedsConfig
+            ? L('先完成模型配置', 'Finish the model configuration first')
+            : (engineStarting
+              ? L('引擎正在启动', 'The engine is starting')
+              : (workInProgress
+                ? L('当前有任务在运行，完成后再启动或切换引擎',
+                  'A job is running; wait for it to finish before starting or switching the engine')
+                : ''))))
+        const enginePanel = (close) => {
+          const sessionText = engineSessionText(modelPages, engine).text
+          const earlyPhase = !earlyJob ? ''
+            : (earlyWaiting
+              ? L('第 1 段已完成，等待确认', 'Pass 1 finished; waiting for confirmation')
+              : (earlyJob.status === 'queued'
+                ? L('排队中', 'Queued')
+                : L('第 ' + (Number(earlyJob.pass) >= 2 ? 2 : 1) + ' 段运行中',
+                  'Pass ' + (Number(earlyJob.pass) >= 2 ? 2 : 1) + ' running')))
+          const engineActions = engineReady
+            ? [
+                h('button', {
+                  key: 'free', type: 'button',
+                  className: 'tw-st-smallbtn',
+                  disabled: busy || engineParked,
+                  title: engineParked
+                    ? L('显存已释放；下次出片会自动恢复', 'VRAM already released; the next render restores it')
+                    : L('释放权重占用的显存，进程保留；下次出片约 0.5 秒恢复',
+                      'Release weights from VRAM while keeping the process; the next render restores them in under a second'),
+                  onClick: () => run(async () => {
+                    await call('POST', '/free')
+                    flash(L('显存已释放，进程保留；下次出片约 0.5 秒恢复',
+                      'VRAM released; the process stays warm and restores on the next render'))
+                  }),
+                }, engineParked ? L('显存已释放', 'VRAM released') : L('释放显存', 'Release VRAM')),
+                h('button', {
+                  key: 'stop', type: 'button',
+                  className: 'tw-st-smallbtn is-danger',
+                  disabled: busy,
+                  onClick: () => run(async () => {
+                    await call('POST', '/engine/stop')
+                    flash(L('引擎已停止', 'Engine stopped'), c.ok)
+                  }),
+                }, L('停止引擎', 'Stop engine')),
+              ]
+            : engineNeedsConfig
+              ? [
+                  h('button', {
+                    key: 'start', type: 'button',
+                    className: 'tw-st-smallbtn',
+                    disabled: true,
+                    title: engineStartTitle,
+                  }, L('启动引擎', 'Start engine')),
+                  h('button', {
+                    key: 'config', type: 'button',
+                    className: 'tw-st-smallbtn is-primary',
+                    disabled: busy,
+                    onClick: () => { close(); openModelHome() },
+                  }, L('先完成模型配置', 'Finish model configuration')),
+                ]
+              : [
+                  h('button', {
+                    key: 'start', type: 'button',
+                    className: 'tw-st-smallbtn is-primary',
+                    disabled: engineStartBlocked,
+                    title: engineStartTitle,
+                    onClick: () => {
+                      if (currentEnginePageId) {
+                        startEngineAtPage(currentEnginePageId, currentFunction && currentFunction.label)
+                      }
+                    },
+                  }, engineStarting ? L('启动中…', 'Starting…') : L('启动引擎', 'Start engine')),
+                ]
+          return [
+            h('div', { key: 'head', className: 'tw-st-engine-head' },
+              h('span', { className: 'tw-st-engine-title' }, L('引擎', 'Engine')),
+              h('span', { className: 'tw-st-engine-version' },
+                engine.version ? 'Tela ' + engine.version : ''),
+              h('span', {
+                style: { fontSize: 11.5, color: engineTone, fontWeight: 650, whiteSpace: 'nowrap' },
+              }, engineLabel),
+              h('button', {
+                type: 'button', className: 'tw-st-textbtn',
+                title: L('关闭', 'Close'), onClick: close,
+              }, L('关闭', 'Close'))),
+            earlyJob ? h('div', { key: 'draft', className: 'tw-st-engine-banner' },
+              h('div', { className: 'tw-st-engine-banner-text' },
+                L('早停接力', 'Early-stop handoff') + ' · ' + earlyPhase
+                + (earlyJob.earlyStop
+                  ? ' · ' + L('第 ', 'step ') + earlyJob.earlyStop.step + '/'
+                    + earlyJob.earlyStop.totalSteps + L(' 步', '')
+                  : '')),
+              earlyJob.status === 'in_progress'
+                ? h('div', { className: 'tw-indet', style: { height: 4 } })
+                : null,
+              h('div', { className: 'tw-st-engine-banner-actions' },
+                earlyJob.previewReady ? h('button', {
+                  type: 'button', className: 'tw-st-smallbtn',
+                  onClick: () => playEarlyStopPreview(earlyJob),
+                }, L('第 1 段预览', 'Pass 1 preview')) : null,
+                earlyWaiting ? h('button', {
+                  type: 'button', className: 'tw-st-smallbtn is-primary',
+                  onClick: () => continueEarlyStopJob(earlyJob),
+                }, L('继续第 2 段', 'Continue pass 2')) : null,
+                h('button', {
+                  type: 'button', className: 'tw-st-smallbtn is-danger',
+                  onClick: () => run(async () => {
+                    await call('POST', '/discard', { id: earlyJob.id })
+            flash(L('已请求取消早停接力', 'Requested cancellation of the early-stop handoff'), c.warn)
+                  }),
+                }, L('取消', 'Cancel')))) : null,
+            h('div', { key: 'actions', className: 'tw-st-engine-actions' }, ...engineActions),
+            h('div', { key: 'facts', className: 'tw-st-engine-section' },
+              h('div', { className: 'tw-st-engine-grid' },
+                h('div', { className: 'tw-st-engine-kv' },
+                  h('span', { className: 'tw-st-engine-k' }, L('当前模型', 'Current model')),
+                  h('span', { className: 'tw-st-engine-v' }, sessionText || L('尚未加载', 'Not loaded')))),
+              engineEnvProblems.length ? h('div', { className: 'tw-st-inline-warning' },
+                h('span', { className: 'tw-st-inline-warning-text' }, engineEnvProblems.join(' · '))) : null),
+            h('details', { key: 'logs', className: 'tw-st-engine-logs' },
+              h('summary', null, L('引擎日志', 'Engine log')),
+              h('pre', null, log.length
+                ? log.slice(-200).join('\n')
+                : L('（还没有日志）', '(No log lines yet)'))),
+            h('div', { key: 'links', className: 'tw-st-engine-links' },
+              h('div', { style: { flex: 1 } }),
+              h('button', {
+                type: 'button', className: 'tw-st-smallbtn',
+                disabled: busy,
+                title: L('设置 tela.exe 的本机路径', 'Set the local tela.exe path'),
+                onClick: () => { close(); openSettings() },
+              }, L('引擎设置', 'Engine settings'))),
+          ].filter(Boolean)
+        }
+        const gbText = (value) => value === null || value === undefined
+          ? '—' : (value / 1024).toFixed(1)
+        const pairText = (used, total) => used === null || used === undefined
+          || total === null || total === undefined
+          ? '—' : gbText(used) + ' / ' + gbText(total) + ' GB'
+        const vramRatio = sys && sys.vramUsedMB && sys.vramTotalMB ? sys.vramUsedMB / sys.vramTotalMB : 0
+        const ramUsed = sys && sys.ramTotalMB && sys.ramFreeMB !== undefined && sys.ramFreeMB !== null
+          ? sys.ramTotalMB - sys.ramFreeMB : null
+        const ramRatio = sys && sys.ramTotalMB && ramUsed !== null ? ramUsed / sys.ramTotalMB : 0
+        const vramTone = !sys ? c.text : (vramRatio >= 0.9 ? c.error : (vramRatio >= 0.7 ? c.warn : c.text))
+        const gpuTone = !sys || sys.gpuUtil === null ? c.text
+          : (sys.gpuUtil >= 90 ? c.error : (sys.gpuUtil >= 60 ? c.warn : c.text))
+        const tempTone = !sys || sys.gpuTempC === null ? c.text
+          : (sys.gpuTempC >= 85 ? c.error : (sys.gpuTempC >= 72 ? c.warn : c.text))
+        const ramTone = !sys ? c.text : (ramRatio >= 0.9 ? c.error : (ramRatio >= 0.75 ? c.warn : c.text))
+        const vramText = sys ? pairText(sys.vramUsedMB, sys.vramTotalMB) : '—'
+        const ramText = sys ? pairText(ramUsed, sys.ramTotalMB) : '—'
+        const gpuText = sys && sys.gpuUtil !== null && sys.gpuUtil !== undefined ? sys.gpuUtil + '%' : '—'
+        const tempText = sys && sys.gpuTempC !== null && sys.gpuTempC !== undefined
+          ? sys.gpuTempC + '°C' : '—'
+        const miniMetric = (label, value, tone) => h('span', {
+          className: 'tw-st-mini-metric',
+          title: label + (lang ? ': ' : '：') + value,
+        },
+        h('span', { className: 'tw-st-mini-label' }, label),
+        h('span', { className: 'tw-st-mini-value', style: { color: tone || c.text } }, value))
+        const systemMetrics = h('span', { className: 'tw-st-mini-metrics' },
+          miniMetric(L('显存', 'VRAM'), vramText, vramTone),
+          miniMetric('GPU', gpuText, gpuTone),
+          miniMetric(L('温度', 'Temp'), tempText, tempTone),
+          miniMetric(L('内存', 'RAM'), ramText, ramTone))
+        const studioModeButton = h(StudioMenu, {
+          triggerClass: 'tw-st-pill',
+          triggerLabel: L('模式选择', 'Mode'),
+          triggerTitle: L('切换模式', 'Switch modes'),
+          menuLabel: L('模式选择', 'Mode'),
+          trigger: (open) => [
+            h('span', { key: 'cap', className: 'tw-st-pill-caption' }, L('模式选择', 'Mode')),
+            h('span', { key: 'value', className: 'tw-st-pill-value' }, currentModeLabel),
+            h(StudioChevron, { key: 'chev', open }),
+          ],
+          width: 300,
+          panelRef: panelRootRef,
+        }, modeMenu)
+        const studioModelButton = h(StudioMenu, {
+          triggerClass: 'tw-st-pill',
+          triggerLabel: L('模型选择', 'Model'),
+          triggerTitle: L('选择模型版本；模型配置在旁边单独打开',
+            'Choose a model version; model configuration opens separately next to it'),
+          menuLabel: L('模型选择', 'Model'),
+          trigger: (open) => [
+            h('span', { key: 'cap', className: 'tw-st-pill-caption' }, L('模型选择', 'Model')),
+            modelAttention ? h('span', {
+              key: 'attention', className: 'tw-st-pill-note', title: modelAttentionTitle,
+            }) : null,
+            h('span', { key: 'value', className: 'tw-st-pill-value' }, versionName),
+            h(StudioChevron, { key: 'chev', open }),
+          ].filter(Boolean),
+          width: 300,
+          panelRef: panelRootRef,
+        }, modelMenu)
+        const studioModelConfig = h('button', {
+          type: 'button',
+          className: 'tw-st-pill tw-st-pill-config' + (currentPageNeedsConfig ? ' is-warn' : ''),
+          title: L('模型文件、版本和采样参数', 'Model files, versions, and sampling parameters'),
+          onClick: openModelHome,
+        },
+        h('svg', {
+          viewBox: '0 0 24 24', width: 14, height: 14, fill: 'none',
+          stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round',
+          strokeLinejoin: 'round', 'aria-hidden': 'true',
+        },
+        h('path', { d: 'M4 7h8M17 7h3M4 17h3M12 17h8' }),
+        h('circle', { cx: 15, cy: 7, r: 2.2 }),
+        h('circle', { cx: 9, cy: 17, r: 2.2 })),
+        h('span', null, L('模型配置', 'Model configuration')),
+        currentPageNeedsConfig ? h('span', { className: 'tw-st-pill-note' }) : null)
+        const engineToggleBlocked = engineReady ? busy : (engineStartBlocked || engineNeedsConfig)
+        const engineToggleLabel = engineReady
+          ? L('停止引擎', 'Stop engine')
+          : (engineStarting
+            ? L('启动中…', 'Starting…')
+            : (!currentEnginePageId
+              ? (utilityTab
+                ? L('启动引擎', 'Start engine')
+                : L('超分无需启动引擎', 'No engine needed for upscaling'))
+              : L('启动引擎', 'Start engine')))
+        const engineToggleTitle = engineReady
+          ? (busy ? L('正在处理，请稍候', 'Busy; please wait') : L('停止引擎', 'Stop engine'))
+          : (engineStartTitle || L('启动引擎', 'Start engine'))
+        const toggleEngine = () => {
+          if (engineReady) {
+            run(async () => {
+              await call('POST', '/engine/stop')
+              flash(L('引擎已停止', 'Engine stopped'), c.ok)
+            })
+            return
+          }
+          if (!engineToggleBlocked && currentEnginePageId) {
+            startEngineAtPage(currentEnginePageId, currentFunction && currentFunction.label)
+          }
+        }
+        const studioEngineButton = h('button', {
+          type: 'button',
+          className: 'tw-st-engine-main',
+          disabled: engineToggleBlocked,
+          title: engineToggleTitle,
+          onClick: toggleEngine,
+        }, engineToggleLabel)
+        const studioContent = (() => {
+          if (tab === 'outputs') return h('div', { className: 'tw-st-view' }, outputsView())
+          if (tab === 'images') return h('div', { className: 'tw-st-view' }, imageLibraryView())
+          if (tab === 'logs') return h('div', { className: 'tw-st-view' }, logsView())
+          if (tab === 'fl' || tab === 'ref') {
+            return h('div', {
+              className: 'tw-st-list-wrap' + (tab === 'ref' ? ' tw-st-ref-legacy' : ''),
+              onPaste, onDrop,
+              onDragOver: (event) => event.preventDefault(),
+            },
+            h('div', { className: 'tw-st-list' },
+              form.shots.map((shot, index) => h('div', {
+                key: shot.id + '-studio',
+                className: 'tw-st-clipstack',
+              },
+              shotCard(shot, index, tab),
+              shotTasks(shot)))),
+            h('div', { className: 'tw-st-add-wrap' },
+              h('button', {
+                type: 'button', className: 'tw-st-add', onClick: addShot,
+              },
+              h('span', { className: 'tw-st-add-plus', 'aria-hidden': true }, '+'),
+              h('span', null, L('添加下一个片段', 'Add next clip')))))
+          }
+          let view = null
+          if (tab === 'feature' || tab === 'feature_ref') view = storyboardView()
+          else if (tab === 'image') view = imageView('text')
+          else if (tab === 'imgedit') view = imageView('edit')
+          else if (tab === 'redraw') view = imageView('redraw')
+          else if (tab === 'upscale') view = upscaleView()
+          else if (tab === 'scene') view = sceneView()
+          else if (tab === 'remake') view = remakeView()
+          return view ? h('div', { className: 'tw-st-view' }, view) : null
+        })()
+        return h('div', { className: 'tw-st-page' },
+          h('header', { className: 'tw-st-head' },
+            h('div', { className: 'tw-st-brand' },
+              h('span', { className: 'tw-st-brand-icon' }, h(Icon, { size: 18 })),
+              h('span', { className: 'tw-st-brand-name' }, 'Tela')),
+            h('nav', {
+              className: 'tw-st-nav',
+              'aria-label': L('工作台导航', 'Workbench navigation'),
+            },
+            [['fl', L('工作台', 'Workbench')], ['outputs', L('视频库', 'Videos')],
+              ['images', L('图片库', 'Images')]]
+              .map(([target, label]) => {
+                const active = target === 'fl' ? featureTab : tab === target
+                return h('button', {
+                  key: target, type: 'button',
+                  className: 'tw-st-nav-link' + (active ? ' is-active' : ''),
+                  'aria-current': active ? 'page' : undefined,
+                  onClick: () => { if (target === 'fl' ? tab !== 'fl' : tab !== target) setTab(target) },
+                }, label)
+              })),
+            h('div', { className: 'tw-st-head-actions' },
+              h(StudioResourceControls, {
+                resources: engine.resources || { vramBudget: 'auto', gpuLimit: 100 },
+                vramTotalMB: state && state.sys ? state.sys.vramTotalMB : null,
+                busy,
+                onResources: (patch) => run(async () => {
+                  await call('POST', '/resources', patch)
+                  flash(L('已保存，重启引擎后生效', 'Saved; restart the engine to apply'), c.warn)
+                }),
+              }),
+              h(StudioImageToolsSwitch, {
+                imageTools: state && state.imageTools,
+                busy,
+                onToggle: toggleImageTools,
+              }),
+              h('button', {
+                type: 'button', className: 'tw-st-textbtn',
+                disabled: busy,
+                title: L('重新读取引擎状态和任务列表，不会离开当前页面',
+                  'Reload engine state and the job list without leaving this page'),
+                onClick: softRefresh,
+              }, L('刷新', 'Refresh')),
+              h('button', {
+                type: 'button', className: 'tw-st-textbtn is-danger',
+                title: L('清空工作台里填写的草稿（不会动配置和已经生成的文件）',
+                  'Clear the workbench drafts (configuration and generated files are untouched)'),
+                onClick: () => setClearOpen(true),
+              }, L('清空草稿', 'Clear draft')),
+              h('button', {
+                type: 'button', className: 'tw-st-textbtn',
+                title: L('切换到英文 / Switch to English', 'Switch to Chinese / 切换到中文'),
+                onClick: () => setUiLang(lang ? 'zh' : 'en'),
+              }, lang ? '中文' : 'English'),
+              h(StudioMenu, {
+                triggerClass: 'tw-st-textbtn',
+                triggerLabel: L('更多', 'More'),
+                trigger: (open) => [
+                  h('span', { key: 'label' }, L('更多', 'More')),
+                  h(StudioChevron, { key: 'chev', open }),
+                ],
+                menuLabel: L('更多', 'More'),
+                align: 'right',
+                width: 250,
+                panelRef: panelRootRef,
+              }, moreMenu))),
+          h('div', { className: 'tw-st-toolbar' },
+            utilityTab ? null : h('div', { className: 'tw-st-selectors' },
+              studioModeButton,
+              studioModelButton,
+              studioModelConfig),
+            h('div', { className: 'tw-st-sysline' },
+              systemMetrics,
+              studioEngineButton)),
+          engineEnvProblems.length ? h('div', { className: 'tw-st-notice' },
+          h('span', { className: 'tw-st-notice-mark', 'aria-hidden': 'true' }),
+          h('span', null, engineEnvProblems.join(' · ')),
+          h('div', { style: { flex: 1 } }),
+          h('button', {
+            type: 'button', className: 'tw-st-smallbtn',
+            onClick: openSettings,
+          }, L('引擎设置', 'Engine settings')),
+          h('button', {
+            type: 'button', className: 'tw-st-smallbtn',
+            onClick: () => setStudioEngineFull(true),
+          }, engineDetected && !engineDetected.exe
+            ? L('安装 Tela', 'Install Tela')
+            : L('安装 / 修复', 'Install / repair'))) : null,
+          currentPageNeedsConfig ? h('div', { className: 'tw-st-notice' },
+            h('span', { className: 'tw-st-notice-mark', 'aria-hidden': 'true' }),
+            h('span', null, currentPageInfo.summary && currentPageInfo.summary.migrationPending
+              ? L('这个模型是从旧配置迁移来的，请在「模型配置」里核对并确认后再提交。',
+                'This model was migrated from an older configuration; verify and confirm it in Model configuration before submitting.')
+              : L('这个模型的配置还没通过检查，请在「模型配置」里补齐模型文件后再提交。',
+                'This model configuration has not passed its checks yet; complete it in Model configuration before submitting.'))) : null,
+          studioContent)
       }
       return h('div', {
         ref: panelRootRef,
@@ -14655,532 +18067,7 @@ const normalizeRefSlots = (refs, limit) => {
           onReveal: (target) => run(async () => { await call('POST', '/reveal', { path: target }) }),
         }) : null,
         h('div', { ref: columnRef, className: 'tw-panel', style: { maxWidth: 1080, margin: '0 auto', display: 'grid', gap: 16 } },
-          h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' } },
-            h('h1', { style: { margin: 0, fontSize: 18, fontWeight: 600 } }, 'Tela 工作台'),
-            h('div', { style: { flex: 1 } }),
-            h('button', {
-              type: 'button',
-              title: uiLang === 'en'
-                ? 'Read-only: compare the local Tela engine version with the latest GitHub release'
-                : '只读检查：读取本地 Tela 引擎版本，并与 GitHub 最新发布比较',
-              onClick: checkUpdate,
-              disabled: checkingUpdate || checkingPluginUpdate,
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12,
-                cursor: checkingUpdate || checkingPluginUpdate ? 'default' : 'pointer',
-                opacity: checkingUpdate || checkingPluginUpdate ? 0.55 : 1,
-                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-              },
-            }, checkingUpdate
-              ? (uiLang === 'en' ? 'Checking…' : '检查中…')
-              : (uiLang === 'en' ? 'Check Tela update' : '检查 Tela 更新')),
-            h('button', {
-              type: 'button',
-              title: uiLang === 'en'
-                ? 'Read-only: compare the installed plugin version with the latest npm release'
-                : '只读检查：读取本地插件版本，并与 npm 最新发布比较',
-              onClick: checkPluginUpdate,
-              disabled: checkingUpdate || checkingPluginUpdate,
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12,
-                cursor: checkingUpdate || checkingPluginUpdate ? 'default' : 'pointer',
-                opacity: checkingUpdate || checkingPluginUpdate ? 0.55 : 1,
-                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-              },
-            }, checkingPluginUpdate
-              ? (uiLang === 'en' ? 'Checking…' : '检查中…')
-              : (uiLang === 'en' ? 'Check plugin update' : '检查插件更新')),
-            h('button', {
-              type: 'button',
-              title: uiLang === 'zh' ? '切换到英文 / Switch to English' : '切换到中文 / Switch to Chinese',
-              onClick: () => setUiLang(uiLang === 'zh' ? 'en' : 'zh'),
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
-                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-              },
-            }, uiLang === 'zh' ? 'English' : '中文'),
-            h('button', {
-              type: 'button',
-              title: '查看 Tela 工作台的说明',
-              onClick: () => setHelpModal('guide'),
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
-                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-              },
-            }, '说明文档'),
-            h('button', {
-              type: 'button',
-              title: '模型下载地址：国内 HF 镜像 / 国外 Hugging Face；含 H3-Image 兼容说明',
-              onClick: () => setHelpModal('models'),
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
-                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-              },
-            }, '模型下载'),
-            h('button', {
-              type: 'button',
-              title: '感谢 tela 团队',
-              onClick: () => setHelpModal('thanks'),
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
-                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-              },
-            }, '致谢'),
-            h('button', {
-              type: 'button',
-              title: '重新读取引擎状态、视频库、图片库和超分列表（不会离开当前页签）',
-              onClick: softRefresh,
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                border: '1px solid transparent',
-                background: c.accent,
-                color: 'var(--dsw-alias-label-primary-foreground)',
-              },
-            }, '刷新'),
-            h('button', {
-              type: 'button',
-              title: uiLang === 'en'
-                ? 'Clear the workbench drafts, Person replacement results, and completed/failed Storyboard and upscale records; configuration and generated files are untouched'
-                : '清空工作台里填写的草稿、人物替换结果和已完成/已失败的分镜与超分记录（不会动配置和已生成的文件）',
-              onClick: () => setClearOpen(true),
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                border: '1px solid transparent',
-                background: c.accent,
-                color: 'var(--dsw-alias-label-primary-foreground)',
-              },
-            }, '清空草稿'),
-          ),
-          // Machine telemetry, the way ComfyUI shows it: one compact line.
-          (() => {
-            const sys = state && state.sys
-            if (!sys) return null
-            const gb = (mb) => (mb === null || mb === undefined ? '—' : (mb / 1024).toFixed(1) + 'G')
-            const vramRatio = sys.vramUsedMB && sys.vramTotalMB ? sys.vramUsedMB / sys.vramTotalMB : 0
-            const ramRatio = sys.ramTotalMB ? (sys.ramTotalMB - sys.ramFreeMB) / sys.ramTotalMB : 0
-            const vramTone = vramRatio >= 0.9 ? c.error : vramRatio >= 0.7 ? c.warn : (vramRatio >= 0.15 ? c.brand : c.text)
-            const gpuTone = sys.gpuUtil === null ? c.text : sys.gpuUtil >= 90 ? c.error : sys.gpuUtil >= 60 ? c.warn : sys.gpuUtil >= 10 ? c.brand : c.text
-            const tempTone = sys.gpuTempC === null ? c.text : sys.gpuTempC >= 85 ? c.error : sys.gpuTempC >= 72 ? c.warn : c.text
-            const ramTone = ramRatio >= 0.9 ? c.error : ramRatio >= 0.75 ? c.warn : c.text
-            const cell = (label, value, tone) => h('span', { style: { whiteSpace: 'nowrap' } },
-              h('span', { style: { color: c.text2 } }, label + ' '),
-              h('span', { style: { color: tone || c.text, fontFamily: mono, fontWeight: 600 } }, value))
-            return h('div', {
-              className: 'tw-strip',
-              style: {
-                display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap',
-                fontSize: 11.5, padding: '6px 10px',
-              },
-            },
-            cell('显存', gb(sys.vramUsedMB) + ' / ' + gb(sys.vramTotalMB), vramTone),
-            cell('GPU', sys.gpuUtil === null ? '—' : sys.gpuUtil + '%', gpuTone),
-            cell('温度', sys.gpuTempC === null ? '—' : sys.gpuTempC + '°C', tempTone),
-            cell('内存', gb(sys.ramTotalMB - sys.ramFreeMB) + ' / ' + gb(sys.ramTotalMB), ramTone),
-            h('span', {
-              style: {
-                color: c.text2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                flex: '0 1 auto', minWidth: 0,
-              },
-            }, sys.gpuName || ''),
-            (() => {
-              const info = state && state.imageTools ? state.imageTools : null
-              const enabled = Boolean(info && info.enabled)
-              const checking = Boolean(info && info.checking)
-              const error = info && info.error ? String(info.error) : ''
-              const detail = info && info.errorDetail ? String(info.errorDetail) : error
-              const disabled = busy || checking || !info
-              const label = uiLang === 'en'
-                ? 'DSH local image generation / editing capability'
-                : 'DSH 本地生图 / 改图能力'
-              const switchLabel = uiLang === 'en'
-                ? 'DSH local image generation / editing capability switch'
-                : 'DSH 本地生图 / 改图能力开关'
-              const title = error
-                ? (uiLang === 'en'
-                    ? 'Chat image capability unavailable: ' + detail
-                    : '聊天生图 / 改图能力当前不可用：' + detail)
-                : (enabled
-                    ? (uiLang === 'en'
-                        ? 'Chat image capability is on. Click to turn it off; the engine is not stopped.'
-                        : '聊天生图 / 改图能力当前已开启。点击关闭；不会停止引擎。')
-                    : (uiLang === 'en'
-                        ? 'Chat image capability is off. Click to turn it on; the engine is not started.'
-                        : '聊天生图 / 改图能力当前已关闭。点击开启；不会启动引擎。'))
-              const segmentStyle = {
-                position: 'relative', zIndex: 1, width: 46, padding: '3px 0',
-                textAlign: 'center', fontSize: 12, fontWeight: 600, lineHeight: 1.4, whiteSpace: 'nowrap',
-              }
-              return h('div', {
-                title,
-                style: {
-                  display: 'inline-flex', alignItems: 'center', gap: 8,
-                  marginLeft: 'auto', paddingLeft: 12, borderLeft: '1px solid ' + c.border,
-                  flex: '0 0 auto',
-                },
-              },
-              h('span', {
-                style: {
-                  fontSize: 14, fontWeight: 600, color: error ? c.warn : c.text,
-                  whiteSpace: 'nowrap',
-                },
-              }, label),
-              h('button', {
-                type: 'button',
-                role: 'switch',
-                'aria-checked': enabled,
-                'aria-label': switchLabel + (uiLang === 'en'
-                  ? (enabled ? ', currently on' : ', currently off')
-                  : (enabled ? '，当前已开启' : '，当前已关闭')),
-                onClick: toggleImageTools,
-                disabled,
-                title,
-                style: {
-                  position: 'relative', display: 'inline-flex', alignItems: 'center',
-                  padding: 3, borderRadius: 999, border: '1px solid ' + c.borderStrong,
-                  background: c.layer2, cursor: disabled ? 'default' : 'pointer',
-                  opacity: disabled ? 0.55 : 1, font: 'inherit', boxSizing: 'border-box',
-                },
-              },
-              h('span', {
-                'aria-hidden': true,
-                style: {
-                  position: 'absolute', top: 3, bottom: 3, left: 3,
-                  width: 'calc(50% - 3px)', borderRadius: 999,
-                  background: enabled ? c.ok : c.error,
-                  transition: 'transform .18s ease',
-                  transform: enabled ? 'translateX(0)' : 'translateX(100%)',
-                },
-              }),
-              h('span', {
-                style: Object.assign({}, segmentStyle, {
-                  color: enabled ? 'var(--dsw-alias-bg-base)' : c.text2,
-                }),
-              }, uiLang === 'en' ? 'On' : (enabled ? '已开启' : '开启')),
-              h('span', {
-                style: Object.assign({}, segmentStyle, {
-                  color: enabled ? c.text2 : 'var(--dsw-alias-bg-base)',
-                }),
-              }, uiLang === 'en' ? 'Off' : (enabled ? '关闭' : '已关闭'))))
-            })())
-          })(),
-          h(EngineCard, {
-            engine, busy,
-            onSettings: openSettings,
-            onInstallTela: installTela,
-            installingTela,
-            onPickTela: pickTela,
-            onCancelInstall: cancelInstall,
-            onInstallFfmpeg: installFfmpeg,
-            onCancelFfmpeg: cancelFfmpeg,
-            modelStatus: h(EngineModelBar, {
-              tab, pages: modelPages, engine, busy, workRunning: workInProgress,
-              onSwitch: switchCurrentEngine,
-            }),
-            startControl: currentEnginePageId ? h(EngineStartControl, {
-              key: 'start-' + tab,
-              pageId: currentEnginePageId,
-              functionId: currentFunction ? currentFunction.id : null,
-              pages: modelPages,
-              engine,
-              busy,
-              workRunning: workInProgress,
-              onStart: startEngineFromControl,
-              onChooseVersion: chooseStartFunctionVersion,
-              onConfigure: configureEnginePage,
-              panelRef: panelRootRef,
-            }) : null,
-            startDisabled: !currentEnginePageId,
-            startTitle: tab === 'upscale'
-        ? '超分不需要启动生成引擎；直接选择超分模型版本和源视频或图片即可开始超分'
-              : '当前页签没有可启动的模型；请切到首尾帧 / 参考图 / 分镜剧本 / 人物替换 / 场景替换等功能',
-            utilityTabs,
-            activeTab: tab,
-            onSetTab: (id) => {
-              if (id === tab) return
-              setTab(id)
-            },
-            onStart: () => {
-              if (currentEnginePageId) startEngineAtPage(currentEnginePageId)
-            },
-            onStop: () => run(() => call('POST', '/engine/stop')),
-            onScan: scanTela, scanning,
-            onFree: () => run(async () => {
-              await call('POST', '/free')
-              flash('显存已释放，进程保留；下次出片约 0.5 秒恢复')
-            }),
-            resources: engine.resources || { vramBudget: 'auto', gpuLimit: 100 },
-            vramTotalMB: state && state.sys ? state.sys.vramTotalMB : null,
-            onResources: (patch) => run(async () => {
-              await call('POST', '/resources', patch)
-              flash('已保存，重启引擎后生效', c.warn)
-            }),
-          }),
-          // Tabs and their hint live on ONE card, so the caption belongs to the
-          // navigation instead of floating on the page background below it.
-          h('div', {
-            className: 'tw-card',
-            // Pulled up so the navigation hugs the queue below it (6px instead of
-            // the 16px column rhythm), which reads as "tab bar + its panel".
-            style: { padding: '10px 12px', display: 'grid', gap: 8 },
-          },
-          h('div', { className: 'tw-nav' },
-            h('div', { ref: navScrollRef, className: 'tw-nav-scroll' },
-              tabs.map(([id, label]) => h(ModelNavTab, {
-              key: id, id, label,
-              active: tab === id,
-              pageId: NAV_PAGE_FOR_TAB[id] || null,
-              pageInfo: NAV_PAGE_FOR_TAB[id] ? (modelPages[NAV_PAGE_FOR_TAB[id]] || null) : null,
-              busy, workRunning: workInProgress,
-              onSetTab: (id) => {
-                if (id === tab) return
-                skipNavScrollRef.current = id
-                setTab(id)
-              },
-              onActivate: activateModelVersion,
-              onOpenConfig: () => openModelHome(),
-              onNewVersion: (pageId) => openModelEditor(pageId, '', { startNew: true }),
-              panelRef: panelRootRef,
-              }))),
-            h('button', {
-              type: 'button',
-              className: 'tw-nav-config' + (currentPageNeedsConfig ? ' needs-config' : ''),
-              title: '修改模型配置：模型文件、版本和采样参数',
-              onClick: openModelHome,
-            },
-            h('span', { className: 'tw-nav-config-icon', 'aria-hidden': 'true' },
-              h('svg', {
-                viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none',
-                stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round',
-              },
-              h('path', { d: 'M4 7h8M17 7h3M4 17h3M12 17h8' }),
-              h('circle', { cx: 15, cy: 7, r: 2.4 }),
-              h('circle', { cx: 9, cy: 17, r: 2.4 }))),
-            h('span', { className: 'tw-nav-config-title' }, '修改模型配置'),
-            h('span', { className: 'tw-nav-config-sub' }, '模型文件 · 版本 · 参数'))),
-          h('div', { className: 'tw-nav-hint', title: navHint }, navHint)),
-          tab === 'fl' || tab === 'ref' ? h('div', { style: { display: 'grid', gap: 16 } },
-            currentPageInfo && currentPageInfo.summary && currentPageInfo.summary.kind === 'latent'
-              ? h('div', {
-                  style: {
-                    padding: '10px 12px', borderRadius: 10, border: '1px solid ' + c.borderStrong,
-                    background: c.layer2, display: 'grid', gap: 4, fontSize: 11.5, lineHeight: 1.7,
-                  },
-                },
-                h('div', { style: { color: currentPageInfo.summary.ok ? c.text : c.warn, fontWeight: 600 } },
-        currentPageInfo.summary.ok ? '二采已启用' : '二采尚未配置完整'),
-                !currentPageInfo.summary.ok
-                  ? h('div', { style: { color: c.warn } },
-                      '请先在「修改模型配置」里补全或修正模型文件和采样参数；当前还不能生成。')
-                  : null,
-                h('div', null,
-                  h('span', { style: { color: c.ok, fontWeight: 600, marginRight: 6 } }, '可用'),
-                  '标准 H3 的首尾帧（含文生、首帧、尾帧）和参考图（Ref2VA，含参考图/视频/音频），可搭配 Pika 或其它兼容 LoRA；按模型总步数自由拆分（一采 + 二采 = 总步数）；普通音频生成。'),
-                h('div', null,
-                  h('span', { style: { color: c.error, fontWeight: 600, marginRight: 6 } }, '不可用'),
-        'Pi-H3 1.5（DWD）、人物替换、场景替换、重绘/局部重绘、分窗长视频、文生图/改图、成品超分。'))
-              : null,
-            h('div', {
-              onPaste, onDrop,
-              onDragOver: (event) => event.preventDefault(),
-              style: { display: 'grid', gap: 12 },
-            },
-              form.shots.map((shot, index) => h('div', {
-                key: shot.id + '-block',
-                style: { display: 'grid', gap: 10 },
-              },
-              shotCard(shot, index, tab),
-              shotTasks(shot))),
-              // One add button, at the bottom of the queue: repeating it under
-              // every clip made the list look like it grew another one each time.
-              addBlock(),
-            ),
-          ) : null,
-          tab === 'outputs' ? h('section', {
-            style: {
-              border: '1px solid ' + c.borderStrong, borderRadius: 12, background: c.layer1,
-              boxShadow: '0 1px 3px rgba(0,0,0,0.07)', padding: 16,
-            },
-          },
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 4 } },
-            h('div', { style: { fontSize: 13, fontWeight: 600, color: c.text } },
-              '视频库（' + pageInfo.total + '）'),
-            h('div', { style: { flex: 1 } }),
-            h('button', {
-              type: 'button',
-              onClick: () => run(async () => {
-                await call('POST', '/reveal', { path: (state && state.videoDir) || engine.output })
-              }),
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
-                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-              },
-            }, '打开文件夹')),
-          h('div', { style: { fontSize: 11.5, color: c.text2, marginBottom: 10, fontFamily: mono, wordBreak: 'break-all' } },
-            state && state.videoDir ? '保存位置：' + state.videoDir : ''),
-          h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'nowrap', marginBottom: 10 } },
-            h('button', {
-              type: 'button', disabled: pageSelected < 2,
-              onClick: () => setMergeList(clips.filter((row) => selected[row.path]).map((row) => row.path)),
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, whiteSpace: 'nowrap', flex: '0 0 auto',
-                cursor: pageSelected < 2 ? 'default' : 'pointer',
-                opacity: pageSelected < 2 ? 0.55 : 1,
-                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-              },
-            }, '合并所选'),
-            h('button', {
-              type: 'button', disabled: pageSelected === 0,
-              onClick: () => askDelete(Object.keys(selected)),
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, whiteSpace: 'nowrap', flex: '0 0 auto',
-                cursor: pageSelected === 0 ? 'default' : 'pointer',
-                opacity: pageSelected === 0 ? 0.55 : 1,
-                border: '1px solid ' + c.error, background: 'transparent', color: c.error,
-              },
-            }, '删除本页选中'),
-            h('button', {
-              type: 'button', disabled: pageSelected === 0,
-              onClick: () => setSelected({}),
-              style: {
-                padding: '5px 12px', borderRadius: 8, fontSize: 12, whiteSpace: 'nowrap', flex: '0 0 auto',
-                cursor: pageSelected ? 'pointer' : 'default',
-                opacity: pageSelected ? 1 : 0.55,
-                border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-              },
-            }, '取消选中'),
-            h('div', {
-              style: { marginLeft: 6, fontSize: 11.5, color: c.text2, whiteSpace: 'nowrap', flex: '0 0 auto' },
-            }, '本页选中 ' + pageSelected + ' 条')),
-          clips === null
-            ? h('div', { style: { fontSize: 12, color: c.text2 } }, '读取中…')
-            : clips.length
-              ? h('div', null,
-                h('div', { style: { overflowX: 'auto' } },
-                  h('div', {
-                    style: {
-                      minWidth: 1030, display: 'grid', gridTemplateColumns: '26px 1fr 60px 92px 86px 72px 104px 470px',
-                      gap: 10, padding: '6px 0', borderBottom: '1px solid ' + c.borderStrong,
-                      fontSize: 11, color: c.text2, fontWeight: 600,
-                    },
-                  },
-                  h('input', {
-                    type: 'checkbox',
-                    checked: clips.length > 0 && clips.every((row) => selected[row.path]),
-                    onChange: (event) => {
-                      if (!event.target.checked) { setSelected({}); return }
-                      const next = {}
-                      for (const row of clips) next[row.path] = true
-                      setSelected(next)
-                    },
-                  }),
-                  h('span', null, '文件名'),
-                  h('span', { style: { textAlign: 'right' } }, '时长'),
-                  h('span', { style: { textAlign: 'right' } }, '分辨率'),
-                  h('span', { style: { textAlign: 'right' } }, '种子'),
-                  h('span', { style: { textAlign: 'right' } }, '大小'),
-                  h('span', { style: { textAlign: 'right' } }, '保存时间'),
-                  h('span', { style: { textAlign: 'right' } }, '操作')),
-                  clips.map((file) => h('div', {
-                    key: file.path,
-                    style: {
-                      minWidth: 1030, display: 'grid', gridTemplateColumns: '26px 1fr 60px 92px 86px 72px 104px 470px',
-                      gap: 10, alignItems: 'center', padding: '5px 0',
-                      borderTop: '1px solid ' + c.border, fontSize: 12, color: c.text2,
-                    },
-                  },
-                  h('input', {
-                    type: 'checkbox',
-                    checked: Boolean(selected[file.path]),
-                    onChange: () => toggleSelected(file.path),
-                  }),
-                  h('span', {
-                    title: file.path,
-                    style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: mono, color: c.text },
-                  }, file.name),
-                  h('span', { style: { textAlign: 'right', whiteSpace: 'nowrap', fontFamily: mono } },
-                    file.probe && file.probe.duration ? file.probe.duration.toFixed(1) + 's' : '—'),
-                  h('span', { style: { textAlign: 'right', whiteSpace: 'nowrap', fontFamily: mono } },
-                    file.probe && file.probe.width ? file.probe.width + '×' + file.probe.height : '—'),
-                  // Seed comes from the library index: it is what makes a clip
-                  // reproducible, so it belongs in the table.
-                  h('span', {
-                    title: file.meta && file.meta.seed ? '种子 ' + file.meta.seed : '没有种子记录',
-                    style: { textAlign: 'right', whiteSpace: 'nowrap', fontFamily: mono },
-                  }, file.meta && file.meta.seed ? file.meta.seed : '—'),
-                  h('span', { style: { textAlign: 'right', whiteSpace: 'nowrap' } },
-                    (Math.round(file.bytes / 1024 / 102.4) / 10) + ' MB'),
-                  h('span', { style: { textAlign: 'right', whiteSpace: 'nowrap', fontSize: 11 } },
-                    new Date(file.at).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })),
-                  h('div', { style: { display: 'flex', gap: 6, justifyContent: 'flex-end' } },
-                    h('button', {
-                      type: 'button',
-                      onClick: () => setPlaying({
-                        name: file.name,
-                        url: API + '/clip?path=' + encodeURIComponent(file.path),
-                        saved: true,
-                        path: file.path,
-                      }),
-                      style: {
-                        padding: '6px 10px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
-                        border: '1px solid ' + c.borderStrong, background: c.layer1, color: c.text,
-                      },
-                    }, '播放'),
-                    h('button', {
-                      type: 'button',
-                      onClick: () => run(async () => { await call('POST', '/reveal', { path: file.path }) }),
-                      style: {
-                        padding: '6px 10px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
-                        border: '1px solid ' + c.border, background: 'transparent', color: c.text2,
-                        whiteSpace: 'nowrap',
-                      },
-                    }, '在文件夹中打开'),
-                    h('button', {
-                      type: 'button',
-                      onClick: () => continueFromFrame(file.path, 'fl'),
-                      title: '提取这条视频的最后一帧，在首尾帧功能新建一个镜头并填成首帧',
-                      style: {
-                        padding: '5px 8px', borderRadius: 8, fontSize: 11.5, cursor: 'pointer',
-                        border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-                        whiteSpace: 'nowrap',
-                      },
-                    }, '续首尾帧'),
-                    h('button', {
-                      type: 'button',
-                      onClick: () => continueFromFrame(file.path, 'ref'),
-                      title: '提取这条视频的最后一帧，在参考图页新建一个镜头并填成参考图 1',
-                      style: {
-                        padding: '5px 8px', borderRadius: 8, fontSize: 11.5, cursor: 'pointer',
-                        border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-                        whiteSpace: 'nowrap',
-                      },
-                    }, '续参考图'),
-                    h('button', {
-                      type: 'button',
-                      onClick: () => askDelete([file.path]),
-                      style: {
-                        padding: '6px 10px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
-                        border: '1px solid ' + c.error, background: 'transparent', color: c.error,
-                        whiteSpace: 'nowrap',
-                      },
-                    }, '删除'))))),
-                pager)
-              : h('div', { style: { fontSize: 12, color: c.text2 } },
-                '还没有保存的视频。生成完成后点击「保存」，即可在这里查看。')) : null,
-      tab === 'images' ? imageLibraryView() : null,
-        tab === 'feature' || tab === 'feature_ref' ? storyboardView() : null,
-      tab === 'image' ? imageView('text') : null,
-      tab === 'imgedit' ? imageView('edit') : null,
-      tab === 'redraw' ? imageView('redraw') : null,
-      tab === 'upscale' ? upscaleView() : null,
-      tab === 'scene' ? sceneView() : null,
-          tab === 'remake' ? remakeView() : null,
-          tab === 'logs' ? h('pre', {
-            style: {
-              margin: 0, padding: 16, borderRadius: 12, fontSize: 11.5, lineHeight: 1.5,
-              background: c.layer1, border: '1px solid ' + c.border, color: c.text2,
-              fontFamily: mono, whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: 520, overflow: 'auto',
-            },
-          }, log.length ? log.join('\n') : '（引擎未启动）') : null,
+          studioPage(),
         ),
         presetForm ? h('div', {
           key: 'preset-modal',
@@ -15412,8 +18299,8 @@ const normalizeRefSlots = (refs, limit) => {
         h('div', {
           style: { padding: '8px 10px', borderRadius: 8, background: c.layer2, fontSize: 12, color: c.text2, lineHeight: 1.7 },
         },
-        h('div', { style: { color: c.text, fontWeight: 600 } }, '这里只保存 tela.exe'),
-        h('div', null, '模型文件、模型目录和扫描都在页签栏右侧的「修改模型配置」里设置。')),
+            h('div', { style: { color: c.text, fontWeight: 600 } }, '这里只保存 tela.exe'),
+            h('div', null, '模型文件在「模型配置」里设置。')),
         h('div', { style: { display: 'grid', gap: 5, fontSize: 12, color: c.text2 } },
           h('span', { style: { color: c.text, fontWeight: 600 } }, 'tela.exe'),
           h('div', { style: { display: 'flex', gap: 8 } },
@@ -15501,6 +18388,8 @@ const normalizeRefSlots = (refs, limit) => {
         }) : null,
         modelConfigHome ? h(ModelConfigHomeModal, {
           pages: modelPages,
+          initialPageId: modelConfigHomePage,
+          onPageSelect: setModelConfigHomePage,
           workRunning: workInProgress,
           busy,
           onClose: () => setModelConfigHome(false),
@@ -15523,8 +18412,14 @@ const normalizeRefSlots = (refs, limit) => {
           fromHome: Boolean(modelEditor.returnHome),
           onClose: () => {
             const returnHome = Boolean(modelEditor.returnHome)
+            const editorPageId = modelEditor.pageId
             setModelEditor(null)
-            if (returnHome) setModelConfigHome(true)
+            if (returnHome) {
+              setModelConfigHomePage(MODEL_PAGES.some((item) => item.id === editorPageId)
+                ? editorPageId
+                : (MODEL_PAGE_FOR_TAB[tab] || MODEL_PAGES[0].id))
+              setModelConfigHome(true)
+            }
           },
           onChanged: refresh,
           onSaved: (text, tone) => flash(text, tone || c.ok),
@@ -15605,6 +18500,108 @@ const normalizeRefSlots = (refs, limit) => {
           onConfirm: confirmImageDeleteNow,
           onCancel: () => setPendingImageDelete(null),
         }) : null,
+        studioEngineFull ? h('div', {
+          key: 'studio-engine-full',
+          className: 'tw-panel-overlay',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': uiLang === 'en' ? 'Tela engine' : 'Tela 引擎',
+          style: { background: 'rgba(0,0,0,0.55)', zIndex: 10000, display: 'grid', placeItems: 'center', padding: 18 },
+          onClick: (event) => { if (event.target === event.currentTarget) setStudioEngineFull(false) },
+        },
+        h('section', {
+          style: {
+            width: 'min(760px, 100%)', maxHeight: '100%', overflowY: 'auto', overflowX: 'hidden',
+            boxSizing: 'border-box', background: c.layer1, border: '1px solid ' + c.borderStrong,
+            borderRadius: 16, boxShadow: '0 24px 70px rgba(0,0,0,.38)', padding: 14,
+            display: 'grid', gap: 10, alignContent: 'start',
+          },
+        },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+          h('div', { style: { fontSize: 14, fontWeight: 600, color: c.text } },
+            engine.detected && !engine.detected.exe
+              ? (uiLang === 'en' ? 'Install Tela' : '安装 Tela')
+              : (uiLang === 'en' ? 'Install / repair Tela' : '安装 / 修复 Tela')),
+          h('div', { style: { flex: 1 } }),
+          h('button', {
+            type: 'button',
+            onClick: () => {
+              setStudioEngineFull(false)
+              openSettings()
+            },
+            style: {
+              padding: '5px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
+              border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
+            },
+          }, uiLang === 'en' ? 'Engine settings' : '引擎设置'),
+          h('button', {
+            type: 'button',
+            onClick: () => setStudioEngineFull(false),
+            style: {
+              padding: '5px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
+              border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
+            },
+          }, uiLang === 'en' ? 'Close' : '关闭')),
+        h(EngineCard, {
+          engine, busy,
+          installOnly: true,
+          earlyStopJob: activeEarlyStopJob,
+          onCancelEarlyStop: (id) => run(async () => {
+            await call('POST', '/discard', { id })
+            flash(uiLang === 'en' ? 'Requested cancellation of the early-stop handoff' : '已请求取消早停接力', c.warn)
+          }),
+          onPreviewEarlyStop: (job) => playEarlyStopPreview(job),
+          onContinueEarlyStop: continueEarlyStopJob,
+          onSettings: openSettings,
+          onInstallTela: installTela,
+          installingTela,
+          onPickTela: pickTela,
+          onCancelInstall: cancelInstall,
+          onInstallFfmpeg: installFfmpeg,
+          onCancelFfmpeg: cancelFfmpeg,
+          modelStatus: h(EngineModelBar, {
+            tab, pages: modelPages, engine, busy, workRunning: workInProgress,
+            onSwitch: switchCurrentEngine,
+          }),
+          startControl: currentEnginePageId ? h(EngineStartControl, {
+            key: 'studio-start-' + tab,
+            pageId: currentEnginePageId,
+            functionId: currentFunction ? currentFunction.id : null,
+            pages: modelPages,
+            engine,
+            busy,
+            workRunning: workInProgress,
+            onStart: startEngineFromControl,
+            onChooseVersion: chooseStartFunctionVersion,
+            onConfigure: configureEnginePage,
+            panelRef: panelRootRef,
+          }) : null,
+          startDisabled: !currentEnginePageId,
+          startTitle: tab === 'upscale'
+            ? '超分不需要启动生成引擎；选择超分模型版本和源文件即可开始，TaoMate 还需要提示词，参考图可选'
+            : '当前模式没有可启动的模型；请切到首尾帧 / 参考图 / 分镜剧本 / 人物替换 / 场景替换等功能',
+          utilityTabs,
+          activeTab: tab,
+          onSetTab: (id) => {
+            setStudioEngineFull(false)
+            if (id !== tab) setTab(id)
+          },
+          onStart: () => {
+            if (currentEnginePageId) startEngineAtPage(currentEnginePageId)
+          },
+          onStop: () => run(() => call('POST', '/engine/stop')),
+          onScan: scanTela, scanning,
+          onFree: () => run(async () => {
+            await call('POST', '/free')
+            flash('显存已释放，进程保留；下次出片约 0.5 秒恢复')
+          }),
+          resources: engine.resources || { vramBudget: 'auto', gpuLimit: 100 },
+          vramTotalMB: state && state.sys ? state.sys.vramTotalMB : null,
+          onResources: (patch) => run(async () => {
+            await call('POST', '/resources', patch)
+            flash('已保存，重启引擎后生效', c.warn)
+          }),
+        }))) : null,
       )
     }
 
@@ -15805,12 +18802,12 @@ const normalizeRefSlots = (refs, limit) => {
         }
       }
       const prefix = uiLang === 'en'
-        ? 'DSH local image generation / editing capability: '
-        : 'DSH 本地生图 / 改图能力：'
+        ? 'DSH image generation/editing: '
+        : 'DSH生图/改图：'
       const suffix = uiLang === 'en' ? ' · Open' : ' · 查看'
       const title = uiLang === 'en'
-        ? 'Tela Workbench image tools: ' + (info.errorDetail || error) + ' Click to open Tela Workbench; the switch is at the right of the hardware status row.'
-        : 'Tela 工作台生图 / 改图能力：' + (info.errorDetail || error) + '点击打开 Tela 工作台；开关在顶部显存 / GPU 状态行右侧。'
+        ? 'Tela Workbench image tools: ' + (info.errorDetail || error) + ' Click to open Tela Workbench; the switch is at the top right of the workbench, left of Refresh.'
+        : 'Tela 工作台生图 / 改图能力：' + (info.errorDetail || error) + '点击打开 Tela 工作台；开关在工作台顶部右侧（「刷新」左边）。'
       return h('div', {
         style: { display: 'flex', justifyContent: 'flex-start', padding: '4px 2px 0' },
       }, h('button', {

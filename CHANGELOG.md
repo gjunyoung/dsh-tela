@@ -2,6 +2,88 @@
 
 Notable user-visible changes to Tela Workbench. English and Chinese sections are provided for each release.
 
+## v1.8.0 — 2026-12-30
+
+### English
+
+#### Workbench shell and libraries
+
+- Reworked the workbench into a single Tela shell: **Workbench / Videos / Images** navigation on the left; VRAM/GPU caps, the DSH image gen/edit switch, Refresh, Clear draft, the language toggle, and **More** on the right; and a toolbar with the **Mode** and **Model** selectors, **Model configuration**, the system metrics, and the engine start/stop button.
+- **More** now holds the read-only Tela and plugin update checks, **Engine settings**, **Engine log**, **Documentation**, **Model downloads**, and **Credits**. The former top-level **Engine log** tab and the engine card were removed; engine logs are available only under **More**. Missing-tela/ffmpeg notices now appear in a top notice bar with **Engine settings** and **Install Tela / Install / repair**; the compact install window closes automatically after installing Tela, choosing an existing `tela.exe`, or installing ffmpeg.
+- Video and image libraries use the studio card layout. Video cards show a play tile, one line of metadata (duration, resolution, seed when recorded, size, and date), and compact right-side actions: **Continue from last frame**, **Continue reference**, a folder icon with tooltip, and **Delete**. Empty libraries explain how to save results.
+- The Reference page now shows nine labelled reference slots in a 3×3 grid. Image edit keeps two base reference inputs and adds an **Add input** button up to the page limit; old drafts with nine empty cells collapse back to two. TaoMate-RefVSR optional reference images also use two base inputs plus **Add input** (up to nine), and its prompt area offers a **Pure HD upscale** button that fills a generic upscale prompt. Empty asset slots read **Drop / paste** and only **Choose** opens the file dialog; the Reference page accepts PNG/JPEG/WebP images and MP4/MOV/WebM videos.
+- Redraw now defaults to denoise 1.0 (old drafts using the previous 0.65 default migrate; manually chosen values are preserved). Generating audio stays the default, old automatic-audio drafts migrate, and the obsolete prompt and footer hints were removed from the image pages.
+- Shortened the English header labels to **VRAM**, **GPU**, and **DSH image gen/edit** so the English header fits on one row at the default main-panel width instead of wrapping onto an extra row; the full descriptions remain in the hover titles.
+
+#### Engine reliability
+
+- Stopping the engine now waits for the tela process to exit (and for an adopted engine's port to close) before a replacement can start, with a short settle for VRAM release. This prevents a stop-and-start or a function switch from racing the old engine for its port and VRAM.
+- Image edit and Redraw start their serve engines with `--preload-codecs off`. This avoids Tela 0.6.2's reference-loading host-RAM guard failing on 32 GB machines while the 32B text encoder is held in host RAM. It is an automatic workaround for upstream tela#512 (not merged at release time) and needs no user action.
+
+#### Same-resolution early-stop handoff
+
+- Added **Same-resolution early-stop handoff** to each First/Last frame and Reference clip card, with an optional **Early-stop step k** field. It is limited to H3 `standard` and `pika` single-clip FL/Ref versions; Pi-H3 DWD, two-stage (`latent`) versions, Storyboards, and custom long-video windows are not supported.
+- The handoff runs two `tela render` CLI passes because `tela serve` denies `--stop-after-step`. Pass 1 writes the step-k latent to a temporary safetensors file with `--stop-after-step k`; pass 2 continues from that file with `--canvas` and `--resume-step k` to the final video. Both passes repeat the same model version, LoRA/quantization, prompt, first/last frames, references and audio references, size, frames, seed, sampler/schedule, CFG, and shift. This requires a Tela build whose `render` command supports `--stop-after-step`, `--resume-step`, and `--stop-preview` (verified on Tela 0.6.0).
+- Pass 1 also adds `--stop-preview <cache>/early-stop-previews/<id>.mp4`, so Tela decodes the step-k x0 into a small confirmation video. This adds one VAE decode; a missing preview does not fail the handoff. The preview is a cache file, not a saved output, and is not added to the Video library.
+- While a handoff is queued, running, or waiting, its task row shows the status, the pass, and an **Early-stop handoff k/N** fact, with **Pass-1 preview** when available, **Continue pass 2** while waiting, and **Cancel** while it can be canceled. The engine stays stopped and engine start plus new upscales remain blocked. The preview is served by `GET /early-stop-preview?id=` while the job record exists, removed when the task is discarded, and stale preview files older than 24 hours are pruned at plugin startup. Job state includes `pass` and `previewReady`.
+- After pass 1 completes, the handoff pauses in a `waiting` state and keeps its exclusive GPU reservation. Pass 2 starts only after **Continue pass 2** (`POST /early-stop/continue`); waiting time is excluded from the elapsed time. While waiting, engine start and new upscales remain blocked. The task row uses an indeterminate progress bar plus pass text while Tela renders, shows 50% while waiting, and 100% when finished, replacing the earlier fake stage jumps.
+- k defaults to half the total steps when left blank. Standard H3 totals come from the configured schedule (the steps count, or the Sigma list length minus one); Pika H3 uses Tela's default six-step ladder. k must be between 1 and total-1.
+- The job requires the generation engine to be stopped and the current FL/Ref version to pass the existing model-config check. While a handoff is queued, running, or waiting, engine start and new upscales are blocked; while an upscale is running, the handoff cannot be submitted.
+- The output video is written directly to the video output folder and appears as saved in the shot's task list, whose facts include "Early-stop handoff k/N"; queued, running, and waiting handoffs can be canceled from the task row. The temporary latent is deleted after the handoff ends. This path saves directly and does not use the global auto-save toggle.
+- For generated audio, the same seed is repeated so the audio state can continue exactly. If the Reference page uses locked/forced reference audio, the job keeps that source audio instead of continuing generated audio.
+- `POST /jobs` accepts `earlyStopEnabled: true` and an optional `earlyStopStep`; the old serve path still handles normal jobs. `POST /early-stop/continue` resumes a waiting handoff.
+
+#### TaoMate-RefVSR 2K upscale
+
+- Added the `taomate` upscale model-version kind for **TaoMate-RefVSR 2K**. Its version requires a Ref2VA checkpoint, Qwen3-VL 32B text encoder, H3 video VAE, H3 audio VAE, a latent upsampler, and at least one LoRA (the TaoMate adapter).
+- The upsampler is recognized by `spatial_residual.*` tensor keys in its safetensors header, not by filename or folder; candidate scanning still finds filename-matching upsamplers under `latent_upscale_models`. Model validation requires at least one LoRA; when LoRAs are present but none of their filenames contain `adapter`, `TaoMate`, or `RefVSR`, it adds a warning (not an error) to confirm the LoRA is the TaoMate adapter. INT4/NVFP4 main models require LoRA apply mode `branch`, while INT8 can use `fold`.
+- The Upscale page accepts only video sources for TaoMate and adds a required **Prompt** field and up to 9 optional **Reference images** (1–4 recommended). References are uploaded to the input folder and mapped in order to `<Picture 1>`…; multiple source videos can be queued with the same prompt and references. The source selection and upload controls are video-only.
+- Jobs use the existing upscale queue, and the task list shows newest jobs first; they are refused while a serve engine or an early-stop handoff is using the GPU. They run `tela render` with the Ref2VA stack, TaoMate adapter LoRA, `--latent-upscaler <upsampler>:x2`, `--spark on`, the source video as `--canvas`, each reference as `--ref`, the prompt via `--prompt @file`, and an explicit seed. The path is fixed ×2 with a two-step Euler refinement and locked source audio; Tela treats the video as a 24 fps H3 canvas and aligns frame counts to 17k+5. No source images and no per-job scale control.
+- Output files use the `_refvsr2x` suffix and are saved directly to the video folder; completed jobs appear in the upscale task list.
+- Weights: TaoMate-RefVSR `adapter.safetensors` (about 2.48 GB) and `upsampler.safetensors` (about 1.4 GB) from https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR, suggested under `model\loras\TaoMate-RefVSR\` and `model\latent_upscale_models\TaoMate-RefVSR\`. The regular H3 Ref2VA base stack is also required. Tela added native TaoMate-RefVSR support in 0.5.24; the plugin targets Tela 0.6.x and does not upgrade an existing Tela 0.6.2 install.
+- The upstream project declares its weights for academic research and demonstration only, with no commercial use; read its license before use.
+- The in-app **More → Model downloads** page now lists TaoMate-RefVSR and the model guide tables describe the new stack and mode. The RelayVSR/SeedVR2 path is unchanged.
+
+### 中文
+
+#### 新的工作台外壳
+
+- 工作台改为单一 Tela 外壳：左侧是「工作台 / 视频库 / 图片库」导航；右侧是显存/GPU 上限、DSH 生图/改图开关、刷新、清空草稿、语言切换和「更多」；下方工具栏提供模式选择、模型选择、模型配置、系统读数和引擎启动/停止按钮。
+- 「更多」包含检查 Tela 更新、检查插件更新、引擎设置、引擎日志、说明文档、模型下载和致谢。原来顶部的「引擎日志」页签和旧引擎卡片已移除，引擎日志现在只在「更多」里；缺少 tela.exe 或 ffmpeg 时顶部会显示环境提示条，安装入口和精简后的安装窗口在那里打开，安装 Tela、选择已有 tela.exe 或安装 ffmpeg 成功后窗口会自动关闭。
+- 视频库和图片库改成工作室卡片。视频卡片显示播放方块、单行元数据（时长、分辨率、有记录时的种子、大小和日期）以及右侧紧凑操作：续首尾帧、续参考图、带提示的文件夹图标和删除；空列表会说明如何保存结果。
+- 参考图页现在是 3×3 共 9 个带标签的参考格；图生图保留 2 个基础参考输入框并用「添加输入框」增加，旧草稿的 9 个空槽会收回到 2 个。TaoMate-RefVSR 的可选参考图也使用 2 个基础输入框加「添加输入框」（最多 9 个），提示词区有「纯高清放大」按钮填入通用放大提示。空素材槽显示「拖入 / 粘贴」，只有「点击选择」会打开文件选择框；参考图页支持 PNG/JPEG/WebP 图片和 MP4/MOV/WebM 视频。
+- 重绘默认降噪改为 1（旧草稿里 0.65 的默认值会自动迁移，手动其它值保留）；音频默认生成音频（旧自动值会迁移），图片页底部旧的提示文案已去掉。
+- 英文界面的顶栏标签缩短为 **VRAM**、**GPU** 和 **DSH image gen/edit**，默认主面板宽度下不再多占一行；完整说明保留在悬停提示里。
+
+#### 引擎可靠性
+
+- 停止引擎现在会等待 tela 进程退出（以及接管引擎的端口释放）后再允许启动新引擎，并留出短暂的显存释放时间，避免停止后立即启动或切换功能时新旧进程争用端口和显存。
+- 图生图和重绘的 serve 引擎改用 `--preload-codecs off` 启动，避免 Tela 0.6.2 在 32GB 内存机器上把 32B 文本编码器常驻主机内存时，参考图加载被主机内存门槛拒绝。这是针对上游 tela#512（发布时尚未合并）的自动绕过，无需手动设置。
+
+#### 同分辨率早停接力
+
+- 首尾帧和参考图的每个片段卡片新增「同分辨率早停接力」复选框和可选的「早停步数 k」。只支持 H3 `standard` 和 `pika` 单段首尾帧 / 参考图版本；Pi-H3 DWD、二采、分镜剧本和自定义长视频分窗不可用。
+- 因为 `tela serve` 不允许 `--stop-after-step`，早停接力跑两段 `tela render` 命令行：第 1 段用 `--stop-after-step k` 把第 k 步 latent 写到临时 safetensors 文件，第 2 段在你确认后用 `--canvas <temp.safetensors> --resume-step k` 续跑剩余步数并输出最终视频。两段重复同样的模型版本、LoRA / 量化、提示词、首帧/尾帧、参考素材和参考音频、尺寸、帧数、种子、采样器/调度、CFG 和 shift。这要求 Tela 的 `render` 命令支持 `--stop-after-step`、`--resume-step` 和 `--stop-preview`（已在 Tela 0.6.0 上确认）。
+- 第 1 段还追加 `--stop-preview <cache>/early-stop-previews/<id>.mp4`，让 Tela 把第 k 步的 x0 解码成一个小的确认预览视频。这会多一次 VAE 解码；预览缺失不会让接力失败。预览是缓存文件，不是保存的成片，也不会进入视频库。
+- 早停接力排队、运行或等待时，片段的任务行会显示状态、阶段和「早停接力 k/N」信息，可用时提供「第 1 段预览」，等待时提供「继续第 2 段」，可取消时提供「取消」。引擎保持停止，启动引擎和新的超分都会被阻止。预览由 `GET /early-stop-preview?id=` 提供，在任务记录存在期间可查看；放弃任务时删除，插件启动时清理超过 24 小时的旧预览文件。任务状态新增 `pass` 和 `previewReady`。
+- 第 1 段完成后，任务进入 `waiting` 状态继续保留显卡独占；点「继续第 2 段」（`POST /early-stop/continue`）才启动第 2 段，等待时间不计入耗时。等待期间仍不能启动引擎或开始新超分。渲染中的任务行使用流动进度条加阶段文字，等待确认时显示 50%，完成后显示 100%，不再用假的阶段百分比。
+- k 留空时默认取总步数的一半。标准 H3 的总步数来自已配置的调度方案（步数，或 Sigma 列表长度减一）；Pika H3 使用 Tela 默认的六步阶梯。k 必须在 1 到 总步数-1 之间。
+- 使用前必须停止生成引擎，当前首尾帧 / 参考图版本也必须通过现有的模型配置检查。早停接力排队、运行或等待期间会阻止启动引擎和新的超分；有超分正在运行时也不能提交早停接力。
+- 成片直接写入视频输出目录，并在该片段的任务列表中显示为已保存，任务行带「早停接力 k/N」信息；排队、运行或等待中的早停接力可从任务行取消；临时 latent 在接力结束后删除。这条路径直接保存，不走全局自动保存开关。
+- 生成音频时两段使用同一个种子，使音频状态可以精确续接；参考图页若使用锁定/强制沿用参考原声，则保留该原声，不按生成音频续接。
+- `POST /jobs` 接受 `earlyStopEnabled: true` 和可选的 `earlyStopStep`；原来的 serve 路径仍处理普通任务。`POST /early-stop/continue` 用于继续处于等待确认状态的早停接力。
+
+#### 超分页的 TaoMate-RefVSR 2K
+
+- 超分模型版本新增 `taomate` 类型（**TaoMate-RefVSR 2K**）。该版本需要 Ref2VA 主模型、Qwen3-VL 32B 文本编码器、H3 视频 VAE、H3 音频 VAE、潜空间放大器，以及至少一个 LoRA（TaoMate adapter）。
+- 放大器按 safetensors 头里的 `spatial_residual.*` 张量键识别，不看文件名或所在文件夹；候选扫描仍会在 `latent_upscale_models` 下查找文件名匹配的放大器。模型校验要求至少一个 LoRA；已配置 LoRA 但文件名都不含 `adapter`、`TaoMate` 或 `RefVSR` 时会给出警告（不阻止保存），提醒确认这是 TaoMate adapter。INT4 / NVFP4 主模型上的 LoRA 必须使用 `branch`，INT8 可以使用 `fold`。
+- 当前超分版本是 TaoMate 时，超分页只接受视频源，并增加必填的「提示词」和最多 9 个可选「参考图」槽（建议 1–4 张）。参考图上传到输入文件夹，按顺序对应 `<Picture 1>`…；多个源视频可共用同一份提示词和参考图排队。源文件选择和上传控件都只接受视频。
+- 任务使用现有超分队列，任务列表按创建时间倒序（新任务在上）；serve 引擎或早停接力占用显卡时拒绝执行。任务通过 `tela render` 运行，传入 Ref2VA 栈、TaoMate adapter LoRA、`--latent-upscaler <upsampler>:x2`、`--spark on`、作为 `--canvas` 的源视频、逐张 `--ref`、`--prompt @file` 和显式种子。固定 ×2、2 步 Euler 精修并锁定源音频；Tela 把视频当作 24 fps H3 画布，帧数对齐到 17k+5。不支持图片源，也没有逐任务倍率控制。
+- 输出文件名带 `_refvsr2x` 后缀，直接保存到视频文件夹；完成后出现在超分任务列表。
+- 权重：TaoMate-RefVSR 的 `adapter.safetensors`（约 2.48 GB）和 `upsampler.safetensors`（约 1.4 GB），来自 https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR；建议分别放在 `model\loras\TaoMate-RefVSR\` 和 `model\latent_upscale_models\TaoMate-RefVSR\`。还需要常规 H3 Ref2VA 基础模型栈。Tela 0.5.24 加入原生 TaoMate-RefVSR 支持；本插件面向 Tela 0.6.x，不会升级本地的 0.6.2 安装。
+- 上游项目声明其权重仅供学术研究和演示、禁止商用；使用前请阅读其许可说明。
+- 「更多」→「模型下载」已增加 TaoMate-RefVSR 条目，模型指南表格也补充了这套模型栈和模式。RelayVSR / SeedVR2 路径保持不变。
+
 ## v1.7.1 — 2026-12-27
 
 ### English

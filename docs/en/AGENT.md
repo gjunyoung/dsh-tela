@@ -14,16 +14,16 @@ The UI uniformly calls model configuration pages "features"; internal code, conf
 ## 1. What this plugin does
 
 Brings local `tela` (the C++/CUDA inference engine for MiniMax-H3 / H3-Image / Ideogram 4.6) into DSH:
-install/detect the engine, manage model versions per feature (explicit absolute paths + LoRA + parameters), start the engine, submit First/Last frame / Reference / Tela storyboard / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale jobs, save finished clips and images, and manage the Video library and Image library.
+install/detect the engine, manage model versions per feature (explicit absolute paths + LoRA + parameters), start the engine, submit First/Last frame / Reference / Tela storyboard / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale (including TaoMate-RefVSR 2K) and same-resolution early-stop handoff jobs, save finished clips and images, and manage the Video library and Image library.
 
 UI entry points: the "Tela" icon in the left sidebar opens the main panel; the "Tela Workbench" button at the top of the conversation opens the same workbench in the right sidebar through `sidebarRight.openTab('tela-workbench')`. Registering the right-side tab type depends on the client plugin injecting `sidebarRightTabs` and `sidebarRight` (see "UI entry points and the right sidebar" in `DETAIL.md`).
 
-The UI supports switching between Chinese and English: the top bar button toggles between `English` / `中文` and affects only the plugin panel, not DSH's language setting (do not call `locale.setLocale`); the left sidebar name is fixed to `Tela`. The language choice is stored in `localStorage['tela-workbench.lang.v1']`, and the English copy dictionary is embedded in `client.js` as `EN_DICT`; Chinese errors/status returned by the Host also go through the same translation pipeline (exact match + dynamic rules + fragment fallback), while filenames and paths are protected from rewriting.
+The UI supports switching between Chinese and English: the language button at the top right of the panel toggles between `English` / `中文` and affects only the plugin panel, not DSH's language setting (do not call `locale.setLocale`); the left sidebar name is fixed to `Tela`. The language choice is stored in `localStorage['tela-workbench.lang.v1']`, and the English copy dictionary is embedded in `client.js` as `EN_DICT`; Chinese errors/status returned by the Host also go through the same translation pipeline (exact match + dynamic rules + fragment fallback), while filenames and paths are protected from rewriting.
 
 In the English UI, new jobs' default filenames use English prefixes (`first-last-frame-`, `reference-`, `storyboard-`, `person-replacement-`, `scene-replacement-`, `long-video-`, `last-frame-`), while the Chinese UI uses `首尾帧-` / `参考图-` / `分镜-` / `人物替换-` / `场景替换-` / `长视频-` / `尾帧-`; grouping/identifying jobs by name also recognizes the legacy prefixes `person-swap-` / `scene-change-` / `换人-` / `换场景-`. Relevant requests pass the current `lang` or default `name` to the Host, and the Host also names intermediate frames/merged files according to that language.
 
 **Can already be done automatically**: downloading and installing tela (mirror-first, automatic retries for stalled chunks, reuse of verified cached archives), automatically installing ffmpeg/ffprobe, downloading cache directories, extracting the last frame, and merging videos.
-**Still requires manual user action**: downloading model weights (the top bar's "Model downloads" and `MODELS.md` provide domestic/international links), and selecting model files for a new version in the feature's "Modify configuration".
+**Still requires manual user action**: downloading model weights (**More → Model downloads** and `MODELS.md` provide domestic/international links), and selecting model files for a new version in the feature's **Model configuration**.
 
 Side effects for the user (consent must be obtained first):
 - Starting the engine uses VRAM and 10–20 GB of RAM and keeps the GPU fully loaded for several minutes
@@ -31,6 +31,7 @@ Side effects for the user (consent must be obtained first):
 - Writes the profile configuration `%DSH_PROFILE_DIR%\tela-workbench.json`
 - Deleting finished clips really deletes files from disk
 - Storyboards render 1–64 shots serially on one engine and may run for a long time
+- Same-resolution early-stop handoff and upscales (including TaoMate-RefVSR 2K) start independent `tela render` child processes, requiring the serve engine to be stopped and exclusive GPU access; early-stop handoff writes a temporary latent (removed afterwards) and a pass-1 preview cache (viewable while the job record exists), and files older than 24 hours are pruned at plugin startup
 
 ---
 
@@ -53,7 +54,7 @@ Based on the user-selected **`<tela installation folder>`** (default example `D:
 | Service port | `127.0.0.1:8765` (`TELA_WORKBENCH_PORT` overrides) |
 | Panel API prefix | `/api/tela-workbench` |
 
-The plugin injects the child process environment: `TELA_MODELS=<model directory>`, `COMFYUI_MODELS=<comfyDir>` when a ComfyUI directory is set, `TELA_CACHE=<cache directory>`, and `TELA_SPILL_DIR=<spill directory>`, and prepends `<installation folder>\bin` to `PATH` (tela on Windows finds ffmpeg/ffprobe through PATH; currently targets 0.6.1, with storyboards requiring 0.6.0+).
+The plugin injects the child process environment: `TELA_MODELS=<model directory>`, `COMFYUI_MODELS=<comfyDir>` when a ComfyUI directory is set, `TELA_CACHE=<cache directory>`, and `TELA_SPILL_DIR=<spill directory>`, and prepends `<installation folder>\bin` to `PATH` (tela on Windows finds ffmpeg/ffprobe through PATH; currently targets 0.6.2, with storyboards requiring 0.6.0+).
 
 Without tela, the working directory falls back to `tela-workbench` under the profile; once tela is detected, it automatically switches to the installation folder.
 
@@ -70,11 +71,12 @@ Run `tela --version` on the candidates; the first successful one is selected and
 
 Environment detection is only responsible for finding tela / ffmpeg and reading their versions. Model availability is determined by explicit file validation for each feature version (`GET /model-config?page=<id>` or `modelPages` in `/state`):
 
-- Each version must have the required roles (checkpoint, text encoder, video VAE, audio VAE; DWD versions use DWD Adapter instead of video VAE; the Upscale feature uses upscaler + upscalerVae)
+- Each version must have the required roles (checkpoint, text encoder, video VAE, audio VAE; DWD versions use DWD Adapter instead of video VAE; RelayVSR / SeedVR2 upscales use upscaler + upscalerVae; TaoMate-RefVSR 2K upscales use checkpoint (Ref2VA), text encoder, video VAE, audio VAE, latentUpscaler, and at least one LoRA)
 - Files must use absolute paths, exist, and have readable safetensors headers
 - Clearly wrong roles cannot be bypassed through confirmation; files with unrecognizable roles can be confirmed with a checkbox
+- A TaoMate-RefVSR 2K latent upscaler is validated by the `spatial_residual.*` tensor keys in its safetensors header, not by filename or folder and not by requiring a `latent_upscale_models` parent; the LoRA should be the TaoMate adapter (`adapter.safetensors`, strength 1.0 recommended); at least one LoRA is required, and when LoRAs exist but none of their filenames contain `adapter` / `TaoMate` / `RefVSR`, validation only adds a warning and saving remains allowed (confirm no other LoRA was selected by mistake); LoRAs on INT4 / NVFP4 main models must use `branch`, while INT8 may use `fold`
 - Migrated versions also carry `migrationPending` and require the user to check a confirmation
-- Currently targets tela 0.6.1; storyboards require 0.6.0+; below 0.5.20 → parameters may not match, so upgrade first
+- Currently targets tela 0.6.2; storyboards require 0.6.0+; below 0.5.20 → parameters may not match, so upgrade first
 
 ### 3.3 Verify the service
 
@@ -148,8 +150,9 @@ Each feature version stores its text encoder path separately. H3 video features 
 ### Upscale weights
 
 - Model weights can be placed in any directory; upscale files can be entered directly as paths or selected from scanned model-directory candidates
-- An Upscale version stores the absolute paths of `upscaler` and `upscalerVae` separately; submission validates that their scales match
-- RelayVSR's scale is stored in the checkpoint: 2x weights can only be paired with a 2x VAE; RelayVSR or SeedVR2 can be configured for Upscale
+- RelayVSR / SeedVR2 versions store the absolute paths of `upscaler` and `upscalerVae` separately; submission validates that their scales match
+- RelayVSR's scale is stored in the checkpoint: 2x weights can only be paired with a 2x VAE; Upscale can be configured with RelayVSR, SeedVR2, or TaoMate-RefVSR 2K
+- TaoMate-RefVSR 2K: `TaoLiveAIGC/TaoMate-RefVSR` → `adapter.safetensors` (about 2.48 GB; place in `model\loras\TaoMate-RefVSR\` as the required LoRA, strength 1.0 recommended) and `upsampler.safetensors` (about 1.4 GB; place in `model\latent_upscale_models\TaoMate-RefVSR\` as `latentUpscaler`); also needs a Ref2VA main model, Qwen3-VL 32B text encoder, Video VAE, and Audio VAE. Complete links are in `docs/MODELS.md`. Tela 0.5.24+ natively supports it; this plugin targets Tela 0.6.x and does not upgrade an existing Tela 0.6.2 installation. Use `branch` for LoRAs on INT4 / NVFP4 main models; INT8 may use `fold`. **The upstream project declares the weights for academic research and demonstration only, with no commercial use; read its license notes before use.**
 
 ### Acceleration LoRA (optional)
 
@@ -174,6 +177,7 @@ Pi-H3 1.5 (DWD) also requires a DWD Adapter: `Lakonik/pi-H3` → `pi_h3_1_5_4ste
 - When migrating legacy presets, the finder recursively scans the tela and ComfyUI model roots and selects common files for each feature; files that cannot be found remain in the corresponding version and trigger errors until the user corrects them
 - Legacy preset files themselves are not modified; they are migration sources, not runtime configuration
 - In Tela 0.5.22+, multipart requests to `/v1/videos` prioritize the form fields `audio` / `audios` as audio reference assets. All of the plugin's video entry points share `submitJob`; the audio mode is sent through the `options` field (such as `audio=generate`) and audio assets are uploaded through `ref`; do not change the audio mode back to the `audio` field
+- A TaoMate-RefVSR 2K latent upscaler may live in any folder and is validated by weight contents, but candidate scanning only looks for filename matches under `latent_upscale_models`. Its upscale submission also requires the serve engine to be stopped.
 
 ---
 
@@ -186,7 +190,7 @@ The configuration lives in `%DSH_PROFILE_DIR%\tela-workbench.json`; each feature
   "id": "v...",
   "name": "Pika H3",
   "kind": "standard",
-  "files": { "checkpoint": "", "textEncoder": "", "videoVae": "", "audioVae": "", "imageVae": "", "dwdAdapter": "", "upscaler": "", "upscalerVae": "" },
+  "files": { "checkpoint": "", "textEncoder": "", "videoVae": "", "audioVae": "", "imageVae": "", "dwdAdapter": "", "latentUpscaler": "", "upscaler": "", "upscalerVae": "" },
   "loras": [{ "path": "", "strength": 1, "apply": "fold" }],
   "params": { "sampler": "euler", "steps": "", "cfg": "", "knots": "", "shift": "", "spark": "on" },
   "confirmations": {},
@@ -204,11 +208,13 @@ Related APIs:
 - `/engine/start` or `/engine/ensure`: `{ page, versionId? }`; uses the feature's active version; model configuration errors return `MODEL_CONFIG_INVALID` and structured details
 - `GET /image-tools` / `POST /image-tools { enabled }`: read / set the DSH local image generation and editing switch; enabling checks both `image` and `imgedit`
 
-Legacy `presets\*.txt` can still be read by the legacy `/preset-config` / `/preset-save` compatibility endpoints, but the new UI does not call them; the legacy global `textEncoder` field is used only for migration. The current UI is: a version dropdown next to the tab + a three-level "Modify configuration" dialog (feature → version → files/parameters); the DWD Adapter is shown in configuration and checked during engine preflight. Model version names are required and must be unique on the same page.
+Legacy `presets\*.txt` can still be read by the legacy `/preset-config` / `/preset-save` compatibility endpoints, but the new UI does not call them; the legacy global `textEncoder` field is used only for migration. The current UI is: a **Model** dropdown on the toolbar + a three-level **Model configuration** dialog (feature → version → files/parameters); the DWD Adapter is shown in configuration and checked during engine preflight. Model version names are required and must be unique within the same feature.
 
 Version renaming rules: `Pika FL2VA` / `Pika Ref2VA` automatically become `Pika H3`, `pi-H3 DWD` becomes `Pi H3`, and user-defined version names are kept.
 
 A fresh installation writes an empty configuration directly (`schemaVersion: 2`, each feature's `versions` is empty) without pre-creating placeholder model versions; only legacy configurations need migration.
+
+A TaoMate-RefVSR 2K upscale version has `kind: "taomate"`; its `files` use `checkpoint`, `textEncoder`, `videoVae`, `audioVae`, and `latentUpscaler`, and `loras` contains at least one TaoMate adapter.
 
 ### Text to image / Image edit split and local image tools
 
@@ -227,7 +233,7 @@ A fresh installation writes an empty configuration directly (`schemaVersion: 2`,
 - Custom windowing applies only to page=fl and page=ref. The Host's `window-options.js` converts the fields into Tela `options` entries `window-frames=…`, `window-overlap=…`, `window-blend=…`, and `window-rope=…`; window frames must be a positive integer, overlap must be a non-negative integer, and the blend mode is validated against Tela syntax. DWD and two-stage (latent) versions do not support windowing and are rejected by both the client and Host. Reference images, videos, and audio apply to every window (Tela's `:wN` per-window scoping is not implemented).
 - Windowing does not change the prompt shape: FL2VA still emits one timeline and Ref2VA still uses the six-part format, with no per-window `||` segments; `/prompt` no longer clamps either FL2VA or Ref2VA `seconds` to 60.
 - The First/Last frame timeline layout, duration, and windowing convention, the Reference duration and windowing convention, together with the storyboard's Tela shots / single `[Shot 1]` per shot / `chain` continuation convention, are fixed plugin workflow conventions and do not masquerade as official H3 requirements; they are shown separately in the prompt management details.
-- `GET /state` returns `promptProfiles`; `GET /prompt-profiles` can also read them; `POST /prompt-profiles/save { profiles[] }` saves the full Skill list. Both the main prompt area and the storyboard page open "Manage Expansion Skills…" from the bottom of the Expansion Skill menu; the manager structure is "feature tabs → Skill list → Skill details".
+- `GET /state` returns `promptProfiles`; `GET /prompt-profiles` can also read them; `POST /prompt-profiles/save { profiles[] }` saves the full Skill list. Both the main prompt area and the Storyboard modes open "Manage Expansion Skills…" from the bottom of the Expansion Skill menu; the manager structure is "feature tabs → Skill list → Skill details".
 - The current selection is still switched with the Expansion Skill button next to AI expand, and only each group's `profileId` is stored in `localStorage['tela-workbench.prompt-prefs.v1']`. Video-mode expansion prose is fixed to official English and no longer follows the UI language or language requirements in the selected Skill; quoted narration, dialogue, signage, and on-screen text remain verbatim in their original language; `mode=format` does not apply Skill content, but follows the same fixed conventions for the current feature.
 
 ---
@@ -253,10 +259,14 @@ A fresh installation writes an empty configuration directly (`schemaVersion: 2`,
 | `windowEnabled` | Optional on the First/Last frame and Reference pages; true enables custom long-video windowing |
 | `windowFrames` / `windowOverlap` | Window frames / overlap frames; required when windowing is enabled, as a positive integer / non-negative integer; Tela snaps and converts them |
 | `windowBlend` / `windowRope` | Tela window blend mode (for example `warmup:4:5`) and window RoPE (`local` / `global`) |
+| `earlyStopEnabled` | Optional; when `true` or the string `'true'`, this `POST /jobs` uses same-resolution early-stop handoff (only `page=fl/ref` `standard` / `pika` single-clip versions) instead of serve |
+| `earlyStopStep` | Optional early-stop step k; blank uses half the total steps, and an explicit value must be an integer from `1..totalSteps-1`; only used when early-stop handoff is enabled |
 
 Audio rules for the Reference page (`page=ref`): when there is exactly one reference video, that video has sound, and there is no extra audio, `auto` submits `forced`; otherwise it submits `generate`. If an explicit `forced` does not meet these conditions, the request returns 400 with an explanation. `none` and `generate` are submitted as-is.
 
 Current UI audio defaults: First/Last frame and Storyboards offer only `generate` / `none`, with `generate` as the default (an `auto` in old First/Last frame drafts loads as `generate`); Reference defaults to `auto`; Person replacement / Scene replacement always submit `forced`. The Host still accepts `auto` from legacy callers: the Reference page resolves it by the rules above, while non-Reference pages treat it as `generate` (including when extra audio is present). All Host submissions for video entry points send the audio mode through `options` and never send a multipart `audio` field.
+
+Early-stop handoff: when `earlyStopEnabled` is `true` or `'true'`, `POST /jobs` enters the two-pass CLI early-stop handoff instead of serve; the other fields follow First/Last frame / Reference and may include `earlyStopStep` (blank allowed). It requires `page` to be `fl` / `ref`, the current version `kind` to be `standard` / `pika`, `windowEnabled` to be off, a nonempty prompt, and the serve engine to be stopped; it cannot coexist with queued/running upscales. See section 10 for details.
 
 Reference numbering and the prompt manifest: Tela numbers images, videos, and extra audio separately starting from 1; audio built into reference videos occupies `<Audio N>` first, and extra audio follows. UI input slot numbers are not Tela tags; each filled slot displays "Slot N → reference tag". The extra audio section is collapsed by default and is not shown when there is no extra audio; it expands only after clicking "Add extra audio". Once expanded, it states which numbers the reference videos already occupy and the tag of the first extra audio below. Audio built into reference videos and extra audio use different tags, and the transcription rules explicitly require not defaulting the first extra audio below to `<Audio 1>`. `/prompt` accepts `refItems` / `audioItems` (including `slot`, `slotIndex`) and `audioMode`, passes the manifest to the model, and before returning validates nonexistent tags, leftover UI wording, and new dialogue tags misused in `forced` mode; these checks occur only in "Format prompt" / AI expand actions, and prompt syntax is not checked when submitting a job. `/clip-meta` returns the video's `hasAudio`.
 
@@ -275,7 +285,7 @@ Reference numbering and the prompt manifest: Tela numbers images, videos, and ex
 
 ## 8. Tela storyboards (current implementation)
 
-- Two new tabs, **Storyboard · First/Last frame** and **Storyboard · Reference**, use the current FL2VA and Ref2VA model versions respectively. Drafts are stored per pipeline in `localStorage['tela-workbench.storyboard.v1']` under `fl` / `ref`; the old `tela-workbench.long.v1` is no longer read and is removed on first load.
+- **Storyboard · First/Last frame** and **Storyboard · Reference** are two modes that use the current FL2VA and Ref2VA model versions respectively. Drafts are stored per pipeline in `localStorage['tela-workbench.storyboard.v1']` under `fl` / `ref`; the old `tela-workbench.long.v1` is no longer read and is removed on first load.
 - A form has shared output settings (name, aspect ratio, MP, audio `generate`/`none`, base seed) and 1–64 shots. Each shot supports `prompt`, `seconds`, `chain`, `first`, `last`, `refs[]`, `seed`, `cfg`, `promptNeg`, and `refmod`. Tela seeds a shot from base seed + shot index unless the shot overrides it; an explicit first frame overrides chain.
 - Storyboard AI:
   - `POST /storyboard/plan { pipeline: 'fl2va'|'ref2va', idea, targetSeconds?, promptProfileId?, language? }` uses the configured DSH chat model and the `long` Expansion Skill to produce `{shots:[{prompt,seconds,chain}]}` in one pass, up to 64 shots. `targetSeconds` only guides shot count/durations; it is not written to Tela shots.
@@ -285,8 +295,8 @@ Reference numbering and the prompt manifest: Tela numbers images, videos, and ex
 - Submission:
   - `POST /storyboard/jobs { page: 'fl'|'ref', name, source, size, audio, seed, shots[] }`. The Host validates the shots and builds Tela shots with `frames` snapped to 24fps `17n+5`, `chain`, optional `seed`/`cfg`/`prompt_neg`/`refmod`, `ref`, `first_frame`, and `last_frame`; per-shot media is read into data URIs. The whole job is submitted to Tela `/v1/videos` as multipart with the `shots` JSON and top-level `size`, `frames=73`, `seed`, and `options` (audio mode), without a top-level prompt.
   - Tela renders the shots in order on one engine, chains the previous shot's final frame by default, and concatenates the result. The plugin does not submit clips separately, extract frames, or save intermediate clips. There is no plugin-side 5–362 frame or 15-second limit; Tela's per-shot frame rules apply.
-  - Job records include `kind: 'storyboard'`, `shotsCount`, and `storyboardPipeline`; `/state`, SSE, and `/events` expose them. The Storyboard page filters the shared job panel by kind and pipeline.
-  - Clear draft calls `POST /jobs/clear { kind: 'storyboard' }` to hide completed/failed storyboard records on both Storyboard pages; running or queued storyboard jobs stay, and generated files are not deleted.
+  - Job records include `kind: 'storyboard'`, `shotsCount`, and `storyboardPipeline`; `/state`, SSE, and `/events` expose them. Storyboard modes filter the shared job panel by kind and pipeline.
+  - Clear draft calls `POST /jobs/clear { kind: 'storyboard' }` to hide completed/failed storyboard records on both Storyboard modes; running or queued storyboard jobs stay, and generated files are not deleted.
   - Storyboard rendering requires Tela 0.6.0 or newer; Tela 0.5.26's new multi-shot HTTP path could fall back to the default preset between shots, which was fixed in Tela 0.6.0.
   - Latent two-stage versions do not support storyboards: the UI warns and disables submission, and the Host rejects them. DWD versions are left to Tela validation. Custom windows remain specific to single long clips on the First/Last frame and Reference pages and are not combined with storyboards.
   - Removed the `/long-video/plan`, `/long-film/start`, and `/long-film/cancel` routes, the `longFilm` state and segment runner, and the old dynamic prompt writer. The generic `/concat` merge remains.
@@ -299,12 +309,14 @@ Reference numbering and the prompt manifest: Tela numbers images, videos, and ex
 - `POST /extract-last-frame { path }`: extracts the real last frame to `input\尾帧-<time>-<original name>.png`
 - "Continue from last frame" / "Continue reference" in the Video library/saved jobs: creates a new shot at the **top** of the corresponding queue (with the first frame or reference image 1), switches pages, and scrolls to the top
 - `POST /concat { paths[] }`: only allows files in the output directory; merges in the given order; the result is `长视频-MMDD-HHmm.mp4`, with copy first and re-encode on failure; returns `{ path, name, mode }`
-- Unified player: all playback goes through `/clip?path=...` (unsaved temporary results use `/preview?id=...`); `/file` and `/open-presets` have been removed. The player first fetches the complete video/audio into a Blob and hands playback to native `<video controls>` / `<audio controls>`, so click/drag seeking no longer depends on streamed Range/cache state. Loading, media errors, and retry are handled in `VideoModal`, and switching items remounts the player
+- Unified player: all playback goes through `/clip?path=...` (unsaved temporary results use `/preview?id=...`; an early-stop pass-1 preview uses `/early-stop-preview?id=...`); `/file` and `/open-presets` have been removed. The player first fetches the complete video/audio into a Blob and hands playback to native `<video controls>` / `<audio controls>`, so click/drag seeking no longer depends on streamed Range/cache state. Loading, media errors, and retry are handled in `VideoModal`, and switching items remounts the player
 - The Video library pagination endpoint `/outputs` includes `probe` and `meta` (the index record)
 
 ---
 
-## 10. Upscale
+## 10. Upscale and same-resolution early-stop handoff
+
+### Upscale: RelayVSR / SeedVR2
 
 - A separate `tela render` process, not inside `tela serve`
 
@@ -313,11 +325,43 @@ tela render -i <source video> --upscaler <absolute weight path>:x<scale>:vae=<ve
 ```
 
 - While the main engine is running, `POST /upscale` returns 409; a leftover render also returns 409
-- The model and VAE come from the current version of the "Upscale" feature and are selected in the Upscale feature's "Modify configuration". Scales must match (RelayVSR x2 with Flash VAE x2, etc.)
+- RelayVSR / SeedVR2 models and VAEs come from the current version of the "Upscale" feature and are selected in the Upscale feature's **Model configuration**. Scales must match (RelayVSR x2 with Flash VAE x2, etc.)
 - The version is validated before submission; unconfirmed migration/missing files return a preflight error instead of being queued first
 - Output is `<source name>_upscale<N>x.mp4`; the UI truncates overly long source names to 28 characters; name collisions get `_2`
 - Failure/cancellation deletes the partial output; state is stored in `<installation folder>\tela-upscale-run.json`, so leftover processes are recognized after the plugin reloads
 - The task list is ordered newest first by creation time; running, queued, completed, failed, and recovered tasks share this order
+
+### TaoMate-RefVSR 2K
+
+- Accepts video sources only; the Upscale page requires a **Prompt** and allows up to 9 **Reference images** (optional; 1–4 recommended; PNG / JPEG / WebP). References are uploaded to `input` and passed as `--ref` in order, mapping to `<Picture 1>`…; multiple source videos share the same prompt and references in the queue
+- Version roles: Ref2VA main model, Qwen3-VL 32B text encoder, Video VAE, Audio VAE, latent upscaler, and at least one LoRA. The main model filename must be recognizable as Ref2VA; the latent upscaler is recognized by `spatial_residual.*` weights and does not require a specific folder; the user provides the TaoMate adapter LoRA, and at least one is required; when LoRAs exist but none of their filenames contain `adapter` / `TaoMate` / `RefVSR`, validation only adds a warning and does not block saving; use `branch` for LoRAs on INT4 / NVFP4 main models, while INT8 may use `fold`
+- Jobs use the existing upscale queue, and the task list is ordered newest first by creation time; a serve engine or an early-stop handoff using the GPU returns 409, and new upscales are rejected while a handoff is queued/running
+- Command:
+
+```
+tela render --checkpoint <Ref2VA> --quant text=auto --quant vae-video-dec=<...>
+           --video-vae <...> --video-vae-decode <...> --audio-vae <...> --text-encoder <...>
+           --lora none --lora <TaoMate adapter>
+           --latent-upscaler <upsampler>:x2 --spark on --canvas <source video>
+           [--ref <image> ...] --prompt @<prompt file> --seed <explicit seed> -o <output>.mp4
+```
+
+- Fixed ×2 with a two-step Euler refinement and locked source audio; Tela treats the video as a 24 fps H3 canvas and snaps frames to `17k+5`; no source-image support and no per-job scale/step control
+- Output is `<source name>_refvsr2x.mp4` (source names truncated to 28 characters, collisions get `_2`); written directly to the video output folder. Tela 0.5.24+ natively supports it; this plugin targets Tela 0.6.x and does not upgrade an existing Tela 0.6.2 installation. See `MODELS.md` for weights and license (upstream declares academic research and demonstration only, with no commercial use)
+
+### Same-resolution early-stop handoff
+
+- The entry exists only inside First/Last frame / Reference single-clip cards, not as a separate page; Storyboard modes do not have it
+- Only `page=fl` / `ref` with `kind=standard` / `pika`, and mutually exclusive with `windowEnabled`. For `standard`, total steps come from `scheduleMode=steps` (`steps`) or `scheduleMode=sigma` (Sigma list length minus one, at least 2); `pika` uses Tela's default 6 steps. A blank `k` uses `floor(totalSteps/2)`; an explicit value must be `1..totalSteps-1`; the UI disables the option when the total is invalid
+- The current version must pass the model-config check (otherwise `MODEL_CONFIG_INVALID`); submission requires the serve engine to be stopped and no queued/running upscales, image jobs, or serve jobs; while a handoff is queued, running, or waiting for confirmation, engine start/switching and new upscales are blocked
+- Two CLI passes (`tela render`): the command shape matches a normal First/Last frame / Reference submission; both passes use the same runtime preset, model version files and LoRAs, prompt, first/last frames, references (including reference audio), size, frames, and seed, and repeat sampler/schedule, CFG, shift, and other version parameters. LoRAs are applied after `--lora none`
+  - Pass 1 adds `--stop-after-step k --stop-preview <cache>/early-stop-previews/<id>.mp4 -o <cache>/render-jobs/<id>/early-stop.safetensors`
+  - Pass 2 adds `--canvas <that latent> --resume-step k -o <video output folder>/<name>.mp4`
+- After pass 1 the job enters `waiting`, keeps the latent/prompt under `render-jobs/<id>` and the pass-1 preview, and keeps its exclusive GPU reservation; pass 2 starts only through `POST /early-stop/continue` (the UI's **Continue pass 2**). Waiting time is excluded from `elapsed_s`; `/discard` while waiting cancels, cleans the temporary directory, marks the job failed, and keeps the pass-1 preview. While waiting, engine start and new upscales are still blocked
+- The pass-1 preview is generated by `--stop-preview` decoding the step-k x0 and is a cache video; `GET /early-stop-preview?id=` serves it while the job record exists, and it is not added to the Video library. It is removed when the task is discarded, and files older than 24 hours are pruned at plugin startup
+- Audio: generated audio uses the same seed in both passes; if the Reference page resolves to `forced` (locked/reference source audio), that source audio is kept rather than continued as generated audio
+- Output is written directly to the video output folder and index; the task row shows `Early-stop handoff k/N`, the pass (`pass x/2`), and Saved; queued, running, and waiting early-stop handoffs can be canceled from the task row; once pass 1 is done, the task row can open the pass-1 preview and shows **Continue pass 2** while waiting. The temporary latent/directory is removed afterwards; the global auto-save switch does not apply. Active passes show an indeterminate progress bar and stage text; waiting shows 50% and completion shows 100%, with no fake stage percentages
+- `POST /jobs` carries `earlyStopEnabled` / `earlyStopStep`; `/state` jobs carry `earlyStop` (`{ step, totalSteps }`), `pass`, and `previewReady`, and their status can be `waiting`; `POST /early-stop/continue` with an `id` releases a waiting handoff (non-waiting jobs return 409). Requires a Tela `render` that supports `--stop-after-step` / `--resume-step` / `--stop-preview` (verified on Tela 0.6.0)
 
 ---
 
@@ -325,14 +369,14 @@ tela render -i <source video> --upscaler <absolute weight path>:x<scale>:vae=<ve
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `spawn ENOENT` | tela.exe not found | One-click install or select the exe in "Engine settings"; if needed, call `POST /scan` |
-| `MODEL_CONFIG_INVALID` | The feature version is missing files, a file role is wrong, or migration is unconfirmed | Open the feature's "Modify configuration" and fix/confirm according to the returned `details` |
-| Cannot see the model file you want to choose | The directory to scan has not been added, or the file is not in the subdirectory for its role | Add the ComfyUI directory at the top of Model configuration and click "Rescan", or paste the path directly in the version configuration and click "Choose file" |
-| Stays in `starting` for a long time after launch | First-time weight loading | Wait 30–120 seconds; check Engine logs |
+| `spawn ENOENT` | tela.exe not found | Click **Install Tela / Install / repair** on the top notice bar, or select the exe under **More → Engine settings**; if needed, call `POST /scan` |
+| `MODEL_CONFIG_INVALID` | The feature version is missing files, a file role is wrong, or migration is unconfirmed | Open the feature's **Model configuration** and fix/confirm according to the returned `details` |
+| Cannot see the model file you want to choose | The directory to scan has not been added, or the file is not in the subdirectory for its role | Add the ComfyUI directory at the top of the Model configuration window and click "Rescan", or paste the path directly in the version configuration and click "Choose file" |
+| Stays in `starting` for a long time after launch | First-time weight loading | Wait 30–120 seconds; check **More → Engine log** |
 | Rendering is extremely slow | Insufficient VRAM / model too large | Switch to INT4, or set the VRAM/GPU limits (restart to apply) |
 | Submission returns 409 | The engine is not started/loading, or switching is not allowed while a job is running | The client calls ensure automatically; wait for the current job to finish before switching; do not change the active version while jobs are running |
 | Missing text encoder warning | The current version has no text encoder configured or has a disallowed one | Select a Qwen3-VL 32B file in the version configuration; smaller encoders require a Plato Key |
-| Storyboard submission says the engine and page model differ | The engine is not using this storyboard page's model version | Return to the storyboard page and click "Start current feature engine"; submit after it is ready |
+| Storyboard submission says the engine and page model differ | The engine is not using this storyboard mode's model version | Return to the storyboard mode, start the engine with the toolbar's **Start engine** button, and submit after it is ready |
 | Storyboard job reports checkpoint not found or a missing default preset | Tela 0.5.26's new multi-shot HTTP endpoint could fall back to the default preset between shots | Upgrade Tela to 0.6.0 or newer; storyboards require 0.6.0+ |
 | Storyboard AI prompt fails validation | The model did not output the complete H3 structure | Retry or simplify the idea after the automatic repair; check that the selected storyboard Skill does not demand output outside the H3 structure |
 | No visible change after Continue from last frame / Continue reference | The new shot is at the top of the list, and the view was scrolled down | The new version scrolls to the top automatically; look for the notice at the top |
@@ -341,10 +385,15 @@ tela render -i <source video> --upscaler <absolute weight path>:x<scale>:vae=<ve
 | `local file paths are not allowed over HTTP for 'audio'` | Tela 0.5.22+ treats the multipart `audio` field as audio material | Use the fixed plugin version; video jobs should pass the audio mode via `options`, not the `audio` form field |
 | `video VAE decoder not found: ...\minimax_h3_video_vae_int8_convrot.safetensors` | The engine did not receive an explicit `--video-vae-decode` and fell back to Tela's own flat model directory | Update the plugin; a video version needs a valid `videoVae`, which the plugin passes to both the encoder and decoder |
 | Image edit reports `video VAE encoder not found` | The `imgedit` version has not selected a video VAE | Select an H3 video VAE in the model version under "Image edit"; the Image VAE cannot replace it |
+| Early-stop handoff says the model version is unsupported / cannot be combined with custom windows | The current version is DWD or two-stage, the total step count is invalid, or custom windows are enabled | Switch to a standard H3 / Pika H3 single-clip version, fill in a valid schedule, and turn off custom long-video windows; Storyboard modes have no early-stop entry |
+| Early-stop handoff says the engine is running / an upscale is using the GPU | Early-stop handoff requires stopping the serve engine and exclusive GPU access | Stop the generation engine from the clip card or toolbar; wait for running or queued upscales to finish before submitting |
+| TaoMate configuration reports a missing LoRA / not a spatial-residual upscaler | The upscale version has no TaoMate adapter LoRA, or the latent upscaler lacks `spatial_residual.*` weights | Add `adapter.safetensors` as a LoRA (use `branch` on INT4 / NVFP4 main models) and select `upsampler.safetensors` as the latent upscaler |
+| TaoMate configuration check warns that LoRA filenames contain none of adapter / TaoMate / RefVSR | LoRAs exist, but no filename indicates that it is the TaoMate adapter | This is a warning and saving is still allowed; confirm the file is TaoMate's `adapter.safetensors` (strength 1.0 recommended) |
+| TaoMate upscale reports that only videos can be upscaled | An image source was selected | TaoMate supports video sources only; use a RelayVSR / SeedVR2 version for images |
 
 ---
 
-## 12. Known limitations (Tela 0.6.1)
+## 12. Known limitations (Tela 0.6.2)
 
 - `tela serve` does not provide upscaling; Upscale must use a separate render
 - `/v1/videos` does not accept local paths; assets must be uploaded as multipart
@@ -353,7 +402,8 @@ tela render -i <source video> --upscaler <absolute weight path>:x<scale>:vae=<ve
 - The Reference and First/Last frame features each use their own current version; the old notice that determined the pipeline by preset name has been removed, and the feature summary shows whether the engine is currently using the same configuration
 - Storyboards support both FL2VA and Ref2VA. Latent two-stage versions are unsupported and DWD versions are validated by Tela; custom windows for single long clips remain limited to the First/Last frame and Reference pages.
 - External audio tracks (specifying a piece of music as the video's audio track) are not supported by the HTTP API; reference audio is only used as a voice-timbre reference
-- Upscale can be configured with RelayVSR or SeedVR2; model and VAE scales must match
+- Upscale can be configured with RelayVSR, SeedVR2, or TaoMate-RefVSR 2K; RelayVSR / SeedVR2 model and VAE scales must match; TaoMate accepts video sources only, uses a fixed ×2 with two-step Euler refinement, and has no image-source support or per-job scale control
+- Same-resolution early-stop handoff supports only H3 standard / Pika H3 single-clip First/Last frame and Reference jobs; Pi-H3 DWD, two-stage versions, Storyboards, and custom windows are not available; like upscaling it requires the serve engine to be stopped and exclusive GPU access; after pass 1 it pauses for confirmation while keeping its exclusive GPU slot, and pass 2 runs only after confirmation; active passes show an indeterminate bar and stage text; the task row provides the pass, the pass-1 preview, and Continue/Cancel; the result is saved directly (the auto-save switch does not apply). A plugin reload loses the waiting job record
 - First/Last frame and Reference custom windowing is not supported on DWD or two-stage (latent) versions; `average` / `warmup` also require a 0-history sampler.
 
 ---
@@ -365,9 +415,11 @@ tela render -i <source video> --upscaler <absolute weight path>:x<scale>:vae=<ve
 3. While idle, submit a minimal job directly (`size=320x576`, `frames=5`, no images) → the client calls `/engine/ensure` first, and after the job finishes, wait for `engine.status === 'ready'`
 4. `POST /save` → the file appears in `output` and is visible in the Video library `/outputs`
 5. Click "Continue from last frame" in the Video library → a new shot with a first frame appears at the top of the First/Last frame feature
-6. Run a storyboard on each page: enter an idea → generate with AI or add shots manually → check per-shot fields → submit `/storyboard/jobs` → wait for Tela to render the shots in order and confirm there is one final video
+6. Run a storyboard in each mode: enter an idea → generate with AI or add shots manually → check per-shot fields → submit `/storyboard/jobs` → wait for Tela to render the shots in order and confirm there is one final video
 7. Try switching the feature version/deleting while a job is running → returns 409 and the job is unaffected
 8. `POST /engine/stop` → VRAM is released
+9. Stop the serve engine, then tick early-stop handoff in a First/Last frame or Reference card and submit a short job → the task row shows `Early-stop handoff k/N` and the pass; after pass 1 the job waits for confirmation and the preview can be opened; click **Continue pass 2** to finish, the result appears directly in the Video library / `output\video`, and the temporary directory is cleaned up
+10. Configure a TaoMate-RefVSR 2K upscale version and confirm `validation.ok`, then submit a video job with the engine stopped → output ends with `_refvsr2x` and appears in the upscale task list after completion; confirm the required prompt and reference-image behavior in advance
 
 ## 14. Local testing and release
 

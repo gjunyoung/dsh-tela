@@ -12,16 +12,16 @@
 ## 1. 这个插件做什么
 
 把本地 `tela`（MiniMax-H3 / H3-Image / Ideogram 4.6 的 C++/CUDA 推理引擎）接进 DSH：
-安装/探测引擎、按功能管理模型版本（显式绝对路径 + LoRA + 参数）、启动引擎、提交首尾帧 / 参考图 / Tela 分镜剧本 / 文生图 / 图生图（H3-Image 或 Ideogram 4.6）/ 重绘 / 人物替换 / 场景替换 / 超分任务、保存成片和图片、管理视频库和图片库。
+安装/探测引擎、按功能管理模型版本（显式绝对路径 + LoRA + 参数）、启动引擎、提交首尾帧 / 参考图 / Tela 分镜剧本 / 文生图 / 图生图（H3-Image 或 Ideogram 4.6）/ 重绘 / 人物替换 / 场景替换 / 超分（含 TaoMate-RefVSR 2K）和同分辨率早停接力任务、保存成片和图片、管理视频库和图片库。
 
 界面入口：左侧边栏「Tela」图标打开主面板；对话顶部「Tela 工作台」按钮通过 `sidebarRight.openTab('tela-workbench')` 在右侧边栏打开同一个工作台。右侧页签类型注册依赖客户端插件注入 `sidebarRightTabs` 与 `sidebarRight`（详见 `DETAIL.md` 的「界面入口与右侧边栏」）。
 
-界面支持中英文切换：顶栏按钮在 `English` / `中文` 间切换，只影响插件面板，不修改 DSH 的语言设置（不要调用 `locale.setLocale`）；左侧边栏名称固定为 `Tela`。语言选择存 `localStorage['tela-workbench.lang.v1']`，英文文案字典内嵌在 `client.js` 的 `EN_DICT`；宿主返回的中文错误/状态也会经过同一套翻译（精确匹配 + 动态规则 + 片段回退），文件名和路径受保护不改写。
+界面支持中英文切换：面板顶部右侧的语言按钮在 `English` / `中文` 间切换，只影响插件面板，不修改 DSH 的语言设置（不要调用 `locale.setLocale`）；左侧边栏名称固定为 `Tela`。语言选择存 `localStorage['tela-workbench.lang.v1']`，英文文案字典内嵌在 `client.js` 的 `EN_DICT`；宿主返回的中文错误/状态也会经过同一套翻译（精确匹配 + 动态规则 + 片段回退），文件名和路径受保护不改写。
 
 英文界面下新建任务的默认文件名用英文前缀（`first-last-frame-`、`reference-`、`storyboard-`、`person-replacement-`、`scene-replacement-`、`long-video-`、`last-frame-`），中文界面使用 `首尾帧-` / `参考图-` / `分镜-` / `人物替换-` / `场景替换-` / `长视频-` / `尾帧-`；按名称分组/识别任务时还兼容旧前缀 `person-swap-` / `scene-change-` / `换人-` / `换场景-`。相关请求会把当前 `lang` 或默认 `name` 传给宿主，宿主生成中间帧/合并文件时也按该语言命名。
 
 **已经可以自动完成**：下载安装 tela（镜像优先、分块卡住自动重试、已验证缓存复用）、自动安装 ffmpeg/ffprobe、下载缓存目录、抽尾帧、合并视频。
-**仍需用户手动**：下载模型权重（顶栏「模型下载」和 `MODELS.md` 提供国内/国外链接）、在功能的「修改配置」里为新版本选择模型文件。
+**仍需用户手动**：下载模型权重（「更多」→「模型下载」和 `MODELS.md` 提供国内/国外链接）、在功能的「模型配置」里为新版本选择模型文件。
 
 对用户的副作用（必须先征得同意）：
 - 启动引擎会占用显存与 10–20 GB 内存，并使 GPU 满载数分钟
@@ -29,6 +29,7 @@
 - 写 profile 配置 `%DSH_PROFILE_DIR%\tela-workbench.json`
 - 删除成片会真的删磁盘文件
 - 分镜剧本会在同一个引擎上按顺序渲染 1–64 个镜头，可能运行很久
+- 同分辨率早停接力和超分（含 TaoMate-RefVSR 2K）会启动独立的 `tela render` 子进程，需要停止 serve 引擎并独占显卡；早停接力会写临时 latent（结束后删除）和第 1 段预览缓存（任务记录存在期间可查看），插件启动时清理超过 24 小时的旧预览
 
 ---
 
@@ -51,7 +52,7 @@
 | 服务端口 | `127.0.0.1:8765`（`TELA_WORKBENCH_PORT` 覆盖） |
 | 面板 API 前缀 | `/api/tela-workbench` |
 
-子进程环境由插件注入：`TELA_MODELS=<模型目录>`、有 ComfyUI 目录时 `COMFYUI_MODELS=<comfyDir>`、`TELA_CACHE=<缓存目录>`、`TELA_SPILL_DIR=<spill 目录>`，并把 `<安装目录>\bin` 放到 `PATH` 前面（Windows 上的 tela 通过 PATH 找 ffmpeg/ffprobe；当前适配 0.6.1，分镜需要 0.6.0+）。
+子进程环境由插件注入：`TELA_MODELS=<模型目录>`、有 ComfyUI 目录时 `COMFYUI_MODELS=<comfyDir>`、`TELA_CACHE=<缓存目录>`、`TELA_SPILL_DIR=<spill 目录>`，并把 `<安装目录>\bin` 放到 `PATH` 前面（Windows 上的 tela 通过 PATH 找 ffmpeg/ffprobe；当前适配 0.6.2，分镜需要 0.6.0+）。
 
 没有 tela 时工作目录回退到 profile 下的 `tela-workbench`；检测到 tela 后自动切到安装目录。
 
@@ -68,11 +69,12 @@
 
 环境检测只负责找到 tela / ffmpeg 并读取版本。模型是否可用由每个功能版本的显式文件校验决定（`GET /model-config?page=<id>` 或 `/state` 的 `modelPages`）：
 
-- 每个版本必须有所需角色（checkpoint、text encoder、video VAE、audio VAE；DWD 版本用 DWD Adapter 替代 video VAE；超分功能用 upscaler + upscalerVae）
+- 每个版本必须有所需角色（checkpoint、text encoder、video VAE、audio VAE；DWD 版本用 DWD Adapter 替代 video VAE；RelayVSR / SeedVR2 超分用 upscaler + upscalerVae；TaoMate-RefVSR 2K 超分用 checkpoint（Ref2VA）、text encoder、video VAE、audio VAE、latentUpscaler，并且至少一个 LoRA）
 - 文件必须是绝对路径、存在且可读取 safetensors 头
 - 角色明显错误不能通过确认；无法识别角色的文件可勾选确认
+- TaoMate-RefVSR 2K 的潜空间放大器按 safetensors 头的 `spatial_residual.*` 张量键校验；不要求放在 `latent_upscale_models`，也不按文件名判断。LoRA 应为 TaoMate adapter（`adapter.safetensors`，建议强度 1.0）；至少需要一个 LoRA，已有 LoRA 但文件名都不含 `adapter` / `TaoMate` / `RefVSR` 时只产生警告、仍可保存（请确认没有误用其它 LoRA）；INT4 / NVFP4 主模型上的 LoRA 必须用 `branch`，INT8 可用 `fold`
 - 迁移出来的版本还带 `migrationPending`，需要用户勾选确认
-- 当前适配 tela 0.6.1；分镜需要 0.6.0+；低于 0.5.20 → 参数可能对不上，先升级
+- 当前适配 tela 0.6.2；分镜需要 0.6.0+；低于 0.5.20 → 参数可能对不上，先升级
 
 ### 3.3 验证服务
 
@@ -146,8 +148,9 @@
 ### 超分权重
 
 - 模型权重放任意目录；超分文件可以直接填写路径，或从已扫描出的模型目录候选里选择
-- 超分版本分别保存 `upscaler` 和 `upscalerVae` 的绝对路径；提交前校验两者倍率一致
-- RelayVSR 的倍率写在 checkpoint 里：2x 权重只能配 2x VAE；超分功能可配置 RelayVSR 或 SeedVR2
+- RelayVSR / SeedVR2 版本分别保存 `upscaler` 和 `upscalerVae` 的绝对路径；提交前校验两者倍率一致
+- RelayVSR 的倍率写在 checkpoint 里：2x 权重只能配 2x VAE；超分功能可配置 RelayVSR、SeedVR2 或 TaoMate-RefVSR 2K
+- TaoMate-RefVSR 2K：`TaoLiveAIGC/TaoMate-RefVSR` → `adapter.safetensors`（约 2.48 GB，放 `model\loras\TaoMate-RefVSR\`，作为必选 LoRA，建议强度 1.0）和 `upsampler.safetensors`（约 1.4 GB，放 `model\latent_upscale_models\TaoMate-RefVSR\`，作为 `latentUpscaler`）；还需要 Ref2VA 主模型、Qwen3-VL 32B 文本编码器、视频 VAE 和音频 VAE。完整链接见 `docs/MODELS.md`。Tela 0.5.24+ 原生支持；本插件面向 Tela 0.6.x，不升级已有的 Tela 0.6.2 安装。INT4 / NVFP4 主模型上的 LoRA 用 `branch`，INT8 可用 `fold`。**上游声明仅供学术研究和演示、禁止商用；使用前请阅读其许可说明。**
 
 ### 加速 LoRA（可选）
 
@@ -172,6 +175,7 @@ Pi-H3 1.5（DWD）还需要 DWD Adapter：`Lakonik/pi-H3` → `pi_h3_1_5_4step_d
 - 迁移旧预设时，查找器会递归扫描 tela 与 ComfyUI 模型根，并为各功能选择常见文件；找不到的文件会留在对应版本里并触发错误，等用户修正
 - 旧预设文件本身不会被修改；它们是迁移来源，不是运行时配置
 - Tela 0.5.22+ 的 `/v1/videos` multipart 会把表单字段 `audio` / `audios` 优先当成音频参考素材。插件的所有视频入口共用 `submitJob`，音频模式通过 `options` 字段发（如 `audio=generate`），音频素材通过 `ref` 上传；不要把音频模式改回 `audio` 字段
+- TaoMate-RefVSR 2K 的潜空间放大器可以放在任意文件夹，校验按权重内容；但候选扫描只在 `latent_upscale_models` 下按文件名查找。它的超分提交同样要求 serve 引擎停止。
 
 ---
 
@@ -184,7 +188,7 @@ Pi-H3 1.5（DWD）还需要 DWD Adapter：`Lakonik/pi-H3` → `pi_h3_1_5_4step_d
   "id": "v...",
   "name": "Pika H3",
   "kind": "standard",
-  "files": { "checkpoint": "", "textEncoder": "", "videoVae": "", "audioVae": "", "imageVae": "", "dwdAdapter": "", "upscaler": "", "upscalerVae": "" },
+  "files": { "checkpoint": "", "textEncoder": "", "videoVae": "", "audioVae": "", "imageVae": "", "dwdAdapter": "", "latentUpscaler": "", "upscaler": "", "upscalerVae": "" },
   "loras": [{ "path": "", "strength": 1, "apply": "fold" }],
   "params": { "sampler": "euler", "steps": "", "cfg": "", "knots": "", "shift": "", "spark": "on" },
   "confirmations": {},
@@ -202,11 +206,13 @@ Pi-H3 1.5（DWD）还需要 DWD Adapter：`Lakonik/pi-H3` → `pi_h3_1_5_4step_d
 - `/engine/start` 或 `/engine/ensure`：`{ page, versionId? }`；会使用该功能的激活版本；模型配置错误返回 `MODEL_CONFIG_INVALID` 和结构化详情
 - `GET /image-tools` / `POST /image-tools { enabled }`：读取 / 设置 DSH 本地生图与改图开关；开启时会同时检查 `image` 和 `imgedit`
 
-旧 `presets\*.txt` 仍可由旧 `/preset-config` / `/preset-save` 兼容接口读取，但新界面不调用；旧 `textEncoder` 全局字段只用于迁移。当前界面是：页签旁版本下拉 + 三级「修改配置」弹窗（功能 → 版本 → 文件/参数），DWD Adapter 在配置里显示并在引擎预检时检查。模型版本名必填且同页不能重复。
+旧 `presets\*.txt` 仍可由旧 `/preset-config` / `/preset-save` 兼容接口读取，但新界面不调用；旧 `textEncoder` 全局字段只用于迁移。当前界面是：工具栏的「模型选择」下拉 + 三级「模型配置」弹窗（功能 → 版本 → 文件/参数），DWD Adapter 在配置里显示并在引擎预检时检查。模型版本名必填且同一功能内不能重复。
 
 版本改名规则：`Pika FL2VA` / `Pika Ref2VA` 自动变为 `Pika H3`，`pi-H3 DWD` 变为 `Pi H3`，用户自定义的版本名保留。
 
 全新安装直接写入空配置（`schemaVersion: 2`，各功能的 `versions` 为空），不预建占位模型版本；只有旧配置才需要迁移。
+
+TaoMate-RefVSR 2K 超分版本的 `kind` 为 `taomate`，`files` 使用 `checkpoint`、`textEncoder`、`videoVae`、`audioVae`、`latentUpscaler`，且 `loras` 至少有一个 TaoMate adapter。
 
 ### 文生图 / 图生图拆分与本地生图工具
 
@@ -225,7 +231,7 @@ Pi-H3 1.5（DWD）还需要 DWD Adapter：`Lakonik/pi-H3` → `pi_h3_1_5_4step_d
 - 自定义分窗只对 page=fl 和 page=ref 生效。Host 的 `window-options.js` 将字段转换为 Tela `options` 项 `window-frames=…`、`window-overlap=…`、`window-blend=…`、`window-rope=…`；窗口帧数必须为正整数，重叠帧数必须为非负整数，融合方式按 Tela 语法校验。DWD 和二采（latent）版本不支持窗口化，客户端和 Host 都会拒绝。参考图页的参考图/视频/音频会作用于所有窗口（未实现 Tela 的 `:wN` 按窗口限定）。
 - 窗口化不改变提示词形态：FL2VA 仍只输出一条时间线，参考图仍使用六段式，不按窗口生成 `||` 分段；`/prompt` 对 FL2VA 和 Ref2VA 的 `seconds` 都不再限制 60 秒。
 - 首尾帧的时间线逐行格式、时长与窗口化约定，参考图的时长与窗口化约定，以及分镜剧本的 Tela shots / 每镜单 [Shot 1] / chain 接帧约定，属于插件固定约定，不冒充 H3 官方要求；提示词管理详情中单独显示。
-- `GET /state` 返回 `promptProfiles`；`GET /prompt-profiles` 也可读取；`POST /prompt-profiles/save { profiles[] }` 保存完整 Skill 列表。主提示词区和分镜页都从扩写 Skill 菜单底部进入「管理扩写 Skill…」；管理器结构是「功能页签 → Skill 列表 → Skill 详情」。
+- `GET /state` 返回 `promptProfiles`；`GET /prompt-profiles` 也可读取；`POST /prompt-profiles/save { profiles[] }` 保存完整 Skill 列表。主提示词区和分镜模式都从扩写 Skill 菜单底部进入「管理扩写 Skill…」；管理器结构是「功能页签 → Skill 列表 → Skill 详情」。
 - 当前选择仍在 AI 扩写旁的扩写 Skill 按钮里切换，只存 `localStorage['tela-workbench.prompt-prefs.v1']` 中每组 `profileId`。视频模式扩写的正文语言固定为官方英文，不再跟随界面或所选 Skill 的语言要求；旁白、对白、招牌、画面文字等原文仍原样保留；`mode=format` 不套用 Skill 内容，但同样遵循对应功能的固定约定。
 
 ---
@@ -245,16 +251,20 @@ Pi-H3 1.5（DWD）还需要 DWD Adapter：`Lakonik/pi-H3` → `pi_h3_1_5_4step_d
 | `frames` | 必须是 `17n+5`：5、22、39、…、124≈5s、362≈15s（24 fps） |
 | `audio` | `auto` / `generate` / `forced` / `none`；`auto` 在 Host 解析后提交引擎 |
 | `page` | 主面板必填 `fl` / `ref`；参考页用于校验音频模式，其它调用可不传 |
-| `seed` | 空或 `-1` → 插件抽一个具体种子并记录；其它值原样提交 |
+| `seed` | 空、`0`、`-1` 或 `random` → 插件抽一个具体正整数种子并记录；正整数原样提交；其它值报错 |
 | `name` | 保存文件名；非法字符替换，重名自动加 `_2` |
 | `source` | 面板用来把任务归属到某个镜头/片段的 id |
 | `windowEnabled` | 首尾帧 / 参考图页可选；true 时启用自定义长视频分窗 |
 | `windowFrames` / `windowOverlap` | 窗口帧数 / 窗口重叠帧数；启用时必填，分别为正整数、非负整数；Tela 会吸附/换算 |
 | `windowBlend` / `windowRope` | Tela 窗口融合方式（如 `warmup:4:5`）与窗口 RoPE（`local` / `global`） |
+| `earlyStopEnabled` | 可选；`true` 或字符串 `'true'` 时，本次 `POST /jobs` 走同分辨率早停接力（只限 `page=fl/ref` 的 `standard` / `pika` 单段版本），不走 serve |
+| `earlyStopStep` | 可选；早停步数 k，留空时取总步数的一半，显式值必须是 `1..totalSteps-1` 的整数；只在早停接力启用时生效 |
 
 参考页（`page=ref`）的音频规则：恰好一个参考视频、该视频有声音、且没有额外音频时，`auto` 提交 `forced`；否则提交 `generate`。显式 `forced` 不满足这些条件时返回 400 并说明原因。`none` 和 `generate` 原样提交。
 
 当前界面的音频默认值：首尾帧和分镜剧本只有 `generate` / `none`，默认 `generate`（首尾帧旧草稿里的 `auto` 会加载为 `generate`）；参考图默认 `auto`；人物替换 / 场景替换固定提交 `forced`。Host 仍接受旧调用方发来的 `auto`：参考页按上面的规则解析，非参考页按 `generate` 处理（有额外音频时也是 `generate`）。所有视频入口的 Host 提交都通过 `options` 传音频模式，不发送 multipart `audio` 字段。
+
+早停接力：当 `earlyStopEnabled` 为 `true` 或 `'true'` 时，`POST /jobs` 转入两段 CLI 早停接力，不走 serve；其余字段沿用首尾帧 / 参考图，可带 `earlyStopStep`（留空允许）。要求 `page` 为 `fl` / `ref`、当前版本 `kind` 为 `standard` / `pika`、`windowEnabled` 未启用、提示词非空，并且 serve 引擎已停止；不能与排队/运行中的超分共存。细节见第 10 节。
 
 参考编号与提示词清单：Tela 按图片、视频、额外音频分别从 1 编号；参考视频自带的声音先占用 `<Audio N>`，额外音频接在其后。界面输入槽号不是 Tela 标签，每个已填槽位显示“槽 N → 引用标签”。额外音频区默认收起，没有额外音频时不显示，点“添加额外音频”才展开；展开后写明参考视频已占用哪些编号以及下面第一个额外音频的标签。参考视频的声音和额外音频使用不同的标签，转写规则会明确要求不要把下面第一个额外音频默认写成 `<Audio 1>`。`/prompt` 接收 `refItems` / `audioItems`（含 `slot`、`slotIndex`）和 `audioMode`，把清单传给模型，并在返回前校验不存在的标签、残留的界面说法，以及 `forced` 模式下误用的新对白标签；这些检查只发生在“规范提示词”/AI 扩写动作里，提交任务时不检查提示词语法。`/clip-meta` 返回视频 `hasAudio`。
 
@@ -273,7 +283,7 @@ Pi-H3 1.5（DWD）还需要 DWD Adapter：`Lakonik/pi-H3` → `pi_h3_1_5_4step_d
 
 ## 8. Tela 分镜剧本（当前实现）
 
-- 新增「分镜·首尾帧」「分镜·参考图」两个页签，分别使用当前 FL2VA / Ref2VA 模型版本；草稿按管线分别存 `localStorage['tela-workbench.storyboard.v1']` 的 `fl` / `ref`，旧的 `tela-workbench.long.v1` 不再读取并在首次加载时清理。
+- 「分镜·首尾帧」「分镜·参考图」两种模式，分别使用当前 FL2VA / Ref2VA 模型版本；草稿按管线分别存 `localStorage['tela-workbench.storyboard.v1']` 的 `fl` / `ref`，旧的 `tela-workbench.long.v1` 不再读取并在首次加载时清理。
 - 表单包含全片设置（名称、画面比例、MP、音频 `generate`/`none`、基础种子）和 1–64 个镜头。每镜字段：`prompt`、`seconds`、`chain`、`first`、`last`、`refs[]`、`seed`、`cfg`、`promptNeg`、`refmod`。种子的 Tela 语义是基础种子 + 镜头序号，分镜单独设置时覆盖；首帧存在时以首帧为准。
 - 分镜 AI：
   - `POST /storyboard/plan { pipeline: 'fl2va'|'ref2va', idea, targetSeconds?, promptProfileId?, language? }` 使用当前 DSH 对话模型和 `long` 扩写 Skill，一次生成 `{shots:[{prompt,seconds,chain}]}`，最多 64 镜。`targetSeconds` 只用于指导 AI 分配镜头数/时长，不写入 Tela shots。
@@ -283,8 +293,8 @@ Pi-H3 1.5（DWD）还需要 DWD Adapter：`Lakonik/pi-H3` → `pi_h3_1_5_4step_d
 - 提交：
   - `POST /storyboard/jobs { page: 'fl'|'ref', name, source, size, audio, seed, shots[] }`。Host 校验后把每镜转成 Tela shots：`frames`（按 24fps、`17n+5` 吸附）、`chain`、可选 `seed` / `cfg` / `prompt_neg` / `refmod`、`ref`、`first_frame`、`last_frame`；每镜媒体读取为 data URI。Host 通过 multipart 向 Tela `/v1/videos` 发送 `shots` JSON，顶层带 `size`、`frames=73`、`seed`、`options`（音频模式），不发送顶层 `prompt`。
   - Tela 在同一引擎上按镜头顺序渲染、自动接帧并拼接；插件不逐段提交、不抽帧、不单独保存中间镜头。最长的镜头数 64、每条镜头帧数不设插件的 5–362 / 15 秒上限。
-  - 任务记录带 `kind: 'storyboard'`、`shotsCount`、`storyboardPipeline`；`/state`、SSE 和 `/events` 都带这些字段。分镜页按 `kind` 和管线筛选共用任务面板。
-  - 清空草稿会调用 `POST /jobs/clear { kind: 'storyboard' }`，隐藏两个分镜页中已完成/已失败的任务记录；正在执行或排队中的分镜任务保留，已生成的文件不会被删除。
+- 任务记录带 `kind: 'storyboard'`、`shotsCount`、`storyboardPipeline`；`/state`、SSE 和 `/events` 都带这些字段。分镜模式按 `kind` 和管线筛选共用任务面板。
+- 清空草稿会调用 `POST /jobs/clear { kind: 'storyboard' }`，隐藏两种分镜模式中已完成/已失败的任务记录；正在执行或排队中的分镜任务保留，已生成的文件不会被删除。
   - 分镜渲染需要 Tela 0.6.0 或更高版本；0.5.26 的新多镜 HTTP 接口可能在逐镜渲染时回退到默认预设，该问题已在 Tela 0.6.0 修复。
   - latent 二采版本不支持分镜：前端显示提示并禁用提交，Host 返回错误。DWD 版本让 Tela 实际校验；自定义窗口仍只属于首尾帧 / 参考图的单段长片流程，不与分镜混用。
   - 已移除 `/long-video/plan`、`/long-film/start`、`/long-film/cancel`、`longFilm` 状态和逐段执行器；`/concat` 的通用视频合并仍保留。
@@ -297,12 +307,14 @@ Pi-H3 1.5（DWD）还需要 DWD Adapter：`Lakonik/pi-H3` → `pi_h3_1_5_4step_d
 - `POST /extract-last-frame { path }`：抽真正最后一帧到 `input\尾帧-<时间>-<原名>.png`
 - 视频库/已保存任务的「续首尾帧」「续参考图」：新建镜头放到对应队列**最上面**（有首帧或参考图 1），切页并滚到顶部
 - `POST /concat { paths[] }`：只允许输出目录内的文件；按传入顺序合并；结果 `长视频-MMDD-HHmm.mp4`，先 copy 后 reencode；返回 `{ path, name, mode }`
-- 统一播放器：所有播放都走 `/clip?path=...`（未保存临时结果用 `/preview?id=...`）；`/file`、`/open-presets` 已移除；播放器先用 `fetch` 把完整视频/音频取回为 Blob，再用浏览器原生 `<video controls>` / `<audio controls>` 播放，拖动和点击跳转不再依赖流式 Range 缓存状态。加载中、媒体错误和重试都在 `VideoModal` 中处理，切换播放项会重建播放器
+- 统一播放器：所有播放都走 `/clip?path=...`（未保存临时结果用 `/preview?id=...`；早停第 1 段预览用 `/early-stop-preview?id=...`）；`/file`、`/open-presets` 已移除；播放器先用 `fetch` 把完整视频/音频取回为 Blob，再用浏览器原生 `<video controls>` / `<audio controls>` 播放，拖动和点击跳转不再依赖流式 Range 缓存状态。加载中、媒体错误和重试都在 `VideoModal` 中处理，切换播放项会重建播放器
 - 视频库分页接口 `/outputs` 会附带 `probe` 与 `meta`（index 记录）
 
 ---
 
-## 10. 超分
+## 10. 超分与同分辨率早停接力
+
+### 超分：RelayVSR / SeedVR2
 
 - 独立 `tela render` 进程，不在 `tela serve` 内部
 
@@ -311,11 +323,43 @@ tela render -i <源片> --upscaler <权重绝对路径>:x<倍率>:vae=<版本 VA
 ```
 
 - 主引擎运行时 `POST /upscale` 返回 409；已有遗留 render 时也 409
-- 模型和 VAE 来自「超分」功能当前版本；在超分功能的「修改配置」里选择。倍率必须一致（RelayVSR x2 配 Flash VAE x2 等）
+- RelayVSR / SeedVR2 的模型和 VAE 来自「超分」功能当前版本；在超分功能的「模型配置」里选择。倍率必须一致（RelayVSR x2 配 Flash VAE x2 等）
 - 提交前会校验版本；迁移未确认/缺文件会返回预检错误，不会先入队
 - 输出 `<源名>_upscale<N>x.mp4`；界面源名过长会截到 28 字符；重名加 `_2`
 - 失败/取消会删除半截输出；状态存 `<安装目录>\tela-upscale-run.json`，插件重载后可认出遗留进程
 - 任务列表按创建时间倒序显示，新的在上；运行中、排队中、完成、失败和恢复的任务共用这一顺序
+
+### TaoMate-RefVSR 2K
+
+- 只接受视频源；超分页必填「提示词」，可放最多 9 张「参考图」（可选，建议 1–4 张，PNG / JPEG / WebP）；参考图上传到 `input`，按顺序作为 `--ref`，对应 `<Picture 1>`…；多个源视频共用同一份提示词和参考图排队
+- 版本角色：Ref2VA 主模型、Qwen3-VL 32B 文本编码器、视频 VAE、音频 VAE、潜空间放大器、至少一个 LoRA；主模型文件名要能识别为 Ref2VA；潜空间放大器按 `spatial_residual.*` 权重识别，不要求目录；LoRA 由用户提供 TaoMate adapter，至少需要一个；已有 LoRA 但文件名都不含 `adapter` / `TaoMate` / `RefVSR` 时校验只产生警告、不阻止保存；INT4 / NVFP4 主模型上的 LoRA 用 `branch`，INT8 可用 `fold`
+- 任务使用现有超分队列，任务列表按创建时间倒序；serve 引擎或早停接力占用显卡时返回 409，早停排队/运行期间也会拒绝新超分
+- 命令：
+
+```
+tela render --checkpoint <Ref2VA> --quant text=auto --quant vae-video-dec=<...>
+           --video-vae <...> --video-vae-decode <...> --audio-vae <...> --text-encoder <...>
+           --lora none --lora <TaoMate adapter>
+           --latent-upscaler <upsampler>:x2 --spark on --canvas <源视频>
+           [--ref <参考图> ...] --prompt @<prompt 文件> --seed <显式种子> -o <输出>.mp4
+```
+
+- 固定 ×2、2 步 Euler 精修并锁定源音频；Tela 把视频当作 24 fps H3 画布并吸附到 `17k+5`；不支持图片源，也没有逐任务倍率/步数控制
+- 输出 `<源名>_refvsr2x.mp4`（源名截到 28 字符，重名加 `_2`）；直接写入视频输出目录。Tela 0.5.24+ 原生支持；本插件面向 Tela 0.6.x，不升级已有的 Tela 0.6.2 安装。权重与许可见 `MODELS.md`（上游声明仅供学术研究和演示、禁止商用）
+
+### 同分辨率早停接力
+
+- 入口只存在于首尾帧 / 参考图的单段片段卡片内，不是独立页面；分镜模式没有该入口
+- 仅 `page=fl` / `ref` 且 `kind=standard` / `pika`，并与 `windowEnabled` 互斥。`standard` 总步数取 `scheduleMode=steps` 的 `steps`，或 `scheduleMode=sigma` 的 Sigma 列表长度减一（至少 2 步）；`pika` 固定用 Tela 默认 6 步。`k` 留空取 `floor(totalSteps/2)`，显式值必须是 `1..totalSteps-1`；总步数无效时界面禁用
+- 当前版本必须通过模型配置检查（未通过返回 `MODEL_CONFIG_INVALID`）；提交必须停止 serve 引擎，且不能有排队/运行中的超分、图片任务或 serve 任务；早停排队、运行或等待确认期间不能启动/切换引擎，也不能开始新超分
+- 两段 CLI（`tela render`）：命令形态与普通首尾帧 / 参考图提交相同；两段都传同一运行时预设、同一模型版本文件和 LoRA、提示词、首帧/尾帧、参考素材（含参考音频）、尺寸、帧数和种子，并重复采样器/调度、CFG、shift 等版本参数。LoRA 用 `--lora none` 清空后逐个追加
+  - 第 1 段追加 `--stop-after-step k --stop-preview <cache>/early-stop-previews/<id>.mp4 -o <cache>/render-jobs/<id>/early-stop.safetensors`
+  - 第 2 段追加 `--canvas <该 latent> --resume-step k -o <视频输出目录>/<名称>.mp4`
+- 第 1 段完成后任务进入 `waiting` 状态，保留 `render-jobs/<id>` 中的 latent / prompt 和第 1 段预览，继续占用显卡独占名额；必须由 `POST /early-stop/continue`（界面上的「继续第 2 段」）才启动第 2 段。等待时间不计入 `elapsed_s`；等待中 `/discard` 会取消、清理临时目录并标记失败，但保留第 1 段预览。等待期间仍会阻止启动引擎和新的超分
+- 第 1 段预览由 `--stop-preview` 解码第 k 步 x0 产生，属于缓存视频；`GET /early-stop-preview?id=` 在任务记录存在时提供，不进入视频库。放弃任务时删除；插件启动时清理超过 24 小时的旧预览
+- 音频：生成音频时两段使用同一个 seed；参考图页若最终按规则解析为 `forced`（锁定/沿用参考原声），则保留该原声，不按生成音频续接
+- 输出直接写入视频输出目录并记索引，任务行显示「早停接力 k/N」、阶段（第 x/2 段）和已保存；排队、运行或等待确认中的早停接力可从任务行取消；第 1 段完成后任务行可打开第 1 段预览，等待时出现「继续第 2 段」。临时 latent/目录结束后删除；不受全局自动保存开关影响。渲染中任务行使用流动进度条和阶段文字，等待确认时显示 50%，完成后显示 100%，不再使用假的阶段百分比
+- `POST /jobs` 携带 `earlyStopEnabled` / `earlyStopStep`；`/state` 任务带 `earlyStop`（`{ step, totalSteps }`）、`pass`、`previewReady`，状态可为 `waiting`；`POST /early-stop/continue` 用 `id` 放行等待确认的早停接力（非等待状态返回 409）。要求 Tela 的 `render` 支持 `--stop-after-step` / `--resume-step` / `--stop-preview`（已在 Tela 0.6.0 上确认）
 
 ---
 
@@ -323,14 +367,14 @@ tela render -i <源片> --upscaler <权重绝对路径>:x<倍率>:vae=<版本 VA
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `spawn ENOENT` | 找不到 tela.exe | 一键安装或在「引擎设置」选 exe，必要时 `POST /scan` |
-| `MODEL_CONFIG_INVALID` | 功能版本缺文件、文件角色错误或迁移未确认 | 打开该功能「修改配置」，按返回的 `details` 修正/确认 |
-| 看不到想选的模型文件 | 要扫描的目录没有添加，或文件不在对应角色子目录里 | 在模型配置顶部添加 ComfyUI 目录并点「重新扫描」，或直接在版本配置里粘贴路径、点「选择文件」 |
-| 启动后长时间 `starting` | 首次加载权重 | 等 30–120 秒；看引擎日志 |
+| `spawn ENOENT` | 找不到 tela.exe | 点击顶部提示条的「安装 Tela」/「安装 / 修复」，或在「更多」→「引擎设置」选 exe；必要时 `POST /scan` |
+| `MODEL_CONFIG_INVALID` | 功能版本缺文件、文件角色错误或迁移未确认 | 打开该功能「模型配置」，按返回的 `details` 修正/确认 |
+| 看不到想选的模型文件 | 要扫描的目录没有添加，或文件不在对应角色子目录里 | 在「模型配置」窗口顶部添加 ComfyUI 目录并点「重新扫描」，或直接在版本配置里粘贴路径、点「选择文件」 |
+| 启动后长时间 `starting` | 首次加载权重 | 等 30–120 秒；看「更多」→「引擎日志」 |
 | 出片极慢 | 显存不足/模型太大 | 换 INT4，或设置显存/GPU 上限（重启生效） |
 | 提交 409 | 引擎没启动/加载中，或任务运行中不能切换 | 客户端会自动 ensure；等当前任务结束后再切换；不要在有任务时改当前激活版本 |
 | 缺文本编码器告警 | 当前版本未配置/不允许的文本编码器 | 在版本配置里选择 Qwen3-VL 32B 文件；小型编码器需要 Plato Key |
-| 分镜提交提示「引擎与页面模型不一致」 | 引擎未使用当前分镜页的模型版本 | 回到当前分镜页点「启动当前功能引擎」，等就绪后再提交 |
+| 分镜提交提示「引擎与页面模型不一致」 | 引擎未使用当前分镜模式的模型版本 | 回到当前分镜模式，用工具栏的「启动引擎」启动并等就绪后再提交 |
 | 分镜任务报 checkpoint not found 或默认预设缺失 | 旧版 Tela 0.5.26 的新多镜 HTTP 接口可能在逐镜渲染时回退到默认预设 | 将 Tela 升级到 0.6.0 或更高版本；分镜需要 0.6.0+ |
 | 分镜 AI 提示校验失败 | 模型没有输出完整的 H3 结构 | 自动修复一次仍失败时重试或简化想法；检查所选分镜 Skill 是否要求了 H3 结构之外的内容 |
 | 续首尾帧/续参考图没看到变化 | 新镜头在列表最上面，之前滚动在下方 | 新版本会自动滚到顶部；看顶部提示 |
@@ -339,10 +383,15 @@ tela render -i <源片> --upscaler <权重绝对路径>:x<倍率>:vae=<版本 VA
 | `local file paths are not allowed over HTTP for 'audio'` | Tela 0.5.22+ 把 multipart `audio` 字段当成音频素材 | 使用已修复的插件版本；视频任务应通过 `options` 传音频模式，不要传 `audio` 表单字段 |
 | `video VAE decoder not found: ...\minimax_h3_video_vae_int8_convrot.safetensors` | 引擎没收到显式 `--video-vae-decode`，退回 Tela 自己的平铺模型目录 | 更新插件；视频版本需要有效的 `videoVae`，插件会把它同时传给编码器和解码器 |
 | 图生图报 `video VAE encoder not found` | `imgedit` 版本没选视频 VAE | 在「图生图」的模型版本里选择 H3 视频 VAE；图片 VAE 不能替代它 |
+| 早停接力提示模型版本不支持 / 不能和自定义分窗同时使用 | 当前版本是 DWD 或二采、总步数无效，或开启了自定义分窗 | 切到标准 H3 / Pika H3 单段版本、填写有效调度，并关闭自定义长视频分窗；分镜模式没有早停入口 |
+| 早停接力提示引擎正在运行 / 有超分占用显卡 | 早停接力需要停止 serve 引擎并独占显卡 | 在片段卡片或工具栏点「停止引擎」；等运行中或排队的超分结束后再提交 |
+| TaoMate 配置缺少 LoRA / 不是空间残差放大器 | 超分版本没有 TaoMate adapter LoRA，或潜空间放大器不含 `spatial_residual.*` 权重 | 添加 `adapter.safetensors` 为 LoRA（INT4 / NVFP4 主模型用 `branch`），把 `upsampler.safetensors` 填入潜空间放大器 |
+| TaoMate 配置检查提示 LoRA 文件名不含 adapter / TaoMate / RefVSR | 有 LoRA，但没有一个文件名能表明它是 TaoMate adapter | 这是警告，仍可保存；确认文件是 TaoMate 的 `adapter.safetensors`（建议强度 1.0） |
+| TaoMate 超分提示只能放大视频 | 选了图片源 | TaoMate 只支持视频源；图片请改用 RelayVSR / SeedVR2 版本 |
 
 ---
 
-## 12. 已知限制（Tela 0.6.1）
+## 12. 已知限制（Tela 0.6.2）
 
 - `tela serve` 不提供放大能力，超分必须走独立 render
 - `/v1/videos` 不接受本地路径，素材必须 multipart 上传
@@ -351,7 +400,8 @@ tela render -i <源片> --upscaler <权重绝对路径>:x<倍率>:vae=<版本 VA
 - 参考图与首尾帧功能各自使用自己的当前版本；旧“按预设名称判断管线”的提示条已移除，功能摘要会显示引擎当前是否使用同一配置
 - 分镜剧本同时支持 FL2VA / Ref2VA；latent 二采版本不支持，DWD 版本由 Tela 校验；单段长视频的自定义分窗仍只支持首尾帧 / 参考图页
 - 外部音频轨（指定一段音乐当作片子音轨）HTTP 接口不支持；参考音频只做音色参考
-- 超分可配置 RelayVSR 或 SeedVR2；模型和 VAE 的倍率必须匹配
+- 超分可配置 RelayVSR、SeedVR2 或 TaoMate-RefVSR 2K；RelayVSR / SeedVR2 的模型和 VAE 倍率必须匹配；TaoMate 只接受视频源，固定 ×2、2 步 Euler，不提供图片源或逐任务倍率控制
+- 同分辨率早停接力只支持 H3 标准 / Pika H3 单段首尾帧和参考图；Pi-H3 DWD、二采、分镜和自定义分窗不可用；它和超分一样需要停止 serve 引擎、独占显卡；第 1 段完成后会暂停等待确认（等待时仍占用显卡独占），确认后才跑第 2 段；渲染中显示流动进度条和阶段文字，任务行提供阶段、第 1 段预览、继续/取消；成片直接保存（不受自动保存开关影响）。插件重载会丢失等待中的任务记录
 - 首尾帧和参考图自定义窗口化不支持 DWD 和二采（latent）版本；`average` / `warmup` 还需要无历史采样器。
 
 ---
@@ -363,9 +413,11 @@ tela render -i <源片> --upscaler <权重绝对路径>:x<倍率>:vae=<版本 VA
 3. 空闲时直接提交最小任务（`size=320x576`、`frames=5`、无图片）→ 客户端先 `/engine/ensure`，任务完成后等 `engine.status === 'ready'`
 4. `POST /save` → 文件出现在 `output`，视频库 `/outputs` 能看到
 5. 视频库点「续首尾帧」→ 首尾帧功能最上面出现带首帧的新镜头
-6. 分镜剧本各走一遍：在首尾帧 / 参考图分镜页填写想法 → AI 生成或手动添加镜头 → 检查每镜字段 → 提交 `/storyboard/jobs` → 等 Tela 顺序渲染并确认最终只产出一条成片
+6. 分镜剧本各走一遍：在两种分镜模式里填写想法 → AI 生成或手动添加镜头 → 检查每镜字段 → 提交 `/storyboard/jobs` → 等 Tela 顺序渲染并确认最终只产出一条成片
 7. 有任务运行中尝试切换功能版本/删除 → 返回 409，任务不受影响
 8. `POST /engine/stop` → 显存释放
+9. 停止 serve 引擎后，在首尾帧或参考图卡片勾选早停接力提交短任务 → 任务行带「早停接力 k/N」和阶段；第 1 段完成后任务停在等待确认，可打开预览，点「继续第 2 段」后跑完，成片直接出现在视频库 / `output\video`，临时目录清理
+10. 配置 TaoMate-RefVSR 2K 超分版本确认 `validation.ok`，停引擎后提交视频源任务 → 输出带 `_refvsr2x`，完成后出现在超分任务列表；提示词必填，参考图可选（建议 1–4 张）
 
 ## 14. 本地测试与发布
 

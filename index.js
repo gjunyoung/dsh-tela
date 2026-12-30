@@ -67,6 +67,18 @@ let FFMPEG = process.env.TELA_FFMPEG || 'ffmpeg.exe'
 let INDEX_FILE = process.env.TELA_WORKBENCH_INDEX || ''
 const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url))
 
+// Tela treats blank, "0", "-1", and "random" as fresh random seeds; only a
+// positive integer is deterministic. Draw a concrete seed for random requests
+// so job records and the two early-stop passes stay linked.
+function resolveTelaSeed(value) {
+  const raw = value === undefined || value === null ? '' : String(value).trim()
+  if (!raw || raw === '0' || raw === '-1' || raw.toLowerCase() === 'random') {
+    return { random: true, seed: String(Math.floor(Math.random() * 2147483646) + 1) }
+  }
+  if (!/^[1-9]\d*$/.test(raw)) return null
+  return { random: false, seed: raw }
+}
+
 // Resolved paths: user settings (profile config) override env, then discovery.
 // `childEnv()` and the preset scanner read this instead of the raw constants.
 const paths = { models: '', comfy: '', text: '' }
@@ -299,6 +311,9 @@ function quickState() {
       error: (job.snapshot && job.snapshot.error) || null,
       savedTo: job.savedTo,
       kind: job.kind || '',
+      earlyStop: job.earlyStop || null,
+      pass: job.pass || 0,
+      previewReady: Boolean(job.previewReady),
       shotsCount: job.shotsCount || 0,
       storyboardPipeline: job.storyboardPipeline || '',
     })),
@@ -418,6 +433,34 @@ async function killByPort(port) {
     await runOnce('taskkill.exe', ['/PID', pid, '/F'], { timeout: 10000 }).catch(() => undefined)
   }
   return pids
+}
+
+async function waitForPortFree(port, timeoutMs = 10000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const pids = await listenerPids(port)
+    if (!pids || pids.length === 0) return true
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+  return false
+}
+
+function waitForChildExit(child, timeoutMs = 15000) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    let done = false
+    let timer = null
+    const finish = (ok) => {
+      if (done) return
+      done = true
+      if (timer) clearTimeout(timer)
+      child.removeListener('exit', onExit)
+      resolve(ok)
+    }
+    const onExit = () => finish(true)
+    child.once('exit', onExit)
+    timer = setTimeout(() => finish(child.exitCode !== null || child.signalCode !== null), timeoutMs)
+  })
 }
 
 function isTelaHealth(value) {
@@ -822,6 +865,34 @@ function normaliseScheduleMode(value) {
   return text === 'steps' || text === 'sigma' ? text : ''
 }
 
+// Same-resolution early-stop handoff needs the concrete total step count so
+// the UI and the host can keep k in [1, total - 1]. Pika H3 deliberately leaves
+// scheduling to Tela's built-in six-step ladder.
+const PIKA_DEFAULT_STEPS = 6
+
+function earlyStopPlanFor(pageId, version) {
+  const unsupported = { supported: false, totalSteps: 0 }
+  if (!version || (pageId !== 'fl' && pageId !== 'ref')) return unsupported
+  let total = 0
+  if (version.kind === 'pika') {
+    total = PIKA_DEFAULT_STEPS
+  } else if (version.kind === 'standard') {
+    const mode = normaliseScheduleMode(version.scheduleMode)
+    const params = version.params || {}
+    if (mode === 'steps') {
+      const raw = String(params.steps === undefined || params.steps === null ? '' : params.steps).trim()
+      const steps = Number(raw)
+      if (/^\d+$/.test(raw) && Number.isInteger(steps) && steps >= 2 && steps <= 2147483647) total = steps
+    } else if (mode === 'sigma') {
+      const normalized = normalizeKnotText(String(params.knots === undefined || params.knots === null
+        ? '' : params.knots))
+      const count = normalized ? normalized.split(',').length - 1 : 0
+      if (count >= 2) total = count
+    }
+  }
+  return { supported: total >= 2, totalSteps: total >= 2 ? total : 0 }
+}
+
 function versionHasPikaLora(version) {
   return ((version && version.loras) || [])
     .some((item) => /pika/i.test(path.basename(String((item && item.path) || ''))))
@@ -966,6 +1037,16 @@ function buildServeArgs(pageId, version, runtimePreset, resources) {
   }
   args.push('--text-encoder', version.files.textEncoder)
   args.push('--listen', `127.0.0.1:${PORT}`)
+  // Tela 0.6.2 serve defaults to --preload-codecs on, which keeps large
+  // text encoders (~15 GiB for the 32B Qwen3-VL) resident in host RAM.
+  // On 32 GB machines the reference-loading host-RAM gate then reports
+  // zero headroom even for a 10 MB image and refuses image-to-image jobs
+  // (upstream tela#512 addresses the same pressure). Image-edit engines
+  // must read their reference image, so start them with on-demand codec
+  // loading instead of preloading; this is a 0.6.2 workaround.
+  if (pageId === 'imgedit' || pageId === 'repaint') {
+    args.push('--preload-codecs', 'off')
+  }
   if (version.kind === 'dwd') args.push('--dwd-adapter', version.files.dwdAdapter)
   for (const lora of version.loras || []) {
     if (lora && lora.path) args.push('--lora', loraSpecValue(lora))
@@ -981,7 +1062,7 @@ async function resolveEngineTarget(pageId, versionId) {
   if (!page) {
     const pageWithoutVersions = config && config.pageConfigs && config.pageConfigs[pageId]
     const message = pageWithoutVersions && Array.isArray(pageWithoutVersions.versions)
-      ? '这个功能还没有模型版本，请先在「修改模型配置」中新增版本'
+      ? '这个功能还没有模型版本，请先在「模型配置」中新增版本'
       : '未知功能：' + pageId
     throw Object.assign(new Error(message), { status: 400 })
   }
@@ -1015,6 +1096,9 @@ let engineStartPending = 0
 function failUnfinishedJobs(message) {
   let changed = false
   for (const job of jobs.values()) {
+    // CLI jobs are independent of the serve process; stopping the engine must
+    // not fail an early-stop handoff that is still running.
+    if (job.cli) continue
     const state = job.snapshot && job.snapshot.status
     if (state === 'completed' || state === 'failed') continue
     job.snapshot = Object.assign({}, job.snapshot || {}, {
@@ -1040,7 +1124,7 @@ async function spawnEngineForTarget(target) {
   // A start may have been queued or validated while an upscale was admitted.
   // Re-check immediately before spawning so the two GPU clients cannot overlap.
   if (hasActiveWork()) {
-    const error = new Error('当前还有任务或超分在使用显卡，等完成后再启动引擎')
+    const error = new Error('当前还有任务、超分或早停接力在使用显卡，等完成后再启动引擎')
     error.status = 409
     throw error
   }
@@ -1130,7 +1214,7 @@ async function startEngineLocked(pageId = 'fl', versionId = '') {
     await stopEngine().catch(() => undefined)
   } else {
     if (hasActiveWork()) {
-      const error = new Error('当前还有生成任务或超分在使用显卡，等完成后再启动引擎')
+      const error = new Error('当前还有生成任务、超分或早停接力在使用显卡，等完成后再启动引擎')
       error.status = 409
       throw error
     }
@@ -1192,19 +1276,30 @@ async function stopEngine() {
   if (engine.adopted) {
     engine.adopted = false
     const pids = await killByPort(PORT)
-    diag(`stopped adopted engine pids=${pids.join(',') || 'none'}`)
+    const portFree = await waitForPortFree(PORT)
+    diag(`stopped adopted engine pids=${pids.join(',') || 'none'} portFree=${portFree}`)
     pushState(true)
-    return { status: 'stopped', pids }
+    return { status: 'stopped', pids, portFree }
   }
   if (!child) {
     pushState(true)
     return { status: 'stopped' }
   }
   engine.child = null
+  const exitedAfter = waitForChildExit(child)
   try { child.kill() } catch { /* already gone */ }
   pushLog('[engine] stop requested')
+  const exited = await exitedAfter
+  if (exited) {
+    // Let the driver finish releasing the process's VRAM before a new engine
+    // can be spawned (stopping and immediately starting used to race here).
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    pushLog('[engine] stopped')
+  } else {
+    diag(`engine stop timed out pid=${child.pid || '?'}`)
+  }
   pushState(true)
-  return { status: 'stopped' }
+  return { status: 'stopped', exited }
 }
 
 async function submitJob(input) {
@@ -1217,11 +1312,12 @@ async function submitJob(input) {
   const latentSpec = await buildLatentJobSpec(engine.session, size, input)
   if (latentSpec) form.set('latent_upscaler', latentSpec)
   form.set('frames', String(input.frames || 362))
-  // Empty or -1 means "surprise me": draw one concrete seed here, send that, and
-  // keep it, so the clip can be reproduced later. Any other value is literal.
-  const rawSeed = input.seed === undefined || input.seed === null ? '' : String(input.seed).trim()
-  const randomSeed = rawSeed === '' || rawSeed === '-1'
-  const seed = randomSeed ? String(Math.floor(Math.random() * 2147483646) + 1) : rawSeed
+  const seedChoice = resolveTelaSeed(input.seed)
+  if (!seedChoice) {
+    throw Object.assign(new Error('种子必须是正整数，或留空、0、-1 或 random 表示随机'), { statusCode: 400 })
+  }
+  const randomSeed = seedChoice.random
+  const seed = seedChoice.seed
   form.set('seed', seed)
   for (const [field, file] of [['first_frame', input.first], ['last_frame', input.last]]) {
     if (!file) continue
@@ -1435,17 +1531,16 @@ async function submitStoryboardJob(input) {
     throw Object.assign(new Error('二采版本不支持分镜剧本'), { statusCode: 400 })
   }
   if (engine.session && engine.session.pageId && engine.session.pageId !== page) {
-    throw Object.assign(new Error('当前引擎与这个分镜页面的模型不一致，请先启动当前功能引擎'), { statusCode: 409 })
+    throw Object.assign(new Error('当前引擎与这个分镜模式的模型不一致，请先点工具栏的「启动引擎」'), { statusCode: 409 })
   }
   const shots = await buildStoryboardTelaShots(input.shots)
   const size = String(input.size || '736x1312').replace(/[×✕✖＊*]/g, 'x').replace(/\s+/g, '')
-  const rawSeed = input.seed === undefined || input.seed === null ? '' : String(input.seed).trim()
-  const randomSeed = rawSeed === '' || rawSeed === '-1'
-  let seed = randomSeed ? Math.floor(Math.random() * 2147483646) + 1 : Number(rawSeed)
-  if (!randomSeed && !Number.isInteger(seed)) {
-    throw Object.assign(new Error('基础种子必须是整数'), { statusCode: 400 })
+  const seedChoice = resolveTelaSeed(input.seed)
+  if (!seedChoice) {
+    throw Object.assign(new Error('基础种子必须是正整数，或留空、0、-1 或 random 表示随机'), { statusCode: 400 })
   }
-  const seedValue = String(seed)
+  const randomSeed = seedChoice.random
+  const seedValue = seedChoice.seed
   let audioMode = String(input.audio || 'generate').trim().toLowerCase()
   if (!['generate', 'none', 'forced'].includes(audioMode)) audioMode = 'generate'
   const form = new FormData()
@@ -1684,12 +1779,12 @@ async function generateImage(input) {
   const outputFormat = ['png', 'jpeg', 'webp'].includes(String(input.outputFormat || '').toLowerCase())
     ? String(input.outputFormat).toLowerCase()
     : 'png'
-  const rawSeed = input.seed === undefined || input.seed === null ? '' : String(input.seed).trim()
-  const randomSeed = rawSeed === '' || rawSeed === '-1'
-  if (!randomSeed && !/^\d+$/.test(rawSeed)) {
-    throw Object.assign(new Error('种子必须是整数，留空或 -1 表示随机'), { status: 400 })
+  const seedChoice = resolveTelaSeed(input.seed)
+  if (!seedChoice) {
+    throw Object.assign(new Error('种子必须是正整数，或留空、0、-1 或 random 表示随机'), { statusCode: 400 })
   }
-  const seed = randomSeed ? String(Math.floor(Math.random() * 2147483646) + 1) : rawSeed
+  const randomSeed = seedChoice.random
+  const seed = seedChoice.seed
   const fields = {
     prompt,
     n: 1,
@@ -2015,12 +2110,12 @@ const upscales = new Map()
 const UPSCALE_STATE_FILE = process.env.TELA_WORKBENCH_UPSCALE_STATE
   || path.join(path.dirname(DIAG_FILE), 'tela-upscale-run.json')
 
-function upscaleStem(base, factor, kind = 'video') {
+function upscaleStem(base, factor, kind = 'video', tag = 'upscale') {
   // Keep generated names readable even when the source came from a long upload
   // name or a previous output.
   const clean = safeStem(base) || (kind === 'image' ? 'image' : 'clip')
   const short = clean.length > 28 ? clean.slice(0, 28).trim() : clean
-  return short + '_upscale' + factor + 'x'
+  return short + '_' + tag + factor + 'x'
 }
 
 const UPSCALE_IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp'])
@@ -2071,6 +2166,83 @@ function upscaleLaunchArgs(file, output, version, factor) {
   const vae = version && version.files ? version.files.upscalerVae : ''
   const spec = version.files.upscaler + ':x' + factor + (vae ? ':vae=' + vae : '')
   return ['render', '-i', file, '--upscaler', spec, '-o', output]
+}
+
+function pushCliResourceArgs(args, resources) {
+  if (resources.vramBudget !== 'auto') args.push('--vram-budget', resources.vramBudget)
+  if (resources.gpuLimit < 100) args.push('--gpu-limit', String(resources.gpuLimit) + '%')
+  return args
+}
+
+function normaliseUpscalePrompt(value, label = 'TaoMate-RefVSR') {
+  const prompt = String(value === undefined || value === null ? '' : value).trim()
+  if (!prompt) {
+    const error = new Error(label + ' 需要填写提示词')
+    error.status = 400
+    throw error
+  }
+  return prompt
+}
+
+function normaliseUpscaleRefs(values, label = 'TaoMate-RefVSR', limit = 9) {
+  const input = Array.isArray(values) ? values : []
+  const files = []
+  for (const raw of input) {
+    const value = String(raw || '').trim()
+    if (!value) continue
+    const file = path.resolve(value)
+    if (!existsSync(file)) {
+      const error = new Error('找不到参考图：' + path.basename(value))
+      error.status = 400
+      throw error
+    }
+    if (!UPSCALE_IMAGE_EXTS.has(path.extname(file).toLowerCase())) {
+      const error = new Error(label + ' 的参考图只支持 PNG / JPEG / WebP：' + path.basename(file))
+      error.status = 400
+      throw error
+    }
+    files.push(file)
+  }
+  if (files.length > limit) {
+    const error = new Error(label + ' 最多使用 ' + limit + ' 张参考图')
+    error.status = 400
+    throw error
+  }
+  return files
+}
+
+// TaoMate-RefVSR reuses the H3 Ref2VA stack, a paired adapter LoRA, and the
+// spatial-residual latent upsampler. Tela detects RefVSR from the upsampler
+// tensors and locks the source audio; only the prompt, references, seed and
+// x2 upscale scale are supplied here.
+function taomateLaunchArgs(file, output, version, { promptFile, refs, seed, resources }) {
+  const args = [
+    'render',
+    '--checkpoint', version.files.checkpoint,
+    '--quant', 'text=auto',
+    '--quant', 'vae-video-dec=' + videoDecodeQuant(version),
+    '--video-vae', version.files.videoVae,
+    '--video-vae-decode', version.files.videoVae,
+    '--audio-vae', version.files.audioVae,
+    '--text-encoder', version.files.textEncoder,
+    '--lora', 'none',
+  ]
+  for (const lora of version.loras || []) {
+    if (lora && lora.path) args.push('--lora', loraSpecValue(lora))
+  }
+  args.push(
+    '--latent-upscaler', version.files.latentUpscaler + ':x2',
+    '--spark', String(version.params && version.params.spark || 'on').toLowerCase() === 'off' ? 'off' : 'on',
+    '--canvas', file,
+  )
+  for (const ref of refs || []) args.push('--ref', ref)
+  args.push(
+    '--prompt', '@' + promptFile,
+    '--seed', String(seed),
+  )
+  pushCliResourceArgs(args, resources)
+  args.push('-o', output)
+  return args
 }
 
 async function rememberUpscaleRun(state) {
@@ -2364,7 +2536,7 @@ async function startUpscale(input) {
   finally { upscaleLaunchPending = Math.max(0, upscaleLaunchPending - 1) }
 }
 
-async function startUpscaleUnlocked({ source, modelId, scale, createdAt }) {
+async function startUpscaleUnlocked({ source, versionId, prompt, refs, createdAt }) {
   if (engine.child || engine.adopted) {
     const error = new Error('引擎正在运行，超分需要独占显存：请先停止引擎')
     error.status = 409
@@ -2378,7 +2550,7 @@ async function startUpscaleUnlocked({ source, modelId, scale, createdAt }) {
   }
   const config = await readConfig()
   const upscalePage = pageConfigFor(config, 'upscale')
-  const version = pageVersionFor(config, 'upscale', upscalePage && upscalePage.activeVersionId)
+  const version = pageVersionFor(config, 'upscale', versionId || (upscalePage && upscalePage.activeVersionId))
   if (!version) {
     const error = new Error('超分功能还没有模型版本')
     error.status = 400
@@ -2386,8 +2558,31 @@ async function startUpscaleUnlocked({ source, modelId, scale, createdAt }) {
   }
   const validation = await validateVersion('upscale', version)
   if (!validation.ok) throw makeConfigPreflightError('upscale', version, validation)
+  const isTaoMate = version.kind === 'taomate'
   const kind = upscaleSourceKind(file)
-  const info = upscaleModelInfo(version)
+  if (isTaoMate && kind !== 'video') {
+    const error = new Error('TaoMate-RefVSR 只能放大视频')
+    error.status = 400
+    throw error
+  }
+  let promptText = ''
+  let refFiles = []
+  let taomateSeed = 0
+  let info
+  if (isTaoMate) {
+    promptText = normaliseUpscalePrompt(prompt)
+    refFiles = normaliseUpscaleRefs(refs)
+    taomateSeed = Math.floor(Math.random() * 2147483646) + 1
+    info = {
+      label: version.name || 'TaoMate-RefVSR 2K',
+      file: version.files.checkpoint,
+      vae: '',
+      family: 'taomate',
+      scale: 2,
+    }
+  } else {
+    info = upscaleModelInfo(version)
+  }
   // The selected version is the source of truth.  Its filename can carry an
   // explicit x4 marker; otherwise both RelayVSR and SeedVR2 default to x2.
   const factor = info.scale
@@ -2398,18 +2593,38 @@ async function startUpscaleUnlocked({ source, modelId, scale, createdAt }) {
     family: info.family,
     needMB: 0,
   }
-  const stem = upscaleStem(path.basename(file, path.extname(file)), factor, kind)
+  const stem = upscaleStem(path.basename(file, path.extname(file)), factor, kind, isTaoMate ? 'refvsr' : 'upscale')
   const output = await uniqueOutput(stem, kind)
-  const args = upscaleLaunchArgs(file, output, version, factor)
   const resources = await resolveResources()
-  if (resources.vramBudget !== 'auto') args.push('--vram-budget', resources.vramBudget)
-
   const id = 'up_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+  let workDir = ''
+  let args
+  if (isTaoMate) {
+    workDir = path.join(CACHE_DIR || os.tmpdir(), 'taomate-jobs', id)
+    await fsp.mkdir(workDir, { recursive: true })
+    const promptFile = path.join(workDir, 'prompt.txt')
+    await fsp.writeFile(promptFile, promptText, 'utf8')
+    args = taomateLaunchArgs(file, output, version, { promptFile, refs: refFiles, seed: taomateSeed, resources })
+  } else {
+    args = upscaleLaunchArgs(file, output, version, factor)
+    pushCliResourceArgs(args, resources)
+  }
   const created = Number(createdAt) > 0 ? Number(createdAt) : Date.now()
   const record = {
     id, source: file, output, model: model.label, modelPath: model.path,
     kind, scale: factor, status: 'running', progress: 0, elapsed: 0, error: null,
     createdAt: created, startedAt: Date.now(), log: [],
+  }
+  if (isTaoMate) {
+    record.mode = 'taomate'
+    record.promptHead = promptText.slice(0, 90)
+    record.seed = taomateSeed
+  }
+  const cleanupWorkDir = async () => {
+    if (!workDir) return
+    const target = workDir
+    workDir = ''
+    await fsp.rm(target, { recursive: true, force: true }).catch(() => undefined)
   }
   upscales.set(id, record)
   pushLog(`[upscale] ${model.label} x${factor} <- ${path.basename(file)}`)
@@ -2464,6 +2679,11 @@ async function startUpscaleUnlocked({ source, modelId, scale, createdAt }) {
           at: now,
           savedAt: now,
         }
+        if (isTaoMate) {
+          entry.mode = 'taomate'
+          entry.promptHead = record.promptHead || ''
+          entry.seed = record.seed || 0
+        }
         if (kind === 'image') {
           const dimensions = await pngFileDimensions(output).catch(() => null)
           entry.name = path.basename(output, path.extname(output))
@@ -2486,9 +2706,11 @@ async function startUpscaleUnlocked({ source, modelId, scale, createdAt }) {
       // library never shows an unplayable clip or image.
       await fsp.rm(output, { force: true }).catch(() => undefined)
     }
+    await cleanupWorkDir()
     await rememberUpscaleRun(null)
     pushState(true)
     pumpUpscale()
+    pumpEarlyStop()
   })
   child.on('error', (error) => {
     clearInterval(timer)
@@ -2496,9 +2718,11 @@ async function startUpscaleUnlocked({ source, modelId, scale, createdAt }) {
     record.error = String((error && error.message) || error)
     record.child = null
     fsp.rm(output, { force: true }).catch(() => undefined)
+    cleanupWorkDir().catch(() => undefined)
     rememberUpscaleRun(null)
     pushState(true)
     pumpUpscale()
+    pumpEarlyStop()
   })
   return { id, output: path.basename(output), model: model.label, scale: factor, kind, needMB: model.needMB }
 }
@@ -2524,7 +2748,7 @@ function upscaleSnapshot() {
       // Index keeps two queued copies of the same file from sharing a React key.
       id: 'q_' + index + '_' + path.basename(item.source),
       source: path.basename(item.source), output: '',
-      model: '', kind: item.kind || upscaleSourceKind(item.source), scale: item.scale, status: 'queued',
+      model: item.model || '', kind: item.kind || upscaleSourceKind(item.source), scale: item.scale, status: 'queued',
       createdAt: item.createdAt || 0,
       progress: 0, elapsed: 0, error: null, stage: '等待前面的任务',
     })
@@ -2549,6 +2773,11 @@ function clearFinishedUpscales() {
 // One GPU, one upscale at a time: extra sources wait in this queue and start as
 // the previous process exits.
 const upscaleQueue = []
+// Same-resolution early-stop handoff jobs also own the GPU exclusively. They
+// live in the normal `jobs` map so the FL/Ref task panels keep working, while
+// this queue serialises their two CLI passes.
+const earlyStopQueue = []
+let earlyStopLaunchPending = 0
 
 async function enqueueUpscales(input) {
   if (engineStartPending > 0) {
@@ -2561,9 +2790,14 @@ async function enqueueUpscales(input) {
   finally { upscaleLaunchPending = Math.max(0, upscaleLaunchPending - 1) }
 }
 
-async function enqueueUpscalesUnlocked({ sources }) {
+async function enqueueUpscalesUnlocked({ sources, prompt, refs }) {
   if (engine.child || engine.adopted) {
     const error = new Error('引擎正在运行，超分需要独占显存：请先停止引擎')
+    error.status = 409
+    throw error
+  }
+  if (earlyStopWork()) {
+    const error = new Error('早停接力正在运行或等待确认，等它完成后再开始超分')
     error.status = 409
     throw error
   }
@@ -2590,6 +2824,15 @@ async function enqueueUpscalesUnlocked({ sources }) {
   }
   const validation = await validateVersion('upscale', version)
   if (!validation.ok) throw makeConfigPreflightError('upscale', version, validation)
+  if (earlyStopWork()) {
+    const error = new Error('早停接力正在运行或等待确认，等它完成后再开始超分')
+    error.status = 409
+    throw error
+  }
+  const isTaoMate = version.kind === 'taomate'
+  const promptText = isTaoMate ? normaliseUpscalePrompt(prompt) : ''
+  const refFiles = isTaoMate ? normaliseUpscaleRefs(refs) : []
+  const modelLabel = upscaleModelInfo(version).label
   const queuedAt = Date.now()
   for (const source of list) {
     const file = path.resolve(String(source))
@@ -2598,7 +2841,20 @@ async function enqueueUpscalesUnlocked({ sources }) {
       error.status = 400
       throw error
     }
-    upscaleQueue.push({ source: file, kind: upscaleSourceKind(file), createdAt: queuedAt })
+    const kind = upscaleSourceKind(file)
+    if (isTaoMate && kind !== 'video') {
+      const error = new Error('TaoMate-RefVSR 只能放大视频')
+      error.status = 400
+      throw error
+    }
+    upscaleQueue.push({
+      source: file,
+      kind,
+      createdAt: queuedAt,
+      versionId: version.id,
+      model: modelLabel,
+      ...(isTaoMate ? { prompt: promptText, refs: refFiles } : {}),
+    })
   }
   pumpUpscale()
   return { queued: list.length, running: upscaleQueue.length }
@@ -2607,6 +2863,9 @@ async function enqueueUpscalesUnlocked({ sources }) {
 function pumpUpscale() {
   const running = [...upscales.values()].some((record) => record.status === 'running')
   if (running || !upscaleQueue.length) return
+  const earlyStopRunning = [...jobs.values()].some((job) => job && job.cli === 'early-stop'
+    && job.snapshot && (job.snapshot.status === 'in_progress' || job.snapshot.status === 'waiting'))
+  if (earlyStopRunning) return
   const next = upscaleQueue.shift()
   startUpscale(next).catch((error) => {
     diag(`upscale start failed: ${String((error && error.message) || error)}`)
@@ -2615,8 +2874,532 @@ function pumpUpscale() {
   })
 }
 
+// --- same-resolution early-stop handoff ------------------------------------
+// Tela's HTTP server denies --stop-after-step, so a handoff is a pair of CLI
+// renders: pass 1 dumps the step-k x0 + audio state, pass 2 resumes the same
+// sigma tail. Both passes repeat every conditioning input so the continuation
+// matches a single-pass render.
+const EARLY_STOP_IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp'])
+const EARLY_STOP_VIDEO_EXTS = new Set(['.mp4', '.mov', '.webm', '.mkv', '.avi', '.m4v', '.wmv', '.flv', '.ts'])
+const EARLY_STOP_AUDIO_EXTS = new Set(['.wav', '.mp3', '.flac', '.ogg', '.m4a'])
+const EARLY_STOP_MEDIA_EXTS = new Set([
+  ...EARLY_STOP_IMAGE_EXTS, ...EARLY_STOP_VIDEO_EXTS, ...EARLY_STOP_AUDIO_EXTS,
+])
+
+function upscalesBusy() {
+  return upscaleQueue.length > 0 || upscaleLaunchPending > 0
+    || [...upscales.values()].some((record) => record && (record.status === 'running'
+      || record.status === 'queued' || record.status === 'orphan'))
+}
+
+function earlyStopWork() {
+  if (earlyStopQueue.length > 0 || earlyStopLaunchPending > 0) return true
+  return [...jobs.values()].some((job) => job && job.cli === 'early-stop'
+    && job.snapshot && job.snapshot.status !== 'completed' && job.snapshot.status !== 'failed')
+}
+
+const EARLY_STOP_PREVIEW_DIR = 'early-stop-previews'
+const EARLY_STOP_PREVIEW_MAX_AGE_MS = 24 * 60 * 60 * 1000
+
+function earlyStopPreviewPath(id) {
+  return path.join(CACHE_DIR || os.tmpdir(), EARLY_STOP_PREVIEW_DIR, String(id) + '.mp4')
+}
+
+// The stage-1 preview is a temporary sanity check, not a library item. Drop
+// files that no longer have a job record after a Host restart, but leave recent
+// files alone in case another Host instance is still serving them.
+async function pruneEarlyStopPreviews() {
+  if (!CACHE_DIR) return
+  const dir = path.join(CACHE_DIR, EARLY_STOP_PREVIEW_DIR)
+  let names = []
+  try { names = await fsp.readdir(dir) } catch { return }
+  const cutoff = Date.now() - EARLY_STOP_PREVIEW_MAX_AGE_MS
+  for (const name of names) {
+    if (!name.toLowerCase().endsWith('.mp4')) continue
+    const file = path.join(dir, name)
+    try {
+      const info = await fsp.stat(file)
+      if (info.mtimeMs < cutoff) await fsp.rm(file, { force: true })
+    } catch { /* a racing cleanup or vanished file is fine */ }
+  }
+}
+
+async function discardEarlyStopPreview(record) {
+  if (!record || !record.previewFile) return
+  const previewFile = record.previewFile
+  record.previewFile = ''
+  record.previewReady = false
+  await fsp.rm(previewFile, { force: true }).catch(() => undefined)
+}
+
+function resolveEarlyStopInputPath(value, label, allowedExts) {
+  const raw = String(value === undefined || value === null ? '' : value).trim()
+  if (!raw) return ''
+  const file = path.resolve(raw)
+  if (!existsSync(file)) {
+    const error = new Error('找不到' + label + '：' + path.basename(raw))
+    error.status = 400
+    throw error
+  }
+  if (!allowedExts.has(path.extname(file).toLowerCase())) {
+    const error = new Error(label + '格式不支持：' + path.basename(file))
+    error.status = 400
+    throw error
+  }
+  return file
+}
+
+async function resolveEarlyStopAudioMode(pageId, refs, audios, requested) {
+  let audioMode = String(requested === undefined || requested === null ? 'generate' : requested)
+    .trim().toLowerCase() || 'generate'
+  if (pageId === 'ref') {
+    const referenceMap = await buildReferenceMap(refs, audios)
+    try {
+      audioMode = resolveReferenceAudioMode(audioMode, referenceMap)
+    } catch (error) {
+      if (error && typeof error === 'object') error.statusCode = 400
+      throw error
+    }
+  } else {
+    if (audioMode === 'auto') audioMode = 'generate'
+    if (audios.length) audioMode = 'generate'
+  }
+  if (!['forced', 'generate', 'none'].includes(audioMode)) audioMode = 'generate'
+  return audioMode
+}
+
+function earlyStopCliArgs(version, presetFile, resources, promptFile, input) {
+  const args = [
+    'render',
+    '--preset', presetFile,
+    '--checkpoint', version.files.checkpoint,
+    '--quant', 'text=auto',
+    '--quant', 'vae-video-dec=' + videoDecodeQuant(version),
+    '--video-vae', version.files.videoVae,
+    '--video-vae-decode', version.files.videoVae,
+    '--audio-vae', version.files.audioVae,
+    '--text-encoder', version.files.textEncoder,
+    '--lora', 'none',
+  ]
+  for (const lora of version.loras || []) {
+    if (lora && lora.path) args.push('--lora', loraSpecValue(lora))
+  }
+  args.push('--prompt', '@' + promptFile)
+  if (input.first) args.push('--first-frame', input.first)
+  if (input.last) args.push('--last-frame', input.last)
+  for (const file of input.refFiles) args.push('--ref', file)
+  if (input.pins) args.push('--pins', input.pins)
+  args.push(
+    '--size', input.size,
+    '--frames', String(input.frames),
+    '--seed', String(input.seed),
+    '--audio', input.audioMode,
+  )
+  pushCliResourceArgs(args, resources)
+  return args
+}
+
+function spawnEarlyStopPass(record, args) {
+  return new Promise((resolve, reject) => {
+    const exe = detection.exe || TELA_EXE
+    if (!exe) {
+      reject(new Error('还没有安装 tela'))
+      return
+    }
+    pushLog(`[early-stop] ${args.join(' ')}`)
+    const child = spawn(exe, args, { env: childEnv(), windowsHide: true })
+    record.child = child
+    let settled = false
+    const finish = (error) => {
+      if (settled) return
+      settled = true
+      record.child = null
+      if (error) reject(error)
+      else resolve()
+    }
+    const feed = (chunk) => {
+      try {
+        const text = String(chunk)
+        if (!Array.isArray(record.log)) record.log = []
+        record.log.push(text)
+        if (record.log.length > 240) record.log.splice(0, record.log.length - 240)
+        const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+        if (lines.length) {
+          record.stage = lines[lines.length - 1].replace(/\s+/g, ' ').slice(0, 180)
+        }
+        // Tela only renders step progress in its terminal HUD, which is off
+        // when stderr is a pipe. The UI shows an indeterminate bar instead.
+      } catch (error) {
+        // A logging failure must never take the whole Host down.
+        diag(`early-stop feed failed: ${String((error && error.message) || error)}`)
+      }
+    }
+    child.stdout.on('data', feed)
+    child.stderr.on('data', feed)
+    child.on('error', (error) => finish(error))
+    child.on('close', (code) => {
+      if (record.cancelled) {
+        finish(new Error('已取消'))
+        return
+      }
+      if (code === 0) {
+        finish()
+        return
+      }
+      const tail = (Array.isArray(record.log) ? record.log : []).join('')
+        .split(/\r?\n/).filter(Boolean).slice(-3).join(' ')
+      finish(new Error(tail.slice(-400) || ('退出码 ' + code)))
+    })
+  })
+}
+
+async function runEarlyStopJob(record) {
+  const timer = setInterval(() => {
+    if (record.snapshot.status === 'waiting') return
+    record.snapshot.elapsed_s = Math.round((Date.now() - record.startedAt) / 1000)
+  }, 1000)
+  timer.unref?.()
+  let workDir = ''
+  let output = ''
+  let previewFile = ''
+  try {
+    record.snapshot.status = 'in_progress'
+    record.snapshot.progress = Math.max(Number(record.snapshot.progress) || 0, 1)
+    record.snapshot.error = null
+    record.startedAt = Date.now()
+    pushState(true)
+    if (record.cancelled) throw new Error('已取消')
+
+    const version = record.version
+    const promptFile = path.join(CACHE_DIR || os.tmpdir(), 'render-jobs', record.id, 'prompt.txt')
+    workDir = path.dirname(promptFile)
+    const latentFile = path.join(workDir, 'early-stop.safetensors')
+    previewFile = record.previewFile || earlyStopPreviewPath(record.id)
+    record.previewFile = previewFile
+    const presetFile = await writeRuntimePreset(record.pageId, version)
+    const resources = await resolveResources()
+    output = await uniqueOutput(safeStem(record.name) || 'clip', 'video')
+    await fsp.mkdir(workDir, { recursive: true })
+    await fsp.mkdir(path.dirname(previewFile), { recursive: true })
+    await fsp.writeFile(promptFile, record.input.prompt, 'utf8')
+    if (record.cancelled) throw new Error('已取消')
+
+    const base = earlyStopCliArgs(version, presetFile, resources, promptFile, record.input)
+    const pass1 = base.concat([
+      '--stop-after-step', String(record.input.stopStep),
+      '--stop-preview', previewFile,
+      '-o', latentFile,
+    ])
+    const pass2 = base.concat([
+      '--canvas', latentFile,
+      '--resume-step', String(record.input.stopStep),
+      '-o', output,
+    ])
+
+    record.pass = 1
+    try {
+      await spawnEarlyStopPass(record, pass1)
+    } catch (error) {
+      throw new Error('第 1 段失败：' + String((error && error.message) || error))
+    }
+    if (record.cancelled) throw new Error('已取消')
+    // --stop-preview decodes the step-k x0 into a small confirmation video.
+    // It is optional: a missing preview must not fail the handoff itself.
+    record.previewReady = existsSync(previewFile)
+    if (!record.previewReady) diag(`early-stop preview missing id=${record.id}`)
+    if (!existsSync(latentFile)) throw new Error('第 1 段没有生成早停 latent')
+    record.snapshot.progress = Math.max(Number(record.snapshot.progress) || 0, 50)
+    record.pass = 2
+    // Hand off control to the user: keep the exclusive GPU slot, the latent
+    // and the preview until "Continue pass 2" or Cancel arrives.
+    record.snapshot.status = 'waiting'
+    record.waitStartedAt = Date.now()
+    const confirmed = new Promise((resolve) => { record.confirmResolve = resolve })
+    pushState(true)
+    await confirmed
+    record.confirmResolve = null
+    if (record.waitStartedAt) {
+      record.startedAt += Date.now() - record.waitStartedAt
+      record.waitStartedAt = 0
+    }
+    if (record.cancelled) throw new Error('已取消')
+    record.snapshot.status = 'in_progress'
+    try {
+      await spawnEarlyStopPass(record, pass2)
+    } catch (error) {
+      throw new Error('第 2 段失败：' + String((error && error.message) || error))
+    }
+    if (record.cancelled) throw new Error('已取消')
+    if (!existsSync(output)) throw new Error('第 2 段没有生成接力视频')
+    const now = Date.now()
+    record.snapshot.elapsed_s = Math.round((now - record.startedAt) / 1000)
+    try {
+      await writeIndexEntry({
+        file: path.basename(output),
+        job: record.id,
+        name: record.name,
+        source: record.source,
+        promptHead: record.promptHead,
+        size: record.size,
+        frames: record.frames,
+        seconds: record.seconds,
+        seed: record.seed,
+        earlyStopStep: record.earlyStop.step,
+        earlyStopTotal: record.earlyStop.totalSteps,
+        savedAt: now,
+      })
+    } catch { /* index is best effort */ }
+    if (record.cancelled) throw new Error('已取消')
+    record.savedTo = output
+    record.snapshot.status = 'completed'
+    record.snapshot.progress = 100
+    record.snapshot.completed_at = now / 1000
+    record.completedAt = now
+    pushLog(`[early-stop] done ${path.basename(output)} (${record.snapshot.elapsed_s}s)`)
+    diag(`early-stop done id=${record.id} page=${record.pageId} step=${record.earlyStop.step}/${record.earlyStop.totalSteps} out=${path.basename(output)} ${record.snapshot.elapsed_s}s`)
+  } catch (error) {
+    record.snapshot.status = 'failed'
+    record.snapshot.error = record.cancelled ? '已取消' : String((error && error.message) || error)
+    record.snapshot.completed_at = Date.now() / 1000
+    if (record.startedAt) {
+      record.snapshot.elapsed_s = Math.round((Date.now() - record.startedAt) / 1000)
+    }
+    if (output) await fsp.rm(output, { force: true }).catch(() => undefined)
+    if (previewFile && !record.previewReady) {
+      await fsp.rm(previewFile, { force: true }).catch(() => undefined)
+    }
+    pushLog(`[early-stop] failed: ${record.snapshot.error}`)
+    diag(`early-stop failed id=${record.id} page=${record.pageId} error=${record.snapshot.error}`)
+  } finally {
+    clearInterval(timer)
+    record.child = null
+    record.confirmResolve = null
+    record.waitStartedAt = 0
+    if (workDir) await fsp.rm(workDir, { recursive: true, force: true }).catch(() => undefined)
+    pushState(true)
+    pumpEarlyStop()
+    pumpUpscale()
+  }
+}
+
+function pumpEarlyStop() {
+  if (!earlyStopQueue.length) return
+  const running = [...jobs.values()].some((job) => job && job.cli === 'early-stop'
+    && job.snapshot && (job.snapshot.status === 'in_progress' || job.snapshot.status === 'waiting'))
+  if (running) return
+  if (engine.child || engine.adopted || engineStartPending > 0 || imageWork > 0) return
+  if (upscalesBusy()) return
+  const record = earlyStopQueue.shift()
+  runEarlyStopJob(record).catch((error) => {
+    diag(`early-stop runner failed: ${String((error && error.message) || error)}`)
+    pushState(true)
+    pumpEarlyStop()
+  })
+}
+
+async function submitEarlyStopJob(input) {
+  earlyStopLaunchPending += 1
+  try {
+    const pageId = String(input.page || 'fl')
+    if (pageId !== 'fl' && pageId !== 'ref') {
+      const error = new Error('早停接力只支持首尾帧和参考图页面')
+      error.status = 400
+      throw error
+    }
+    if (input.windowEnabled) {
+      const error = new Error('早停接力不能和自定义长视频分窗同时使用，请先关闭分窗')
+      error.status = 400
+      throw error
+    }
+    if (engine.child || engine.adopted || engineStartPending > 0) {
+      const error = new Error('引擎正在运行，早停接力需要独占显存：请先停止引擎')
+      error.status = 409
+      throw error
+    }
+    if (upscalesBusy()) {
+      const error = new Error('当前有超分任务正在使用显卡，等它完成后再提交早停接力')
+      error.status = 409
+      throw error
+    }
+
+    await refreshPaths().catch(() => undefined)
+    await ensureConfigMigrated()
+    const config = await readConfig()
+    const page = pageConfigFor(config, pageId)
+    const version = pageVersionFor(config, pageId, page && page.activeVersionId)
+    if (!version) {
+      const error = new Error('这个功能还没有模型版本')
+      error.status = 400
+      throw error
+    }
+    const validation = await validateVersion(pageId, version)
+    if (!validation.ok) throw makeConfigPreflightError(pageId, version, validation)
+    const plan = earlyStopPlanFor(pageId, version)
+    if (!plan.supported) {
+      const error = new Error('当前模型版本不支持同分辨率早停接力（仅标准 H3 / Pika H3 单段生成可用；DWD 和二采不可用）')
+      error.status = 400
+      throw error
+    }
+
+    const prompt = String(input.prompt === undefined || input.prompt === null ? '' : input.prompt)
+    if (!prompt.trim()) {
+      const error = new Error('早停接力需要提示词')
+      error.status = 400
+      throw error
+    }
+    const rawStep = String(input.earlyStopStep === undefined || input.earlyStopStep === null
+      ? '' : input.earlyStopStep).trim()
+    let stopStep
+    if (!rawStep) {
+      stopStep = Math.max(1, Math.floor(plan.totalSteps / 2))
+    } else {
+      const parsed = Number(rawStep)
+      if (!/^\d+$/.test(rawStep) || !Number.isInteger(parsed) || parsed < 1 || parsed >= plan.totalSteps) {
+        const error = new Error('早停步数必须是 1 到 ' + String(plan.totalSteps - 1) + ' 的整数')
+        error.status = 400
+        throw error
+      }
+      stopStep = parsed
+    }
+
+    const first = resolveEarlyStopInputPath(input.first, '首帧', EARLY_STOP_IMAGE_EXTS)
+    const last = resolveEarlyStopInputPath(input.last, '尾帧', EARLY_STOP_IMAGE_EXTS)
+    const refs = []
+    for (const raw of (Array.isArray(input.refs) ? input.refs.slice(0, 9) : [])) {
+      const file = resolveEarlyStopInputPath(raw, '参考素材', EARLY_STOP_MEDIA_EXTS)
+      if (file) refs.push(file)
+    }
+    const audios = []
+    for (const raw of (Array.isArray(input.audios) ? input.audios.slice(0, 4) : [])) {
+      const file = resolveEarlyStopInputPath(raw, '参考音频', EARLY_STOP_AUDIO_EXTS)
+      if (file) audios.push(file)
+    }
+    const audioMode = await resolveEarlyStopAudioMode(pageId, refs, audios, input.audio || 'auto')
+
+    const size = String(input.size || '736x1312').replace(/[×✕✖＊*]/g, 'x').replace(/\s+/g, '')
+    if (!/^\d+x\d+$/i.test(size)) {
+      const error = new Error('早停接力的尺寸格式应为 宽x高，例如 736x1312')
+      error.status = 400
+      throw error
+    }
+    const rawFrames = input.frames === undefined || input.frames === null || input.frames === ''
+      ? '362' : String(input.frames).trim()
+    const framesNumber = Number(rawFrames)
+    if (!/^\d+$/.test(rawFrames) || !Number.isInteger(framesNumber) || framesNumber < 1) {
+      const error = new Error('早停接力的帧数必须是正整数')
+      error.status = 400
+      throw error
+    }
+    const frames = String(framesNumber)
+    const seedChoice = resolveTelaSeed(input.seed)
+    if (!seedChoice) {
+      const error = new Error('种子必须是正整数，或留空、0、-1 或 random 表示随机')
+      error.status = 400
+      throw error
+    }
+    const seedRandom = seedChoice.random
+    const seed = seedChoice.seed
+    const pins = String(input.pins || '').trim()
+
+    if (engine.child || engine.adopted || engineStartPending > 0) {
+      const error = new Error('引擎正在运行，早停接力需要独占显存：请先停止引擎')
+      error.status = 409
+      throw error
+    }
+    if (upscalesBusy()) {
+      const error = new Error('当前有超分任务正在使用显卡，等它完成后再提交早停接力')
+      error.status = 409
+      throw error
+    }
+    if (imageWork > 0) {
+      const error = new Error('当前有图片任务正在使用显卡，等它完成后再提交早停接力')
+      error.status = 409
+      throw error
+    }
+    const serveJobActive = [...jobs.values()].some((job) => {
+      if (!job || job.cli) return false
+      const state = job.snapshot && job.snapshot.status
+      return state !== 'completed' && state !== 'failed'
+    })
+    if (serveJobActive) {
+      const error = new Error('当前有生成任务正在运行，等它完成后再提交早停接力')
+      error.status = 409
+      throw error
+    }
+
+    const name = String(input.name || '').trim()
+      || prompt.replace(/\s+/g, ' ').trim().slice(0, 60)
+      || '早停接力'
+    const id = 'es_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+    const record = {
+      id,
+      source: String(input.source || ''),
+      name,
+      kind: 'early-stop',
+      cli: 'early-stop',
+      pageId,
+      versionId: version.id,
+      versionName: version.name,
+      version: publicVersion(version),
+      size,
+      frames: framesNumber,
+      seconds: framesNumber / 24,
+      seed,
+      seedRandom,
+      promptHead: prompt.slice(0, 90),
+      first,
+      last,
+      refs: refs.concat(audios).map((file) => path.basename(file)),
+      earlyStop: { step: stopStep, totalSteps: plan.totalSteps },
+      input: {
+        prompt,
+        first,
+        last,
+        refFiles: refs.concat(audios),
+        pins,
+        size,
+        frames: framesNumber,
+        seed,
+        audioMode,
+        stopStep,
+        totalSteps: plan.totalSteps,
+      },
+      createdAt: Date.now(),
+      savedTo: null,
+      previewReady: false,
+      pass: 0,
+      log: [],
+      snapshot: { id, status: 'queued', progress: 0, elapsed_s: 0, error: null },
+    }
+    jobs.set(id, record)
+    earlyStopQueue.push(record)
+    diag(`early-stop queued id=${id} page=${pageId} version=${version.id} step=${stopStep}/${plan.totalSteps} size=${size} frames=${framesNumber}`)
+    pushState(true)
+    pumpEarlyStop()
+    return {
+      id,
+      name,
+      status: 'queued',
+      size,
+      frames: framesNumber,
+      seconds: record.seconds,
+      seed,
+      seedRandom,
+      earlyStop: record.earlyStop,
+    }
+  } finally {
+    earlyStopLaunchPending = Math.max(0, earlyStopLaunchPending - 1)
+  }
+}
+
 async function saveJob(id, preferredName) {
   const record = jobs.get(id)
+  if (record && record.cli) {
+    if (record.savedTo) return { path: record.savedTo, bytes: 0 }
+    const error = new Error('早停接力任务还没有完成，暂时不能保存')
+    error.status = 409
+    throw error
+  }
   const stem = safeStem(preferredName || (record && record.name) || '')
   const base = stem || String(id).replace(/[^A-Za-z0-9._-]/g, '_')
   const target = await uniqueOutput(base)
@@ -4458,8 +5241,12 @@ const PAGE_DEFS = {
     kinds: [
       { id: 'relayvsr', label: 'RelayVSR' },
       { id: 'seedvr2', label: 'SeedVR2' },
+      { id: 'taomate', label: 'TaoMate-RefVSR 2K' },
     ],
-    roles: ['upscaler', 'upscalerVae'],
+    roles: [
+      'upscaler', 'upscalerVae',
+      'checkpoint', 'textEncoder', 'videoVae', 'audioVae', 'latentUpscaler',
+    ],
   },
 }
 const ROLE_LABELS = {
@@ -4491,7 +5278,9 @@ function newModelVersionId() {
 }
 
 function defaultParamsFor(pageId, kind) {
-  if (pageId === 'upscale') return {}
+  if (pageId === 'upscale') {
+    return kind === 'taomate' ? { spark: 'on' } : {}
+  }
   if ((pageId === 'image' || pageId === 'imgedit') && kind === 'ideogram') {
     return { steps: '12', sampler: 'euler', cfg: '1.0' }
   }
@@ -4536,7 +5325,10 @@ function defaultVersionName(pageId, kind) {
   if (pageId === 'repaint') return 'Ref2VA 官方重绘'
   if (pageId === 'remake') return '默认人物替换'
   if (pageId === 'scene') return '默认场景替换'
-  if (pageId === 'upscale') return kind === 'seedvr2' ? 'SeedVR2' : 'RelayVSR'
+  if (pageId === 'upscale') {
+    if (kind === 'taomate') return 'TaoMate-RefVSR 2K'
+    return kind === 'seedvr2' ? 'SeedVR2' : 'RelayVSR'
+  }
   return '默认'
 }
 
@@ -4704,7 +5496,11 @@ function pageVersionFor(config, pageId, versionId) {
 }
 
 function requiredRolesFor(pageId, version) {
-  if (pageId === 'upscale') return ['upscaler', 'upscalerVae']
+  if (pageId === 'upscale') {
+    return version.kind === 'taomate'
+      ? ['checkpoint', 'textEncoder', 'videoVae', 'audioVae', 'latentUpscaler']
+      : ['upscaler', 'upscalerVae']
+  }
   if (pageId === 'image' || pageId === 'imgedit' || pageId === 'repaint') {
     return ['checkpoint', 'textEncoder', 'imageVae']
   }
@@ -4718,7 +5514,11 @@ function requiredRolesFor(pageId, version) {
 }
 
 function visibleRolesFor(pageId, version) {
-  if (pageId === 'upscale') return ['upscaler', 'upscalerVae']
+  if (pageId === 'upscale') {
+    return version.kind === 'taomate'
+      ? ['checkpoint', 'textEncoder', 'videoVae', 'audioVae', 'latentUpscaler']
+      : ['upscaler', 'upscalerVae']
+  }
   if (pageId === 'image') return ['checkpoint', 'textEncoder', 'imageVae']
   if (pageId === 'imgedit') {
     return version && version.kind === 'ideogram'
@@ -4732,8 +5532,8 @@ function visibleRolesFor(pageId, version) {
   return ['checkpoint', 'textEncoder', 'videoVae', 'audioVae']
 }
 
-function pageUsesLoras(pageId) {
-  return pageId !== 'upscale'
+function pageUsesLoras(pageId, version) {
+  return pageId !== 'upscale' || Boolean(version && version.kind === 'taomate')
 }
 
 function migrationSearchRoots(raw) {
@@ -5059,11 +5859,17 @@ async function inspectSafetensors(file) {
     if (!header || typeof header !== 'object' || Array.isArray(header)) {
       return { ok: false, code: 'bad-header', message: 'safetensors 文件头格式不对' }
     }
-    const tensorCount = Object.keys(header).filter((key) => key !== '__metadata__').length
+    const tensorNames = Object.keys(header).filter((key) => key !== '__metadata__')
+    const tensorCount = tensorNames.length
     if (!tensorCount) return { ok: false, code: 'empty', message: 'safetensors 文件里没有张量' }
     return {
       ok: true, size: stats.size, mtimeMs: stats.mtimeMs, tensorCount,
-      headerKeys: Object.keys(header).slice(0, 12),
+      headerKeys: tensorNames.slice(0, 12),
+      // TaoMate-RefVSR is selected by this tensor family, not by its filename.
+      hasSpatialResidual: tensorNames.some((key) => key === 'spatial_residual.depthwise.weight'
+        || key === 'spatial_residual.depthwise.bias'
+        || key === 'spatial_residual.pointwise.weight'
+        || key === 'spatial_residual.pointwise.bias'),
     }
   } catch (error) {
     return { ok: false, code: 'unreadable', message: '读取失败：' + String((error && error.message) || error) }
@@ -5079,6 +5885,13 @@ function recogniseFileRole(pageId, version, role, file) {
   const isH3Fl = /fl2va|fl_2va/.test(name)
   const isH3Ref = /ref2va|ref_2va/.test(name)
   if (role === 'checkpoint') {
+    if (pageId === 'upscale' && version && version.kind === 'taomate') {
+      if (isH3Ref) return { state: 'ok' }
+      if (isH3Fl || /h3[_-]?image|viggle/.test(name)) {
+        return { state: 'wrong', message: '这不是 Ref2VA 主模型（TaoMate-RefVSR 需要 Ref2VA 系列）' }
+      }
+      return { state: 'unknown', message: '无法从文件名确认这是 Ref2VA 主模型' }
+    }
     if (pageId === 'fl') {
       if (isH3Fl) return { state: 'ok' }
       if (isH3Ref || /h3[_-]?image|viggle/.test(name)) return { state: 'wrong', message: '这不是 FL2VA 主模型（功能需要 FL2VA 系列）' }
@@ -5248,7 +6061,10 @@ async function validateRole(pageId, version, role, file, required) {
       message: '必须使用绝对路径：' + file,
     })
   }
-  if (role === 'latentUpscaler' && path.basename(path.dirname(file)).toLowerCase() !== LATENT_UPSCALER_FOLDER) {
+  const taoMateUpsampler = pageId === 'upscale' && version && version.kind === 'taomate'
+    && role === 'latentUpscaler'
+  if (role === 'latentUpscaler' && !taoMateUpsampler
+    && path.basename(path.dirname(file)).toLowerCase() !== LATENT_UPSCALER_FOLDER) {
     return Object.assign(base, {
       state: 'invalid',
       value: path.basename(file) || file,
@@ -5265,7 +6081,17 @@ async function validateRole(pageId, version, role, file, required) {
       message: info.message || '文件无法读取',
     })
   }
-  const recognition = recogniseFileRole(pageId, version, role, file)
+  let recognition = recogniseFileRole(pageId, version, role, file)
+  if (taoMateUpsampler) {
+    // Tela auto-detects RefVSR from the spatial-residual tensors. Checking the
+    // same signal here catches a generic latent upscaler before a long render.
+    recognition = info.hasSpatialResidual
+      ? { state: 'ok' }
+      : {
+          state: 'wrong',
+          message: '这不是 TaoMate-RefVSR 的空间残差放大器（应与 adapter.safetensors 成对使用）',
+        }
+  }
   if (recognition.state === 'wrong') {
     return Object.assign(base, {
       state: 'invalid',
@@ -5511,7 +6337,7 @@ async function validateVersion(pageId, version) {
     }
   }
   const loras = []
-  if (pageUsesLoras(pageId)) {
+  if (pageUsesLoras(pageId, version)) {
     const prequantized = prequantizedCheckpointLabel(version.files && version.files.checkpoint)
     for (const item of version.loras || []) {
       if (!item || !item.path) continue
@@ -5557,6 +6383,25 @@ async function validateVersion(pageId, version) {
         + ' 需要至少一个 Pika LoRA（文件名需要包含 Pika）',
       path: '',
     })
+  }
+  if (pageId === 'upscale' && version.kind === 'taomate'
+    && !(version.loras || []).some((item) => item && item.path)) {
+    loraOk = false
+    errors.push({
+      role: 'lora',
+      roleLabel: 'LoRA',
+      message: 'TaoMate-RefVSR 需要至少一个 TaoMate adapter LoRA（通常是 adapter.safetensors）',
+      path: '',
+    })
+  }
+  if (pageId === 'upscale' && version.kind === 'taomate') {
+    const chosenLoras = (version.loras || []).filter((item) => item && item.path)
+    if (chosenLoras.length
+      && !chosenLoras.some((item) => /(?:adapter|taomate|refvsr)/i.test(path.basename(item.path)))) {
+      const message = 'TaoMate-RefVSR 需要 TaoMate adapter LoRA（通常是 adapter.safetensors）；'
+        + '当前 LoRA 文件名没有包含 adapter / TaoMate / RefVSR，请确认没有误用其它 LoRA'
+      warnings.push({ role: 'lora', roleLabel: 'LoRA', message, path: chosenLoras[0].path })
+    }
   }
   const visibleRoleResults = visible.map((role) => results[role] || roleResultBase(role, '', required.has(role)))
   const visibleOk = visibleRoleResults.every((item) => item.state === 'ok' || item.state === 'empty') && loraOk
@@ -5607,6 +6452,37 @@ function summaryFieldsFor(pageId, version, validation) {
     state: version.migrationPending ? 'warning' : 'ok',
     role: '__version',
   })
+  if (pageId === 'upscale' && version.kind === 'taomate') {
+    for (const role of ['checkpoint', 'textEncoder', 'videoVae', 'audioVae', 'latentUpscaler']) {
+      const result = validation.results[role] || { state: 'empty', value: '无', title: '' }
+      fields.push({
+        label: ROLE_LABELS[role],
+        value: result.value || '无',
+        title: result.title || '',
+        state: result.state,
+        role,
+      })
+    }
+    const lora = loraSummary(version)
+    let loraState = lora.state
+    if (lora.state === 'empty') {
+      loraState = 'invalid'
+    } else if (!validation.loraOk) {
+      loraState = 'invalid'
+    }
+    fields.push({
+      label: 'LoRA',
+      value: lora.state === 'empty' ? '未配置（需要 TaoMate LoRA）' : lora.value,
+      title: lora.title,
+      state: loraState,
+      role: 'lora',
+    })
+    // The shared strip renders two columns; keep a padded even row.
+    while (fields.length < 8) {
+      fields.push({ label: '', value: '', title: '', state: 'empty', role: null, pad: true })
+    }
+    return fields
+  }
   if (pageId === 'upscale') {
     fields.push({ label: ROLE_LABELS.upscaler, value: validation.results.upscaler?.value || '无', title: validation.results.upscaler?.title || '', state: validation.results.upscaler?.state || 'empty', role: 'upscaler' })
     fields.push({ label: ROLE_LABELS.upscalerVae, value: validation.results.upscalerVae?.value || '无', title: validation.results.upscalerVae?.title || '', state: validation.results.upscalerVae?.state || 'empty', role: 'upscalerVae' })
@@ -5675,6 +6551,7 @@ async function modelPageSnapshot(config, pageId) {
         versionName: '',
         kind: '',
         latentSteps: null,
+        earlyStop: { supported: false, totalSteps: 0 },
         fingerprint: '',
         migrationPending: false,
         visibleOk: false,
@@ -5697,6 +6574,7 @@ async function modelPageSnapshot(config, pageId) {
         versionName: version.name,
         kind: version.kind,
         latentSteps: version.kind === 'latent' ? latentStepCount(version) : null,
+        earlyStop: earlyStopPlanFor(pageId, version),
         fingerprint: versionFingerprint(pageId, version),
       migrationPending: validation.migrationPending,
       visibleOk: validation.visibleOk,
@@ -5728,7 +6606,9 @@ function classifyCandidate(role, file) {
       && !/video[_-]?vae|audio[_-]?vae/i.test(name)
   }
   if (role === 'dwdAdapter') return /dwd/i.test(name) && /adapter|pi[_-]?h3/i.test(name)
-  if (role === 'latentUpscaler') return /latent[_-]?upscaler/i.test(name) && /\.safetensors$/i.test(name)
+  if (role === 'latentUpscaler') {
+    return /(?:latent[_-]?upscaler|upsampler|refvsr)/i.test(name) && /\.safetensors$/i.test(name)
+  }
   if (role === 'upscalerVae') return /(relayvsr|seedvr2).*vae|flash_vae/i.test(name)
   if (role === 'upscaler') return /relayvsr|relay[_-]?vsr|seedvr|upscal|esrgan/i.test(name) && !/vae/i.test(name)
   if (role === 'lora') return /\.safetensors$/i.test(name) && !/dwd/i.test(name)
@@ -6043,7 +6923,8 @@ function hasActiveWork() {
   const upscaleRunning = upscaleQueue.length > 0
     || [...upscales.values()].some((item) => item.status === 'running' || item.status === 'orphan')
   return jobRunning || upscaleRunning
-    || upscaleLaunchPending > 0 || imageWork > 0
+    || upscaleLaunchPending > 0 || earlyStopLaunchPending > 0
+    || earlyStopQueue.length > 0 || imageWork > 0
 }
 
 function makeConfigPreflightError(pageId, version, validation) {
@@ -6703,6 +7584,7 @@ async function handle(req, res, host) {
     // here: nothing else asks the engine for progress, and a cached snapshot
     // would freeze every row at "排队 0%" while the render actually finishes.
     const unfinished = [...jobs.values()].filter((job) => {
+      if (job.cli) return false
       const state = job.snapshot && job.snapshot.status
       return state !== 'completed' && state !== 'failed'
     })
@@ -6760,6 +7642,9 @@ async function handle(req, res, host) {
         frames: job.frames,
         seconds: job.seconds,
         kind: job.kind || '',
+        earlyStop: job.earlyStop || null,
+        pass: job.pass || 0,
+        previewReady: Boolean(job.previewReady),
         shotsCount: job.shotsCount || 0,
         storyboardPipeline: job.storyboardPipeline || '',
         promptHead: job.promptHead,
@@ -6931,16 +7816,34 @@ if (sub === '/model-config/save' && method === 'POST') {
   }
 
   if (sub === '/jobs' && method === 'POST') {
+    const body = await readJsonBody(req)
+    const wantsEarlyStop = body.earlyStopEnabled === true || body.earlyStopEnabled === 'true'
+    if (wantsEarlyStop) {
+      try {
+        const record = await submitEarlyStopJob(body)
+        diag(`early-stop accepted id=${record.id}`)
+        return sendJson(res, 200, record)
+      } catch (error) {
+        const message = String((error && error.message) || error)
+        diag(`early-stop rejected: ${message}`)
+        return sendJson(res, Number(error && (error.status || error.statusCode)) || 400, {
+          error: message,
+          code: error.code || null,
+          pageId: error.pageId || null,
+          versionId: error.versionId || null,
+          details: error.details || null,
+        })
+      }
+    }
     // An adopted engine has no child handle but is perfectly usable.
     const live = Boolean(engine.child || engine.adopted)
     const snapshot = live ? await health() : null
     if (!snapshot || !snapshot.ready) {
       diag(`jobs rejected child=${Boolean(engine.child)} adopted=${Boolean(engine.adopted)} health=${Boolean(snapshot)}`)
       return sendJson(res, 409, {
-        error: live ? '引擎还在加载权重，稍等它就绪' : '引擎没有在运行，先点「启动当前功能引擎」',
+        error: live ? '引擎还在加载权重，稍等它就绪' : '引擎没有在运行，先点「启动引擎」',
       })
     }
-    const body = await readJsonBody(req)
     diag(`jobs submit first=${body.first || '-'} last=${body.last || '-'} size=${body.size} frames=${body.frames} prompt=${String(body.prompt || '').length}ch`)
   try {
     const record = await submitJob(body)
@@ -7016,7 +7919,7 @@ if (sub === '/model-config/save' && method === 'POST') {
     if (!snapshot || !snapshot.ready) {
       diag(`storyboard jobs rejected child=${Boolean(engine.child)} adopted=${Boolean(engine.adopted)} health=${Boolean(snapshot)}`)
       return sendJson(res, 409, {
-        error: live ? tr('引擎还在加载权重，稍等它就绪', 'The engine is still loading weights; wait for it to become ready.') : tr('引擎没有在运行，先点「启动当前功能引擎」', 'The engine is not running. Start the current engine first.'),
+        error: live ? tr('引擎还在加载权重，稍等它就绪', 'The engine is still loading weights; wait for it to become ready.') : tr('引擎没有在运行，先点「启动引擎」', 'The engine is not running. Click Start engine first.'),
       })
     }
     try {
@@ -7123,6 +8026,8 @@ if (sub === '/model-config/save' && method === 'POST') {
     try {
       const started = await enqueueUpscales({
         sources: body.sources || body.source,
+        prompt: body.prompt,
+        refs: body.refs,
       })
       return sendJson(res, 200, started)
     } catch (error) {
@@ -7907,6 +8812,8 @@ if (sub === '/model-config/save' && method === 'POST') {
   if (sub === '/job' && method === 'GET') {
     const id = url.searchParams.get('id')
     if (!id) return sendJson(res, 400, { error: 'missing id' })
+    const record = jobs.get(id)
+    if (record && record.cli) return sendJson(res, 200, record.snapshot)
     return sendJson(res, 200, await pollJob(id))
   }
 
@@ -7921,6 +8828,14 @@ if (sub === '/model-config/save' && method === 'POST') {
   if (sub === '/preview' && method === 'GET') {
     const id = url.searchParams.get('id')
     if (!id) return sendJson(res, 400, { error: 'missing id' })
+    const cliRecord = jobs.get(id)
+    if (cliRecord && cliRecord.cli) {
+      if (!cliRecord.savedTo || !existsSync(cliRecord.savedTo)) {
+        return sendJson(res, 404, { error: '还没有可预览的结果' })
+      }
+      await streamFileWithRange(req, res, cliRecord.savedTo, 'video/mp4')
+      return undefined
+    }
     // Cache the engine copy once, then serve it with range support so the
     // player can seek instead of only playing straight through.
     const cacheDir = path.join(os.tmpdir(), 'tela-preview')
@@ -7939,10 +8854,76 @@ if (sub === '/model-config/save' && method === 'POST') {
     return undefined
   }
 
+  // Stage-1 confirmation preview for an early-stop handoff. It is a cache
+  // artifact, not a saved output; keep it while the job record remains.
+  if (sub === '/early-stop-preview' && method === 'GET') {
+    const id = url.searchParams.get('id') || ''
+    const record = jobs.get(id)
+    if (!record || !record.earlyStop || !record.previewReady || !record.previewFile
+      || !existsSync(record.previewFile)) {
+      return sendJson(res, 404, { error: '第 1 段预览不存在或已清理' })
+    }
+    await streamFileWithRange(req, res, record.previewFile, 'video/mp4')
+    return undefined
+  }
+
+  // Release the pass-1 pause and continue the same handoff. The waiting job
+  // still owns the GPU slot, so this only resumes its own second pass.
+  if (sub === '/early-stop/continue' && method === 'POST') {
+    const body = await readJsonBody(req)
+    const record = jobs.get(String(body.id || ''))
+    if (!record || !record.cli || !record.earlyStop) {
+      return sendJson(res, 404, { error: '没有这条早停接力任务' })
+    }
+    if (!record.snapshot || record.snapshot.status !== 'waiting'
+      || record.cancelled || typeof record.confirmResolve !== 'function') {
+      return sendJson(res, 409, { error: '这条早停接力任务当前不在等待确认状态' })
+    }
+    const resolve = record.confirmResolve
+    record.confirmResolve = null
+    record.snapshot.status = 'in_progress'
+    record.snapshot.error = null
+    pushState(true)
+    resolve()
+    diag(`early-stop continued id=${record.id}`)
+    return sendJson(res, 200, { ok: true, id: record.id })
+  }
+
   // Drop the engine-side temp file and forget the job.
   if (sub === '/discard' && method === 'POST') {
     const body = await readJsonBody(req)
     if (!body.id) return sendJson(res, 400, { error: 'missing id' })
+    const record = jobs.get(body.id)
+    if (record && record.cli) {
+      const queuedIndex = earlyStopQueue.indexOf(record)
+      if (queuedIndex >= 0) {
+        earlyStopQueue.splice(queuedIndex, 1)
+        jobs.delete(body.id)
+        diag(`discarded queued early-stop ${body.id}`)
+        pushState(true)
+        pumpEarlyStop()
+        return sendJson(res, 200, { discarded: true, engine: null })
+      }
+      if (record.snapshot && record.snapshot.status === 'waiting') {
+        record.cancelled = true
+        if (typeof record.confirmResolve === 'function') record.confirmResolve()
+        diag(`cancelled waiting early-stop ${body.id}`)
+        return sendJson(res, 200, { discarded: true, cancelled: true, engine: null })
+      }
+      if (record.snapshot && record.snapshot.status === 'in_progress') {
+        record.cancelled = true
+        if (record.child) {
+          try { record.child.kill() } catch { /* already gone */ }
+        }
+        diag(`cancelled early-stop ${body.id}`)
+        return sendJson(res, 200, { discarded: true, cancelled: true, engine: null })
+      }
+      await discardEarlyStopPreview(record)
+      jobs.delete(body.id)
+      diag(`discarded early-stop record ${body.id}`)
+      pushState(true)
+      return sendJson(res, 200, { discarded: true, engine: null })
+    }
     let engineResult = null
     try {
       const upstream = await fetch(`${BASE}/v1/videos/${encodeURIComponent(body.id)}`, {
@@ -8339,7 +9320,7 @@ function telaImageToolSeed(args) {
   if (!args || args.seed === undefined || args.seed === null) return undefined
   const seed = Number(args.seed)
   if (!Number.isInteger(seed) || seed < -1 || seed > 2147483647) {
-    throw new Error('seed 必须是 -1 到 2147483647 之间的整数；-1 表示随机')
+    throw new Error('seed 必须是 -1 到 2147483647 之间的整数；0 或 -1 表示随机')
   }
   return seed
 }
@@ -8758,7 +9739,7 @@ function telaImageToolsModelNote() {
   // emit a visible "system prompt updated" row every time the switch changes.
   // The precise state is shown by the composer marker and the switch tooltip;
   // the model only needs the generic rule and the place to send the user.
-  return 'Tela 本地生图/改图说明：只有 `tela_generate_image` 和 `tela_edit_image` 出现在你的工具列表时，才可以生成或修改图片。若这两个工具不存在，不要声称能够生成或编辑图片；用户提出这类请求或询问时，请说明当前本地生图/改图能力不可用，并请用户在 Tela 工作台顶部硬件状态行（显存 / GPU / 温度 / 内存 / 显卡名）右侧的“DSH 本地生图 / 改图能力”开关查看或打开；如果开关无法打开，请用户到图片页查看配置错误。'
+  return 'Tela 本地生图/改图说明：只有 `tela_generate_image` 和 `tela_edit_image` 出现在你的工具列表时，才可以生成或修改图片。若这两个工具不存在，不要声称能够生成或编辑图片；用户提出这类请求或询问时，请说明当前本地生图/改图能力不可用，并请用户在 Tela 工作台顶部右侧（“刷新”左边）的“DSH 生图/改图”开关查看或打开；如果开关无法打开，请用户到文生图 / 图生图功能的「模型配置」查看配置错误。'
 }
 
 function registerTelaImageTools(hostCtx, tools) {
@@ -8784,7 +9765,7 @@ function registerTelaImageTools(hostCtx, tools) {
           description: '画幅比例；省略时用 1:1。',
         },
         megapixels: { type: 'number', description: '可选，约多少百万像素，有效范围 0.1 到 16，默认 4。' },
-        seed: { type: 'integer', description: '可选种子，-1 表示随机；省略也随机。' },
+        seed: { type: 'integer', description: '可选种子，0 或 -1 表示随机；省略也随机。' },
       },
     },
     output,
@@ -8820,7 +9801,7 @@ function registerTelaImageTools(hostCtx, tools) {
           description: '可选输出比例；省略时跟随第一张参考图（未知尺寸时由引擎决定）。',
         },
         megapixels: { type: 'number', description: '可选，约多少百万像素，有效范围 0.1 到 16，默认 4；省略比例时按参考图比例计算。' },
-        seed: { type: 'integer', description: '可选种子，-1 表示随机；省略也随机。' },
+        seed: { type: 'integer', description: '可选种子，0 或 -1 表示随机；省略也随机。' },
       },
     },
     output,
@@ -8865,7 +9846,12 @@ export function apply(ctx) {
     applyProfileDirs()
     await ensureConfigMigrated()
     await loadImageToolsPreference()
-    return detectTela()
+    const detected = await detectTela()
+    // Detection settles the real install dir (and therefore the cache dir);
+    // prune preview files that no longer belong to a live job record.
+    applyProfileDirs()
+    await pruneEarlyStopPreviews()
+    return detected
   }).catch((error) => diag(`detect failed: ${String((error && error.message) || error)}`))
 
   // Stop the engine when the plugin unloads: an orphaned `tela serve` keeps
@@ -8892,6 +9878,7 @@ export function apply(ctx) {
         }
       }
       const unfinished = [...jobs.values()].filter((job) => {
+        if (job.cli) return false
         const state = job.snapshot && job.snapshot.status
         return state !== 'completed' && state !== 'failed'
       })
@@ -8904,6 +9891,7 @@ export function apply(ctx) {
       // Auto-save: a finished job is downloaded before the engine can forget it.
       if (autoSaveEnabled) {
         for (const job of jobs.values()) {
+          if (job.cli) continue
           const state = job.snapshot && job.snapshot.status
           if (state !== 'completed' || job.savedTo || job.autoSaved) continue
           job.autoSaved = true
