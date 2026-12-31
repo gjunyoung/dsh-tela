@@ -1,6 +1,6 @@
 # Tela Workbench
 
-Unofficial Windows plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) that installs, configures, and drives the local [tela](https://github.com/sfumato-ai/tela) (MiniMax-H3 and H3-Image) engine from a DSH panel.
+Unofficial Windows/Linux plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) that installs, configures, and drives the local [tela](https://github.com/sfumato-ai/tela) (MiniMax-H3 and H3-Image) engine from a DSH panel.
 
 > **Unofficial community project.** This plugin is not affiliated with, sponsored by, or endorsed by Sfumato AI / ScrapeGraphAI Inc. "tela", "MiniMax-H3", and other names are the property of their respective owners. The plugin does not include tela source code, tela binaries, or model weights.
 
@@ -76,7 +76,7 @@ Chinese UI:
 
 ## Requirements
 
-- **Windows only** at the moment. The plugin uses Windows PowerShell and built-in Windows commands.
+- Windows or Linux. On Linux, set `TELA_WORKBENCH_EXE` (or the profile config `exe`) to a local tela build — for example a ROCm build — and make sure `ffmpeg`/`ffprobe` are on `PATH`. The plugin resolves tools via `command -v`, resolves GPU telemetry via `nvidia-smi` or `amd-smi`, and uses `xdg-open` to reveal files. The one-click tela installer downloads the official Linux tarball, which is a CUDA build; ROCm users should point at their own build instead.
 - DSH `^0.3.0-rc.2 || ^0.4.0-rc.1` (tested with DSH 0.4.0-rc.1)
 - A supported NVIDIA GPU and driver; see tela's hardware requirements
 - tela 0.6.2 (storyboards require 0.6.0 or newer; TaoMate-RefVSR 2K requires 0.5.24 or newer), ffmpeg/ffprobe, and model files
@@ -92,7 +92,7 @@ Open **More → Model downloads** in the Tela workbench, or use [docs/MODELS.md]
 
 ## Install
 
-1. Install DSH on Windows.
+1. Install DSH on Windows or Linux.
 2. Install the plugin with one of these methods:
 
    ```bash
@@ -141,7 +141,7 @@ The plugin exposes local routes under `/api/tela-workbench` on the DSH Web serve
 
 ## Limitations
 
-- Windows only (see above)
+- Windows and Linux (see Requirements; Linux support is this fork's adaptation, and processing was verified without launching GPU generation)
 - tela and model licenses are separate from this plugin's license
 - Switching functions, versions, or model-content changes requires an engine restart (about 30 seconds); the panel shows when the running engine differs from the current function and switches automatically before the next generation when no job is running
 - Some operations (model validation, upscaling, engine start) can take a long time and depend on the local GPU and files
@@ -211,7 +211,7 @@ This is an unofficial community integration. If you are unsure whether your use 
 
 ### 要求
 
-- 目前**仅支持 Windows**
+- Windows / Linux。Linux 下用 `TELA_WORKBENCH_EXE`（或 profile 配置里的 `exe`）指向本地 tela 编译产物（例如 ROCm 版），并确保 `ffmpeg` / `ffprobe` 在 `PATH` 中；插件用 `command -v` 找程序、用 `nvidia-smi` 或 `amd-smi` 读显卡遥测、用 `xdg-open` 打开文件夹。一键安装下载的官方 Linux 包是 CUDA 版，ROCm 环境应直接指向自己的编译产物。
 - DSH `^0.3.0-rc.2 || ^0.4.0-rc.1`（已在 DSH 0.4.0-rc.1 上测试）
 - 支持 tela 的 NVIDIA 显卡和驱动
 - tela 0.6.2（分镜需要 0.6.0 或更高版本；TaoMate-RefVSR 2K 需要 0.5.24 或更高版本）、ffmpeg/ffprobe 和 MiniMax-H3 / H3-Image 模型文件
@@ -226,7 +226,7 @@ This is an unofficial community integration. If you are unsure whether your use 
 
 ### 安装
 
-1. 在 Windows 上安装 DSH。
+1. 在 Windows 或 Linux 上安装 DSH。
 2. 任选一种方式安装：
    - npm 包：
 

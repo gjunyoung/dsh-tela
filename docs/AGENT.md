@@ -7,6 +7,8 @@
 
 界面里把模型配置页统一称为「功能」；内部代码、配置字段和 API 参数仍沿用 `page` / `pageId`。
 
+**Linux 适配（当前分支）**：非 Windows 平台下，插件用 `command -v tela` + 常见目录探测（可执行文件名 `tela`），用 `/proc` 清理监听端口的残留进程并判断 PID 是否为 tela，用 `nvidia-smi` / `amd-smi metric --json` 采显卡遥测，用 `xdg-open` 打开文件夹，文件选择对话框依赖 `zenity`（没有时请直接填绝对路径）。模型候选扫描会同时读取 ComfyUI 的 `text_encoders/` 和 `clip/`。`~/.dsh/profiles/<profile>/tela-workbench.json` 的 `exe` / `modelsDir` / `comfyDir` / `textEncoder` 可直接写入本机路径；Linux 的工作目录（`output` / `input` / `cache` / 日志）放在 profile 下的 `tela-workbench/`。一键安装会下载官方 Linux CUDA 压缩包并解压；ROCm 版 tela 仍需通过 `exe` 指向本地编译的二进制。
+
 ---
 
 ## 1. 这个插件做什么
