@@ -54,7 +54,9 @@ function normalizeBlend(raw) {
 export function buildWindowOptionList(input) {
   if (!input || !input.windowEnabled) return []
   const page = String(input.page || '')
-  if (page !== 'fl' && page !== 'ref') throw badRequest('自定义长视频分窗仅支持首尾帧或参考图')
+  if (page !== 'fl' && page !== 'ref' && page !== 'omni') {
+    throw badRequest('自定义长视频分窗仅支持首尾帧、参考图或 EverWorld-Omni')
+  }
   const frames = integerText(input.windowFrames, 1, '窗口帧数必须填写正整数')
   const overlap = integerText(input.windowOverlap, 0, '窗口重叠帧数必须填写非负整数')
   const blend = normalizeBlend(input.windowBlend === undefined || input.windowBlend === null

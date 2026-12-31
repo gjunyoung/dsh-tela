@@ -36,14 +36,18 @@ window.__ModuleLoader__.load({
       : '安装、配置引擎，生成 Tela 分镜剧本 / 首尾帧 / 参考图 / 人物替换 / 超分并管理成片')
 
     const PROMPT_PREF_KEY = 'tela-workbench.prompt-prefs.v1'
-    const PROMPT_GROUP_IDS = ['fl', 'ref', 'long']
-    const PROMPT_GROUP_LABELS = { fl: '首尾帧', ref: '参考图', long: '分镜剧本' }
+    const PROMPT_GROUP_IDS = ['fl', 'ref', 'omni', 'long']
+    const PROMPT_GROUP_LABELS = { fl: '首尾帧', ref: '参考图', omni: 'EverWorld-Omni', long: '分镜剧本' }
     const PROMPT_DEFAULT_IDS = {
       fl: 'default-fl-standard',
       ref: 'default-ref-standard',
+      omni: 'default-omni-standard',
       long: 'default-long-standard',
     }
     const PROMPT_DEFAULT_NAME = '标准 H3 提示词扩写'
+    const PROMPT_DEFAULT_NAMES = {
+      omni: 'EverWorld-Omni Director 提示词扩写',
+    }
     const PROMPT_FIXED_REQUIREMENTS = {
       fl: [
         'H3 字段名与顺序：integrated_multimodal_description → overall_soundscape → non_diegetic_music。',
@@ -61,6 +65,14 @@ window.__ModuleLoader__.load({
         '每个镜头写清构图、主体、环境、动作、摄影机、声音和参考内容出现位置；避免情节概述、未定义参考标签和时长不匹配。',
         '总时长必须匹配请求的片长；参考标签保持一致；优先具体视觉和声音细节。',
       ],
+      omni: [
+        'EverWorld-Omni Compose2VA 使用官方 Director 单段提示词：3–5 句、120 词以内，不使用 H3 六段式字段。',
+        '首帧由画面锚定，是视频第 0 帧；不要把它写成 <Picture 1> 或给出任何 <Picture> 标签。参考图从 <Picture 1> 开始，按素材清单顺序编号。',
+        '<Picture N> / <Video N> / <Audio N> 只能使用本次素材清单里的标签；不要发明标签、主体或不存在的素材。',
+        '单段必须覆盖：从开场画面开始的镜头运动、绑定 <Picture i> 的角色入场/动作/表情、光线与物理运动、同步的 32kHz 立体声（对白、拟音、环境声）。',
+        '标准 H3 的描述用英文；对白、歌词、画面可见文字保留原文，不翻译；对白使用 Tela 的 (S1) says <d>[语言] ...</d> 写法。',
+        '用户没要求的配乐、角色、道具和切镜不要添加；保留用户原始意图。',
+      ],
       long: [
         '按当前模型执行 H3 官方固定结构：首尾帧使用 integrated_multimodal_description → overall_soundscape → non_diegetic_music；参考图使用 subject_definitions → summary → retention_analysis → detailed_description → overall_soundscape → non_diegetic_music。',
         '每个分镜镜头只写一个连续 H3 镜头：[Shot 1]，不写 [Shot 2] 或内部切镜；镜头切换由 Tela Storyboard 的 shots 条目表示。',
@@ -77,6 +89,10 @@ window.__ModuleLoader__.load({
       ],
       ref: [
       '时长按界面请求的片长执行，不套用 15 秒或 60 秒上限；长视频由 Tela 窗口化生成，时间线必须覆盖完整片长。',
+      ],
+      omni: [
+        '只输出最终提示词本身：单段纯文本，不要标题、列表、解释或 Markdown 代码块。',
+        'Tela 引擎内部把首帧/尾帧编号在参考图之后，但最终提示词不要用标签称呼关键帧；用“开场画面 / 结尾画面”描述即可。',
       ],
       long: [
         '使用 Tela Multi-Shot Storyboard 的 shots 数组：1–64 镜，每镜一次独立渲染，Tela 负责按顺序接帧、拼接和输出。',
@@ -110,15 +126,33 @@ window.__ModuleLoader__.load({
       const out = {}
       for (const group of PROMPT_GROUP_IDS) {
         out[group] = [{
-          id: PROMPT_DEFAULT_IDS[group], group, name: PROMPT_DEFAULT_NAME,
+          id: PROMPT_DEFAULT_IDS[group], group, name: PROMPT_DEFAULT_NAMES[group] || PROMPT_DEFAULT_NAME,
           rules: [], extra: '',
         }]
       }
       return out
     }
-    const PROMPT_TAB_GROUP = { fl: 'fl', ref: 'ref', feature: 'long', feature_ref: 'long' }
+    const PROMPT_TAB_GROUP = { fl: 'fl', ref: 'ref', omni: 'omni', feature: 'long', feature_ref: 'long' }
     function promptGroupForTab(tab) {
       return PROMPT_TAB_GROUP[tab] || 'fl'
+    }
+    // Omni accepts every official input form. Pick the prompt format from what
+    // the clip actually carries: keyframes only -> H3 three-section FL2VA,
+    // references only -> H3 six-section Ref2VA, both -> Compose2VA Director.
+    function promptPipelineFor(pagePipeline, shot) {
+      if (pagePipeline !== 'omni') {
+        return (pagePipeline === 'ref' || pagePipeline === 'ref2va') ? 'ref2va' : 'fl2va'
+      }
+      const hasFirst = Boolean(String((shot && shot.first) || '').trim())
+      const hasRefs = REFERENCE_SLOT_KEYS
+        .some((key) => Boolean(String((shot && shot[key]) || '').trim()))
+        || AUDIO_SLOT_KEYS.some((key) => Boolean(String((shot && shot[key]) || '').trim()))
+      if (hasFirst && hasRefs) return 'compose2va'
+      if (hasRefs) return 'ref2va'
+      return 'fl2va'
+    }
+    function promptGroupForPipeline(pipeline) {
+      return pipeline === 'compose2va' ? 'omni' : (pipeline === 'ref2va' ? 'ref' : 'fl')
     }
 
     // Filled in below by the translation build; kept as one flat exact-match
@@ -1040,7 +1074,7 @@ window.__ModuleLoader__.load({
       "当前模型版本（DWD / 二采）不支持自定义长视频分窗，请关闭该选项或切换其他 H3 版本": "This model version (DWD / two-stage) does not support custom long-video windows; turn it off or switch to another H3 version",
       "窗口融合方式无效": "Invalid window blend mode",
       "窗口 RoPE 只能是 local 或 global": "Window RoPE must be local or global",
-      "自定义长视频分窗仅支持首尾帧或参考图": "Custom long-video windows are only available for First/Last frame or Reference",
+      "自定义长视频分窗仅支持首尾帧、参考图或 EverWorld-Omni": "Custom long-video windows are only available for First/Last frame, Reference, or EverWorld-Omni",
       "长视频片段数量与每段时长由界面字段决定；输出使用 片段1：、片段2：… 标记。": "The number of Long video clips and the per-clip duration are determined by the UI fields; output uses 片段1：、片段2：… markers.",
       "长视频使用首尾帧（FL2VA）的模型配置。请先在「首尾帧」功能完成配置。": "Long video uses the model configuration for First/Last frame (FL2VA). Complete the configuration in the “First/Last frame” feature first.",
       "长视频与首尾帧共用模型版本；这里切换会同时作用于两个页签。": "Long video and First/Last frame share model versions; switching here affects both tabs.",
@@ -1249,7 +1283,7 @@ window.__ModuleLoader__.load({
       '日志': 'Logs',
     })
     Object.assign(EN_DICT, {
-      '同分辨率早停接力': 'Same-resolution early-stop handoff',
+      '草稿-视频模式': 'Draft video mode',
       '早停': 'Early stop',
       '早停接力': 'Early-stop handoff',
       '提交早停接力': 'Submit early-stop handoff',
@@ -1262,7 +1296,7 @@ window.__ModuleLoader__.load({
       '当前模型版本（二采）不支持早停接力': 'The current model (two-stage) does not support early-stop handoff',
       '当前模型版本不支持早停接力；请先在模型配置里完成检查和设置': 'The current model does not support early-stop handoff; finish checking and configuring it first',
       '当前模型版本不支持早停接力，请先在模型配置里完成检查和设置': 'The current model does not support early-stop handoff; finish checking and configuring it first',
-      '当前模型版本不支持同分辨率早停接力（仅标准 H3 / Pika H3 单段生成可用；DWD 和二采不可用）': 'The current model does not support same-resolution early-stop handoff (standard H3 / Pika H3 single-clip only; DWD and two-stage are unavailable)',
+      '当前模型版本不支持草稿-视频模式（仅标准 H3 / Pika H3 / EverWorld-Omni 单段生成可用；DWD 和二采不可用）': 'The current model does not support draft video mode (standard H3 / Pika H3 / EverWorld-Omni single-clip only; DWD and two-stage are unavailable)',
       '早停接力正在运行或等待确认，等它完成后再开始超分': 'An early-stop handoff is running or waiting for confirmation; wait for it to finish before starting an upscale',
       '当前模型版本的总步数无效，请先在模型配置里填写调度方案和步数或 Sigma': 'The total step count is invalid; set the schedule and steps (or Sigma) in the model configuration first',
       '同一模型和采样器在第 k 步早停，再从同一 latent 续跑剩余步数；分辨率不变。第一段完成后会暂停等待你确认，再运行第 2 段；结果直接保存到视频库。': 'Stops the same model and sampler at step k, then resumes the remaining steps from the same latent at the same resolution. Pass 1 pauses for your confirmation before pass 2 runs; the result is saved directly to the Video library.',
@@ -1276,7 +1310,7 @@ window.__ModuleLoader__.load({
       '当前模型版本（Pi-H3 DWD）不支持早停接力，请关闭该选项或切换其他 H3 版本': 'The current model (Pi-H3 DWD) does not support early-stop handoff; turn the option off or switch to another H3 version',
       '当前模型版本（二采）不支持早停接力，请关闭该选项或切换其他 H3 版本': 'The current model (two-stage) does not support early-stop handoff; turn the option off or switch to another H3 version',
       '早停接力不能和自定义长视频分窗同时使用，请先关闭分窗': 'Early-stop handoff cannot be used with custom long-video windows; turn the windows off first',
-      '早停接力只支持首尾帧和参考图页面': 'Early-stop handoff is available only on the First/Last frame and Reference pages',
+      '早停接力只支持首尾帧、参考图和 EverWorld-Omni 页面': 'Early-stop handoff is available only on the First/Last frame, Reference, and EverWorld-Omni pages',
       '引擎正在运行，早停接力需要独占显存：请先停止引擎': 'The engine is running; early-stop handoff needs exclusive VRAM. Stop the engine first',
       '当前有超分任务正在使用显卡，等它完成后再提交早停接力': 'An upscale task is using the GPU; wait for it to finish before submitting early-stop handoff',
       '当前有超分任务在使用显卡，等它完成后再提交早停接力': 'An upscale task is using the GPU; wait for it to finish before submitting early-stop handoff',
@@ -1355,6 +1389,27 @@ window.__ModuleLoader__.load({
       '模型配置分类': 'Model configuration categories',
       '当前引擎与这个分镜模式的模型不一致，请先点工具栏的「启动引擎」': 'The engine model does not match this Storyboard mode; click Start engine on the toolbar first',
     })
+    Object.assign(EN_DICT, {
+      'EverWorld-Omni Director 提示词扩写': 'EverWorld-Omni Director prompt expansion',
+      'EverWorld-Omni Compose2VA 使用官方 Director 单段提示词：3–5 句、120 词以内，不使用 H3 六段式字段。': 'EverWorld-Omni Compose2VA uses the official Director single-paragraph prompt: 3–5 sentences, within 120 words, no H3 six-section fields.',
+      '首帧由画面锚定，是视频第 0 帧；不要把它写成 <Picture 1> 或给出任何 <Picture> 标签。参考图从 <Picture 1> 开始，按素材清单顺序编号。': 'The first frame is anchored as video frame 0; do not write it as <Picture 1> or give it any <Picture> tag. Reference images start at <Picture 1> and are numbered in the order of the reference list.',
+      '<Picture N> / <Video N> / <Audio N> 只能使用本次素材清单里的标签；不要发明标签、主体或不存在的素材。': 'Use only the <Picture N> / <Video N> / <Audio N> tags from this reference list; do not invent tags, subjects, or materials that do not exist.',
+      '单段必须覆盖：从开场画面开始的镜头运动、绑定 <Picture i> 的角色入场/动作/表情、光线与物理运动、同步的 32kHz 立体声（对白、拟音、环境声）。': 'The single paragraph must cover camera movement from the opening frame, the entrance, actions, and expressions of characters bound to <Picture i>, lighting and physical motion, and synchronized 32 kHz stereo audio (dialogue, Foley, ambience).',
+      '标准 H3 的描述用英文；对白、歌词、画面可见文字保留原文，不翻译；对白使用 Tela 的 (S1) says <d>[语言] ...</d> 写法。': 'Write the description in English; keep dialogue, lyrics, and on-screen text in their original language without translating; write dialogue as Tela\'s (S1) says <d>[language] ...</d>.',
+      '用户没要求的配乐、角色、道具和切镜不要添加；保留用户原始意图。': 'Do not add music, characters, props, or cuts the user did not ask for; preserve the user\'s original intent.',
+      '只输出最终提示词本身：单段纯文本，不要标题、列表、解释或 Markdown 代码块。': 'Output only the final prompt itself: one plain-text paragraph, with no title, list, explanation, or Markdown code fence.',
+      'Tela 引擎内部把首帧/尾帧编号在参考图之后，但最终提示词不要用标签称呼关键帧；用“开场画面 / 结尾画面”描述即可。': 'Internally Tela numbers the first/last frames after the reference images, but the final prompt should not refer to keyframes with tags; describe them as the "opening frame / closing frame".',
+      'EverWorld-Omni Turbo：支持纯文本、首帧、首尾帧、仅参考素材、关键帧 + 参考素材等官方输入形态；需要 Tela 0.6.2 以上，固定 6 步 Turbo 配方。': 'EverWorld-Omni Turbo: supports the official input forms — text only, first frame, first/last frames, references only, and keyframes plus references; requires Tela 0.6.2 or later and a fixed 6-step Turbo recipe.',
+      'Omni Turbo（Compose2VA）': 'Omni Turbo (Compose2VA)',
+      'EverWorld-Omni Turbo 官方推荐：6 步、lcm、CFG 1.0、手动 Sigma（已预填）；不要叠加 Turbo LoRA': 'EverWorld-Omni Turbo official recommendation: 6 steps, lcm, CFG 1.0, manual Sigma (prefilled); do not stack Turbo LoRAs',
+      'EverWorld-Omni Turbo 官方推荐手动 Sigma 6 步；改成按步数调度前请确认效果': 'EverWorld-Omni Turbo officially recommends manual Sigma with 6 steps; confirm results before switching to step-based scheduling',
+      '直接填写完整路径，或点右侧按钮选择文件；EverWorld-Omni 使用 Omni Turbo 主模型，复用 H3 文本编码器、视频 VAE 和音频 VAE；不需要 LoRA': 'Enter the full path directly, or click the button on the right to select a file; EverWorld-Omni uses the Omni Turbo main model and reuses the H3 text encoder, video VAE, and audio VAE; no LoRA is needed',
+      '这不是 EverWorld-Omni 主模型（EverWorld-Omni 需要 EverWorld-Omni checkpoint）': 'This is not an EverWorld-Omni main model (EverWorld-Omni requires an EverWorld-Omni checkpoint)',
+      '无法从文件名确认这是 EverWorld-Omni 主模型': 'Cannot confirm from the filename that this is an EverWorld-Omni main model',
+      'EverWorld-Omni Turbo（Compose2VA）': 'EverWorld-Omni Turbo (Compose2VA)',
+      'Turbo · INT8 ConvRot · 6 步': 'Turbo · INT8 ConvRot · 6 steps',
+      '19.68 GiB；需要 Tela 0.6.2+；复用 H3 文本编码器、视频/音频 VAE，不需要 LoRA；不要叠加 Turbo LoRA；权重许可排除 EU、UK、韩国、美国，下载前先阅读许可。': '19.68 GiB; requires Tela 0.6.2+; reuses the H3 text encoder and video/audio VAEs; no LoRA is needed, and do not stack Turbo LoRAs; the weight license excludes the EU, UK, Republic of Korea, and USA — read the license before downloading.',
+    })
     const translationCache = new Map()
     let phraseRegex = null
     let phraseKeys = []
@@ -1392,6 +1447,9 @@ window.__ModuleLoader__.load({
       [/^TaoMate-RefVSR 的参考图只支持 PNG \/ JPEG \/ WebP：(.+)$/, (match) => 'TaoMate-RefVSR reference images support PNG / JPEG / WebP only: ' + match[1]],
       [/^已加入 (\d+) 个文件；已忽略 (\d+) 个非视频文件（TaoMate 只能放大视频）$/,
         (match) => 'Added ' + match[1] + ' file(s); ignored ' + match[2] + ' non-video file(s) (TaoMate upscales videos only)'],
+      [/^EverWorld-Omni 需要 Tela (\S+) 或更高版本（当前 (.+?)）$/,
+        (match) => 'EverWorld-Omni requires Tela ' + match[1] + ' or later (current '
+          + (match[2] === '未知' ? 'unknown' : match[2]) + ')'],
     ]
     const protectText = (text) => {
       const saved = []
@@ -1639,7 +1697,7 @@ const normalizeRefSlots = (refs, limit) => {
     const WORKBENCH_KIND = 'tela-workbench'
     let clientCtx = null
     const MODEL_PAGE_FOR_TAB = {
-      fl: 'fl', ref: 'ref', image: 'image', imgedit: 'imgedit', redraw: 'repaint',
+      fl: 'fl', ref: 'ref', omni: 'omni', image: 'image', imgedit: 'imgedit', redraw: 'repaint',
       remake: 'remake', scene: 'scene', upscale: 'upscale',
       feature: 'fl', feature_ref: 'ref',
     }
@@ -1647,6 +1705,7 @@ const normalizeRefSlots = (refs, limit) => {
     const MODEL_PAGES = [
       { id: 'fl', label: '首尾帧' },
       { id: 'ref', label: '参考图' },
+      { id: 'omni', label: 'EverWorld-Omni' },
       { id: 'image', label: '文生图' },
       { id: 'imgedit', label: '图生图' },
       { id: 'repaint', label: '重绘' },
@@ -1658,6 +1717,7 @@ const normalizeRefSlots = (refs, limit) => {
     const START_FUNCTIONS = [
       { id: 'fl', label: '首尾帧', pageId: 'fl', tab: 'fl' },
       { id: 'ref', label: '参考图', pageId: 'ref', tab: 'ref' },
+      { id: 'omni', label: 'EverWorld-Omni', pageId: 'omni', tab: 'omni' },
       { id: 'image', label: '文生图', pageId: 'image', tab: 'image' },
       { id: 'imgedit', label: '图生图', pageId: 'imgedit', tab: 'imgedit' },
       { id: 'redraw', label: '重绘', pageId: 'repaint', tab: 'redraw' },
@@ -1672,6 +1732,7 @@ const normalizeRefSlots = (refs, limit) => {
     const TAB_HINTS = {
       fl: '支持首帧、尾帧、首尾帧及纯文本生成。',
       ref: '基于参考图片或参考视频生成视频。',
+      omni: 'EverWorld-Omni Turbo：支持纯文本、首帧、首尾帧、仅参考素材、关键帧 + 参考素材等官方输入形态；需要 Tela 0.6.2 以上，固定 6 步 Turbo 配方。',
       image: '根据文字提示生成图片，支持 H3-Image 与 Ideogram 4.6 模型。',
       imgedit: '根据参考图片和提示词编辑图片，支持 H3-Image 与 Ideogram 4.6 模型。',
       redraw: '上传底图并绘制遮罩，对选中区域进行局部重绘。',
@@ -1743,6 +1804,9 @@ const normalizeRefSlots = (refs, limit) => {
         { id: 'pika', label: 'Pika H3' },
         { id: 'latent', label: '二采' },
         { id: 'standard', label: '其他 H3' },
+      ],
+      omni: [
+        { id: 'omni', label: 'Omni Turbo（Compose2VA）' },
       ],
       image: [
         { id: 'image', label: 'H3-Image' },
@@ -1972,6 +2036,7 @@ const normalizeRefSlots = (refs, limit) => {
       const en = uiLang === 'en'
       if (kind === 'fl') return en ? 'first-last-frame-' : '首尾帧-'
       if (kind === 'ref') return en ? 'reference-' : '参考图-'
+      if (kind === 'omni') return en ? 'everworld-omni-' : 'EverWorld-Omni-'
       if (kind === 'image') return en ? 'text-to-image-' : '文生图-'
       if (kind === 'imgedit') return en ? 'image-to-image-' : '图生图-'
       if (kind === 'redraw') return en ? 'redraw-' : '重绘-'
@@ -2632,6 +2697,8 @@ const normalizeRefSlots = (refs, limit) => {
         '.tw-st-ref-add .tw-st-shot-pick{min-height:22px;padding:2px 10px;font-size:10.5px;line-height:1.1;box-shadow:none}',
         '.tw-st-ref-add.has-pick{gap:3px;padding:6px}',
         '.tw-st-ref-add.has-pick{cursor:default}',
+        '.tw-st-ref-add.is-selectable{cursor:pointer}',
+        '.tw-st-ref-add.is-active{border-style:solid;border-color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 14%,transparent)}',
         '.tw-st-ref-add.has-pick .tw-st-ref-add-plus{font-size:17px}',
         '.tw-st-ref-audio{display:grid;gap:8px;padding-top:2px;min-width:0}',
         '.tw-st-ref-audio-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}',
@@ -4537,7 +4604,9 @@ const normalizeRefSlots = (refs, limit) => {
         }
       }, [open])
       React.useEffect(() => { setOpen(false) }, [group])
-      const profileName = profile && profile.name ? profile.name : PROMPT_DEFAULT_NAME
+      const profileName = profile && profile.name
+        ? profile.name
+        : (PROMPT_DEFAULT_NAMES[group] || PROMPT_DEFAULT_NAME)
       const label = profileName
       const toggleMenu = () => {
         if (open) {
@@ -5559,8 +5628,8 @@ const normalizeRefSlots = (refs, limit) => {
           h('div', { style: { fontSize: 14, fontWeight: 600, color: c.text } },
             L('Tela 工作台', 'Tela Workbench')),
           h('div', { style: { marginTop: 2 } },
-            L('在 DSH 里安装、配置并运行本地 Tela 生成引擎：首尾帧、参考图、分镜剧本、文生图、图生图、重绘、人物替换、场景替换和超分。',
-              'Install, configure, and run the local Tela generation engine inside DSH: First/Last frame, Reference, Storyboard, Text to image, Image edit, Redraw, Person replacement, Scene replacement, and Upscale.')),
+            L('在 DSH 里安装、配置并运行本地 Tela 生成引擎：首尾帧、参考图、EverWorld-Omni、分镜剧本、文生图、图生图、重绘、人物替换、场景替换和超分。',
+              'Install, configure, and run the local Tela generation engine inside DSH: First/Last frame, Reference, EverWorld-Omni, Storyboard, Text to image, Image edit, Redraw, Person replacement, Scene replacement, and Upscale.')),
           h('div', {
             style: {
               marginTop: 6, paddingTop: 6, borderTop: '1px solid ' + c.border,
@@ -5604,6 +5673,12 @@ const normalizeRefSlots = (refs, limit) => {
           [
             L('参考图', 'Reference'), 'Ref2VA',
             L('32B 文本编码器 + 视频 VAE + 音频 VAE', '32B text encoder + Video VAE + Audio VAE'),
+          ],
+          [
+            L('EverWorld-Omni', 'EverWorld-Omni'),
+            L('EverWorld-Omni Turbo', 'EverWorld-Omni Turbo'),
+            L('32B 文本编码器 + 视频 VAE + 音频 VAE；不使用 LoRA；需要 Tela 0.6.2+',
+              '32B text encoder + Video VAE + Audio VAE; no LoRA; requires Tela 0.6.2+'),
           ],
           [
             L('重绘', 'Redraw'), 'Ref2VA',
@@ -5669,6 +5744,11 @@ const normalizeRefSlots = (refs, limit) => {
               'Up to 9 reference images plus reference videos; the original audio is carried over automatically, and you can add extra audio.'),
           ],
           [
+            L('EverWorld-Omni', 'EverWorld-Omni'),
+            L('Tela 0.6.2+；输入均可留空，支持官方 6 种形态：T2VA（纯文本）、I2VA（仅首帧）、FL2VA（首尾帧）、Ref2VA（仅参考素材）、Compose2VA（关键帧 + 参考素材，含语音参考）。提示词格式随输入自动选择：T2VA/I2VA/FL2VA 用 H3 三段式，Ref2VA 用六段式，Compose2VA 用 Director 单段（3–5 句、120 词内；首帧不写成 <Picture 1>，参考图从 <Picture 1> 开始）。默认 6 步 lcm、CFG 1.0、手动 Sigma；不要叠加 Turbo LoRA。',
+              'Tela 0.6.2+; all inputs are optional and all six official forms are supported: T2VA (text only), I2VA (first frame), FL2VA (first/last frames), Ref2VA (references only), and Compose2VA (keyframes + references, including voice references). The prompt format follows the inputs: T2VA/I2VA/FL2VA use the H3 three-section format, Ref2VA uses six sections, and Compose2VA uses a Director single paragraph (3–5 sentences, under 120 words; do not call the opening frame <Picture 1>; references start at <Picture 1>). Defaults: 6 steps, lcm, CFG 1.0, manual Sigma; do not stack Turbo LoRAs.'),
+          ],
+          [
             L('文生图 / 图生图', 'Text to image / Image edit'),
             L('文生图直接写提示词；图生图最多 16 张参考图。可用 H3-Image 或 Ideogram 4.6。',
               'Text to image uses a prompt; Image edit supports up to 16 reference images. Use H3-Image or Ideogram 4.6.'),
@@ -5723,13 +5803,13 @@ const normalizeRefSlots = (refs, limit) => {
           ],
           [
             L('扩写 Skill', 'Expansion Skill'),
-            L('在 AI 扩写旁的按钮选择；菜单底部「管理扩写 Skill…」。按首尾帧 / 参考图 / 分镜剧本分页，可新建、复制、删除。',
-              'Choose with the button beside AI expand; "Manage Expansion Skill..." is at the bottom of the menu. Tabs for First/Last frame, Reference, and Storyboard; create, copy, or delete Skills.'),
+            L('在 AI 扩写旁的按钮选择；菜单底部「管理扩写 Skill…」。按首尾帧 / 参考图 / EverWorld-Omni / 分镜剧本分页，可新建、复制、删除。',
+              'Choose with the button beside AI expand; "Manage Expansion Skill..." is at the bottom of the menu. Tabs for First/Last frame, Reference, EverWorld-Omni, and Storyboard; create, copy, or delete Skills.'),
           ],
           [
             L('固定规则', 'Fixed rules'),
-            L('对白、画面文字等保留原文；H3 字段、结构、标签和时间格式不可修改。首尾帧的每个时间区间单独一行；首尾帧和参考图的时长按界面请求值执行。分镜剧本采用 Tela shots：1–64 镜、每镜独立提示词、默认接上一镜实际末帧，整份一次提交。',
-              'Dialogue, on-screen text, and other source text stay verbatim; H3 fields, structure, tags, and time notation cannot be changed. First/Last frame time ranges each go on their own line; First/Last frame and Reference durations follow the requested value. Storyboards use Tela shots: 1–64 shots, one complete prompt per shot, default chaining from the previous shot\'s actual final frame, submitted as one job.'),
+            L('对白、画面文字等保留原文；H3 字段、结构、标签和时间格式不可修改。首尾帧的每个时间区间单独一行；首尾帧和参考图的时长按界面请求值执行。分镜剧本采用 Tela shots：1–64 镜、每镜独立提示词、默认接上一镜实际末帧，整份一次提交。EverWorld-Omni 按输入形态自动选择：T2VA/I2VA/FL2VA 用 H3 三段式，Ref2VA 用 H3 六段式，首帧 + 参考素材的 Compose2VA 用 Director 单段（3–5 句、120 词以内）。',
+              'Dialogue, on-screen text, and other source text stay verbatim; H3 fields, structure, tags, and time notation cannot be changed. First/Last frame time ranges each go on their own line; First/Last frame and Reference durations follow the requested value. Storyboards use Tela shots: 1–64 shots, one complete prompt per shot, default chaining from the previous shot\'s actual final frame, submitted as one job. EverWorld-Omni follows the input form: T2VA/I2VA/FL2VA use the H3 three-section format, Ref2VA uses the H3 six-section format, and Compose2VA (first frame + references) uses a Director single paragraph (3–5 sentences, under 120 words).'),
           ],
         ], ['26%', '74%']),
         docHeading(L('相关链接', 'Links')),
@@ -5807,6 +5887,14 @@ const normalizeRefSlots = (refs, limit) => {
             { name: 'INT8 · Comfy-Org', repo: 'Comfy-Org/MiniMax-H3-Image', path: 'diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors', note: '21 GB；Tela 支持的 Comfy-Org 版本。' },
             { name: 'INT4/W4A8 · Sfumato', repo: 'sfumato-ai/MiniMax-H3-INT4', path: 'dit/minimax-h3-image-int4.safetensors', note: '11.78 GB；Tela 校准版。' },
             { name: 'NVFP4 · Sfumato · 仅 Blackwell', repo: 'sfumato-ai/MiniMax-H3-NVFP4', path: 'dit/minimax-h3-image-nvfp4.safetensors', note: '12.83 GB；Tela 校准版。' },
+          ],
+        },
+        {
+          category: '主模型',
+          title: 'EverWorld-Omni Turbo（Compose2VA）',
+          folder: 'model\\diffusion_models\\',
+          rows: [
+            { name: 'Turbo · INT8 ConvRot · 6 步', repo: 'EverWorld/EverWorld-Omni-1.0-ComfyUI', path: 'diffusion_models/everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors', note: '19.68 GiB；需要 Tela 0.6.2+；复用 H3 文本编码器、视频/音频 VAE，不需要 LoRA；不要叠加 Turbo LoRA；权重许可排除 EU、UK、韩国、美国，下载前先阅读许可。' },
           ],
         },
         {
@@ -8266,7 +8354,8 @@ const normalizeRefSlots = (refs, limit) => {
           latentPlan: '',
           latentCustomSteps: '',
           latentRecipe: '',
-          scheduleMode: '',
+          scheduleMode: targetPageId === 'omni' && defaults.params && defaults.params.knots
+            ? 'sigma' : '',
           confirmations: {},
           migrationPending: false,
         }
@@ -8504,7 +8593,8 @@ const normalizeRefSlots = (refs, limit) => {
             for (const key of ['knots', 'sampler', 'cfg', 'shift']) delete version.params[key]
           }
         }
-        if ((pageId === 'fl' || pageId === 'ref') && version.kind === 'standard') {
+        if (((pageId === 'fl' || pageId === 'ref') && version.kind === 'standard')
+          || (pageId === 'omni' && version.kind === 'omni')) {
           version.params = Object.assign({}, version.params)
           if (version.scheduleMode === 'sigma') {
             delete version.params.steps
@@ -8657,7 +8747,8 @@ const normalizeRefSlots = (refs, limit) => {
             }
           }
         }
-        if ((pageId === 'fl' || pageId === 'ref') && draft.kind === 'standard') {
+        if (((pageId === 'fl' || pageId === 'ref') && draft.kind === 'standard')
+          || (pageId === 'omni' && draft.kind === 'omni')) {
           const mode = String(draft.scheduleMode || '')
           if (!['steps', 'sigma'].includes(mode)) {
             setError('请先选择调度方案：按步数或手动 Sigma。')
@@ -8920,7 +9011,7 @@ const normalizeRefSlots = (refs, limit) => {
       const loraVariantHint = pageId === 'fl' || pageId === 'ref'
         ? '请确认文件变体与当前页面匹配：首尾帧用 FL2VA，参考图用 Ref2VA（LoRA 变体不会自动拦截）。'
         : ''
-      const loraSection = pageId === 'upscale' && !taomateKind ? null : h('div', { className: 'tw-cfg-section' },
+      const loraSection = pageId === 'omni' || (pageId === 'upscale' && !taomateKind) ? null : h('div', { className: 'tw-cfg-section' },
         h('div', { className: 'tw-cfg-section-head' },
           h('div', { className: 'tw-cfg-section-title' }, taomateKind
             ? 'LoRA（至少一个 TaoMate adapter）'
@@ -8988,8 +9079,8 @@ const normalizeRefSlots = (refs, limit) => {
         loraErrors.map((item, index) => h('div', { key: 'lora-error-' + index, className: 'tw-cfg-error' },
           (item.message || 'LoRA 无效') + '：' + pathName(item.path || ''))))
 
-      const showParams = pageId === 'fl' || pageId === 'ref'
-      const ordinaryH3 = showParams && draft.kind === 'standard'
+      const showParams = pageId === 'fl' || pageId === 'ref' || pageId === 'omni'
+      const ordinaryH3 = showParams && (draft.kind === 'standard' || draft.kind === 'omni')
       const pikaH3 = showParams && draft.kind === 'pika'
       const scheduleMode = String(draft.scheduleMode || '')
       const standardModeReady = !ordinaryH3 || ['steps', 'sigma'].includes(scheduleMode)
@@ -9026,13 +9117,17 @@ const normalizeRefSlots = (refs, limit) => {
           ? 'Pi-H3 1.5（DWD）：只选择 2 步或 4 步，其它采样参数固定'
           : (draft.kind === 'pika'
             ? 'Pika H3：固定使用 Tela 默认 Pika 6步，不需要填写步数或 Sigma'
-            : (ordinaryH3
-              ? (scheduleMode === 'steps'
-                ? '按步数：Tela 按步数和 shift 生成调度，步数必填'
-                : (scheduleMode === 'sigma'
-                  ? '手动 Sigma：按下方 Sigma 运行，步数由列表长度决定'
-                  : '请先选择调度方案'))
-              : '不需要覆盖默认值时留空即可')))
+            : (draft.kind === 'omni'
+              ? (scheduleMode === 'sigma'
+                ? 'EverWorld-Omni Turbo 官方推荐：6 步、lcm、CFG 1.0、手动 Sigma（已预填）；不要叠加 Turbo LoRA'
+                : 'EverWorld-Omni Turbo 官方推荐手动 Sigma 6 步；改成按步数调度前请确认效果')
+              : (ordinaryH3
+                ? (scheduleMode === 'steps'
+                  ? '按步数：Tela 按步数和 shift 生成调度，步数必填'
+                  : (scheduleMode === 'sigma'
+                    ? '手动 Sigma：按下方 Sigma 运行，步数由列表长度决定'
+                    : '请先选择调度方案'))
+                : '不需要覆盖默认值时留空即可'))))
       const scheduleModeHint = scheduleMode === 'steps'
         ? '适合其他 H3 或没有固定 Sigma 的 LoRA；必须填写步数。'
         : (scheduleMode === 'sigma'
@@ -9447,7 +9542,10 @@ const normalizeRefSlots = (refs, limit) => {
           h('div', { className: 'tw-cfg-section-title' }, '模型文件'),
           h('div', { className: 'tw-cfg-section-hint' }, '直接填写完整路径，或点右侧按钮选择文件'
             + (pageId === 'fl' || pageId === 'ref'
-              ? '；请确认文件变体与当前页面匹配：首尾帧用 FL2VA，参考图用 Ref2VA' : ''))),
+              ? '；请确认文件变体与当前页面匹配：首尾帧用 FL2VA，参考图用 Ref2VA'
+              : (pageId === 'omni'
+                ? '；EverWorld-Omni 使用 Omni Turbo 主模型，复用 H3 文本编码器、视频 VAE 和音频 VAE；不需要 LoRA'
+                : '')))),
             roles.map((item) => roleField(item))),
           loraSection,
           paramSection,
@@ -9803,6 +9901,7 @@ const normalizeRefSlots = (refs, limit) => {
         onFocus: onSelect,
         onClick: (event) => {
           if (event.target === inputRef.current) return
+          if (typeof onSelect === 'function') onSelect()
           if (!hasFile) return
           event.stopPropagation()
           openMedia()
@@ -9896,7 +9995,7 @@ const normalizeRefSlots = (refs, limit) => {
     }
 
     function StudioRefAddTile({
-      onFiles, accept, label, hint, title, multiple = true, showPick = true, onRemove,
+      onFiles, accept, label, hint, title, multiple = true, showPick = true, onRemove, onSelect, active = false,
     }) {
       useUiLang()
       const lang = uiLang === 'en'
@@ -9923,7 +10022,12 @@ const normalizeRefSlots = (refs, limit) => {
         },
       }
       const tileTitle = title || (lang ? 'Add reference images or videos' : '添加参考图或参考视频')
-      const tileClass = 'tw-st-ref-add' + (showPick ? ' has-pick' : '') + (over ? ' is-over' : '')
+      const selectable = typeof onSelect === 'function'
+      const tileClass = 'tw-st-ref-add'
+        + (showPick ? ' has-pick' : '')
+        + (selectable ? ' is-selectable' : '')
+        + (active ? ' is-active' : '')
+        + (over ? ' is-over' : '')
       const parts = [
         h('span', { key: 'plus', className: 'tw-st-ref-add-plus', 'aria-hidden': 'true' }, '+'),
         h('span', { key: 'title', className: 'tw-st-ref-add-title' }, label || (lang ? 'Add image / video' : '添加参考图 / 视频')),
@@ -9931,7 +10035,10 @@ const normalizeRefSlots = (refs, limit) => {
       ]
       return h('div', { className: 'tw-st-ref-item' },
         showPick
-          ? h('div', Object.assign({ className: tileClass, title: tileTitle }, dragHandlers),
+          ? h('div', Object.assign({
+              className: tileClass, title: tileTitle,
+              onClick: selectable ? () => onSelect() : undefined,
+            }, dragHandlers),
             ...parts,
             showPick && onRemove ? h('button', {
               type: 'button', className: 'tw-st-ref-remove',
@@ -9943,7 +10050,11 @@ const normalizeRefSlots = (refs, limit) => {
               type: 'button', className: 'tw-st-shot-pick', onClick: openPicker,
             }, lang ? 'Choose' : '点击选择'))
           : h('button', Object.assign({
-            type: 'button', className: tileClass, title: tileTitle, onClick: openPicker,
+            type: 'button', className: tileClass, title: tileTitle,
+            onClick: () => {
+              if (selectable) onSelect()
+              openPicker()
+            },
           }, dragHandlers), ...parts),
         h('input', {
           ref: inputRef, type: 'file', multiple,
@@ -10274,6 +10385,7 @@ const normalizeRefSlots = (refs, limit) => {
       const [upscaleLibraryImages, setUpscaleLibraryImages] = React.useState(null)
       const [upscalePrompt, setUpscalePrompt] = React.useState('')
       const [upscaleRefs, setUpscaleRefs] = React.useState(['', ''])
+      const [upscaleRefActive, setUpscaleRefActive] = React.useState(null)
       // Viggle Remake: one guide clip, up to four painted reference frames.
       // Restored from localStorage so switching panels does not wipe the draft.
       const [remakeGuide, setRemakeGuide] = React.useState(() => readRemakeDraft().guide || '')
@@ -10644,7 +10756,8 @@ const normalizeRefSlots = (refs, limit) => {
         const list = promptProfilesForGroup(group)
         const wanted = promptPrefs[group] && promptPrefs[group].profileId
         return list.find((item) => item.id === wanted) || list[0] || {
-          id: PROMPT_DEFAULT_IDS[group], group, name: PROMPT_DEFAULT_NAME, rules: [], extra: '',
+          id: PROMPT_DEFAULT_IDS[group], group,
+          name: PROMPT_DEFAULT_NAMES[group] || PROMPT_DEFAULT_NAME, rules: [], extra: '',
         }
       }
       function changePromptProfile(group, profileId) {
@@ -10695,8 +10808,8 @@ const normalizeRefSlots = (refs, limit) => {
         }, options || {}))
       }
       const [busy, setBusy] = React.useState(false)
-      // Two pipelines, two independent drafts: keyframes never leak into
-      // references. `form` always points at the active queue tab.
+      // Three pipelines, three independent drafts: keyframes, references, and
+      // Omni never leak into each other. `form` always points at the active tab.
       const [drafts, setDrafts] = React.useState(() => {
         const fresh = (mode) => ({
           version: 2,
@@ -10704,7 +10817,7 @@ const normalizeRefSlots = (refs, limit) => {
         })
         try {
           const raw = window.localStorage.getItem(DRAFT_KEY)
-          if (!raw) return { fl: fresh('fl'), ref: fresh('ref') }
+          if (!raw) return { fl: fresh('fl'), ref: fresh('ref'), omni: fresh('omni') }
           const saved = JSON.parse(raw)
           // Drafts written before the seed default changed hold an empty seed,
           // which reads as "fixed 0". Fold those into the new random default once.
@@ -10746,23 +10859,34 @@ const normalizeRefSlots = (refs, limit) => {
             return {
               fl: reviveForm(saved.tabs.fl, 'fl') || fresh('fl'),
               ref: reviveForm(saved.tabs.ref, 'ref') || fresh('ref'),
+              omni: reviveForm(saved.tabs.omni, 'omni') || fresh('omni'),
             }
           }
-          return { fl: reviveForm(saved, 'fl') || fresh('fl'), ref: fresh('ref') }
+          return { fl: reviveForm(saved, 'fl') || fresh('fl'), ref: fresh('ref'), omni: fresh('omni') }
         } catch { /* first run, or storage blocked */ }
-        return { fl: fresh('fl'), ref: fresh('ref') }
+        return { fl: fresh('fl'), ref: fresh('ref'), omni: fresh('omni') }
       })
-      const bucket = tab === 'ref' ? 'ref' : 'fl'
+      const bucket = tab === 'omni' ? 'omni' : (tab === 'ref' ? 'ref' : 'fl')
       const form = drafts[bucket]
+      const persistDrafts = React.useCallback((nextTab, nextDrafts) => {
+        try {
+          window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ version: 3, tab: nextTab, tabs: nextDrafts }))
+        } catch { /* quota / storage blocked */ }
+      }, [])
       const setForm = React.useCallback((updater) => {
         setDrafts((prev) => {
           const current = prev[bucket]
           const next = typeof updater === 'function' ? updater(current) : updater
-          return Object.assign({}, prev, { [bucket]: next })
+          if (next === current) return prev
+          const nextDrafts = Object.assign({}, prev, { [bucket]: next })
+          // Persist immediately instead of waiting for the passive effect: the
+          // panel may be unmounted by a page/sidebar switch right after an edit.
+          persistDrafts(tab, nextDrafts)
+          return nextDrafts
         })
-      }, [bucket])
+      }, [bucket, tab, persistDrafts])
       const [slot, setSlot] = React.useState(null)
-      React.useEffect(() => { setSlot(null) }, [tab])
+      React.useEffect(() => { setSlot(null); setUpscaleRefActive(null) }, [tab])
       const [videoAudioMeta, setVideoAudioMeta] = React.useState({})
       const [audioPanelsOpen, setAudioPanelsOpen] = React.useState({})
       const referenceVideoKey = ((form && form.shots) || [])
@@ -10828,7 +10952,7 @@ const normalizeRefSlots = (refs, limit) => {
         for (const row of remakeRefs || []) add(row && row.path)
         add(sceneGuide)
         for (const row of sceneRefs || []) add(row && row.path)
-        for (const bucketName of ['fl', 'ref']) {
+        for (const bucketName of ['fl', 'ref', 'omni']) {
           for (const shot of (drafts[bucketName] && drafts[bucketName].shots) || []) {
             add(shot.first)
             add(shot.last)
@@ -10896,7 +11020,9 @@ const normalizeRefSlots = (refs, limit) => {
               changed = true
               return Object.assign({}, prev[bucketName], { shots })
             }
-            const next = Object.assign({}, prev, { fl: fixBucket('fl'), ref: fixBucket('ref') })
+            const next = Object.assign({}, prev, {
+              fl: fixBucket('fl'), ref: fixBucket('ref'), omni: fixBucket('omni'),
+            })
             return changed ? next : prev
           })
         }).catch(() => undefined)
@@ -10954,10 +11080,8 @@ const normalizeRefSlots = (refs, limit) => {
       // Selecting another sidebar entry unmounts this panel, so the draft has to
       // live outside React or the image paths vanish on every round trip.
       React.useEffect(() => {
-        try {
-          window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ version: 3, tab, tabs: drafts }))
-        } catch { /* quota */ }
-      }, [drafts, tab])
+        persistDrafts(tab, drafts)
+      }, [drafts, tab, persistDrafts])
 
       // Ctrl+V on a storyboard tab drops a screenshot into shot 1's first
       // frame (the same affordance the keyframe/remake/scene slots have).
@@ -11349,7 +11473,9 @@ const normalizeRefSlots = (refs, limit) => {
           version: 2,
           shots: [newShot('generate')],
         })
-        setDrafts({ fl: blank('fl'), ref: blank('ref') })
+        const resetDrafts = { fl: blank('fl'), ref: blank('ref'), omni: blank('omni') }
+        setDrafts(resetDrafts)
+        persistDrafts(tab, resetDrafts)
         setSlot(null)
         setRemakeGuide('')
         setRemakeGuideFrames(0)
@@ -11426,6 +11552,7 @@ const normalizeRefSlots = (refs, limit) => {
         setUpscaleExtra([])
         setUpscalePrompt('')
         setUpscaleRefs(['', ''])
+        setUpscaleRefActive(null)
         setSelected({})
         setStoryForms({ fl: freshStoryboardForm(), ref: freshStoryboardForm() })
         setLongPromptBusy(false)
@@ -12052,11 +12179,34 @@ const normalizeRefSlots = (refs, limit) => {
           const shot = form.shots[0]
           return shot ? { shotId: shot.id, field: emptyRefField(shot) } : null
         }
+        if (tab === 'omni') {
+          const shot = form.shots[0]
+          if (!shot) return null
+          if (!shot.first) return { shotId: shot.id, field: 'first' }
+          if (!shot.last) return { shotId: shot.id, field: 'last' }
+          return { shotId: shot.id, field: emptyRefField(shot) }
+        }
         for (const shot of form.shots) {
           if (!shot.first) return { shotId: shot.id, field: 'first' }
           if (!shot.last) return { shotId: shot.id, field: 'last' }
         }
         return form.shots[0] ? { shotId: form.shots[0].id, field: 'first' } : null
+      }
+      // Omni has keyframes and references on one page and all slots are
+      // optional. A pasted/dropped video can only go into a reference slot, so
+      // on Omni use the first empty reference slot when no slot is selected
+      // instead of claiming videos need the Reference page.
+      const pasteTargetForFile = (file) => {
+        const currentSlot = validSlot()
+        if (currentSlot) return currentSlot
+        if (tab === 'omni' && file) {
+          const video = /^video\//.test(file.type || '') || isVideoPath(file.name)
+          if (video) {
+            const shot = form.shots[0]
+            if (shot) return { shotId: shot.id, field: emptyRefField(shot) }
+          }
+        }
+        return pasteSlot()
       }
 
       const onPaste = (event) => {
@@ -12068,9 +12218,11 @@ const normalizeRefSlots = (refs, limit) => {
           if (!file) continue
           const video = /^video\//.test(file.type || '') || isVideoPath(file.name)
           if (!video && !/^image\//.test(file.type || '')) continue
-          const dest = validSlot() || pasteSlot()
+          const dest = pasteTargetForFile(file)
           if (video && !(dest && String(dest.field).startsWith('ref'))) {
-            flash('视频只能放在「参考图」槽，切到参考图页签再粘贴', c.warn)
+            flash(tab === 'omni'
+              ? '视频只能放在参考素材槽，请先点选一个参考素材槽再粘贴'
+              : '视频只能放在「参考图」槽，切到参考图页签再粘贴', c.warn)
             return
           }
           event.preventDefault()
@@ -12083,7 +12235,7 @@ const normalizeRefSlots = (refs, limit) => {
         event.preventDefault()
         const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]
         if (!file) return
-        const dest = validSlot() || pasteSlot()
+        const dest = pasteTargetForFile(file)
         const allowVideo = Boolean(dest && String(dest.field).startsWith('ref'))
         acceptImage(file, dest, allowVideo)
       }
@@ -12129,23 +12281,25 @@ const normalizeRefSlots = (refs, limit) => {
         }
         setPromptBusy({ shotId: shot.id, mode })
         try {
+          const effectivePipeline = promptPipelineFor(pipeline, shot)
           const request = {
             idea, seconds: framesFor(shot) / FPS, mode,
             first: shot.first || '', last: shot.last || '',
-            // The tab id is 'ref'; the Host wants the pipeline name.
-            pipeline: (pipeline === 'ref' || pipeline === 'ref2va') ? 'ref2va' : 'fl2va',
-            refs: (pipeline === 'ref' || pipeline === 'ref2va')
+            // The tab id is 'ref' / 'omni'; the Host wants the pipeline name.
+            // Omni selects the format from the inputs actually present.
+            pipeline: effectivePipeline,
+            refs: (effectivePipeline === 'ref2va' || effectivePipeline === 'compose2va')
               ? ['ref1', 'ref2', 'ref3', 'ref4', 'ref5', 'ref6', 'ref7', 'ref8', 'ref9'].map((key) => shot[key]).filter(Boolean)
               : [],
-            audios: (pipeline === 'ref' || pipeline === 'ref2va')
+            audios: (effectivePipeline === 'ref2va' || effectivePipeline === 'compose2va')
               ? ['audio1', 'audio2', 'audio3', 'audio4'].map((key) => shot[key]).filter(Boolean)
               : [],
-            refItems: (pipeline === 'ref' || pipeline === 'ref2va')
+            refItems: (effectivePipeline === 'ref2va' || effectivePipeline === 'compose2va')
               ? REFERENCE_SLOT_KEYS.map((key, index) => ({
                   slot: key, slotIndex: index + 1, path: shot[key],
                 })).filter((item) => item.path)
               : [],
-            audioItems: (pipeline === 'ref' || pipeline === 'ref2va')
+            audioItems: (effectivePipeline === 'ref2va' || effectivePipeline === 'compose2va')
               ? AUDIO_SLOT_KEYS.map((key, index) => ({
                   slot: key, slotIndex: index + 1, path: shot[key],
                 })).filter((item) => item.path)
@@ -12153,7 +12307,7 @@ const normalizeRefSlots = (refs, limit) => {
             audioMode: shot.audio || 'auto',
           }
           if (mode === 'expand') {
-            const promptGroup = (pipeline === 'ref' || pipeline === 'ref2va') ? 'ref' : 'fl'
+            const promptGroup = promptGroupForPipeline(effectivePipeline)
             request.promptProfileId = activePromptProfile(promptGroup).id
           }
           const out = await call('POST', '/prompt', request)
@@ -12646,11 +12800,11 @@ const normalizeRefSlots = (refs, limit) => {
         if (!shot.prompt.trim()) {
           throw new Error(uiLang === 'en' ? 'This clip has no prompt yet' : '这一段还没有提示词')
         }
-        const pageId = tab === 'ref' ? 'ref' : 'fl'
+        const pageId = tab === 'omni' ? 'omni' : (tab === 'ref' ? 'ref' : 'fl')
         const summary = (modelPages[pageId] || {}).summary || {}
         const wantsEarlyStop = Boolean(shot.earlyStopEnabled)
         if (wantsEarlyStop) {
-          if (summary.kind !== 'standard' && summary.kind !== 'pika') {
+          if (summary.kind !== 'standard' && summary.kind !== 'pika' && summary.kind !== 'omni') {
             throw new Error(summary.kind === 'dwd'
               ? (uiLang === 'en'
                 ? 'The current model (Pi-H3 DWD) does not support early-stop handoff; turn off this option or switch to another H3 version'
@@ -12677,17 +12831,14 @@ const normalizeRefSlots = (refs, limit) => {
           }
           const rawStep = String(shot.earlyStopStep === undefined || shot.earlyStopStep === null
             ? '' : shot.earlyStopStep).trim()
-          if (!rawStep) {
-            throw new Error(uiLang === 'en'
-              ? 'Enter early-stop step k (1–' + (totalSteps - 1) + ')'
-              : '请先填写早停步数 k（1–' + (totalSteps - 1) + '）')
-          }
-          const stepValue = Number(rawStep)
-          if (!/^\d+$/.test(rawStep) || !Number.isInteger(stepValue)
-            || stepValue < 1 || stepValue >= totalSteps) {
-            throw new Error(uiLang === 'en'
-              ? 'Early-stop step k must be an integer from 1 to ' + (totalSteps - 1)
-              : '早停步数 k 必须是 1 到 ' + (totalSteps - 1) + ' 的整数')
+          if (rawStep) {
+            const stepValue = Number(rawStep)
+            if (!/^\d+$/.test(rawStep) || !Number.isInteger(stepValue)
+              || stepValue < 1 || stepValue >= totalSteps) {
+              throw new Error(uiLang === 'en'
+                ? 'Early-stop step k must be an integer from 1 to ' + (totalSteps - 1)
+                : '早停步数 k 必须是 1 到 ' + (totalSteps - 1) + ' 的整数')
+            }
           }
           const busyNow = Boolean(engine && (engine.running
             || engine.status === 'ready' || engine.status === 'starting'))
@@ -12712,7 +12863,7 @@ const normalizeRefSlots = (refs, limit) => {
         const refs = ['ref1', 'ref2', 'ref3', 'ref4', 'ref5', 'ref6', 'ref7', 'ref8', 'ref9'].map((key) => shot[key]).filter(Boolean)
         const audios = ['audio1', 'audio2', 'audio3', 'audio4'].map((key) => shot[key]).filter(Boolean)
         const windowPayload = (() => {
-          if ((pageId !== 'fl' && pageId !== 'ref') || !shot.windowEnabled) return {}
+          if ((pageId !== 'fl' && pageId !== 'ref' && pageId !== 'omni') || !shot.windowEnabled) return {}
           if (summary.kind === 'dwd' || summary.kind === 'latent') {
               throw new Error('当前模型版本（DWD / 两阶段生成）不支持自定义长视频分段处理，请关闭该选项或切换其他 H3 版本')
           }
@@ -12728,7 +12879,8 @@ const normalizeRefSlots = (refs, limit) => {
             windowRope: windowRopeOf(shot),
           }
         })()
-        const jobName = shot.name || (defaultNamePrefix(tab === 'ref' ? 'ref' : 'fl') + shortStamp())
+        const jobName = shot.name || (defaultNamePrefix(
+          tab === 'omni' ? 'omni' : (tab === 'ref' ? 'ref' : 'fl')) + shortStamp())
         const payload = {
           name: jobName,
           source: shot.id,
@@ -12866,7 +13018,8 @@ const normalizeRefSlots = (refs, limit) => {
         const audioKeys = ['audio1', 'audio2', 'audio3', 'audio4']
         const refUsed = refKeys.filter((key) => shot[key]).length
         const audioUsed = audioKeys.filter((key) => shot[key]).length
-        const promptGroup = mode === 'ref' ? 'ref' : 'fl'
+        const promptPipeline = promptPipelineFor(mode, shot)
+        const promptGroup = promptGroupForPipeline(promptPipeline)
         const promptProfile = activePromptProfile(promptGroup)
         const promptProfiles = promptProfilesForGroup(promptGroup)
         const promptTools = h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
@@ -12989,7 +13142,7 @@ const normalizeRefSlots = (refs, limit) => {
         const videoItems = referenceMap.items.filter((item) => item.kind === 'video')
         const videoAudioTags = videoItems.filter((item) => item.audioTag).map((item) => item.audioTag)
         let audioNumberingNote = ''
-        if (mode === 'ref') {
+        if (mode === 'ref' || mode === 'omni') {
           if (videoItems.some((item) => item.hasAudio === null)) {
             audioNumberingNote = '正在检测参考视频有没有声音；检测完成后再确定下面额外音频的编号。'
           } else if (videoAudioTags.length) {
@@ -12999,15 +13152,16 @@ const normalizeRefSlots = (refs, limit) => {
             audioNumberingNote = '参考视频没有声音；下面第一个额外音频是 <Audio 1>。'
           }
         }
-        const showAudioPanel = mode === 'ref' && (audioUsed > 0 || Boolean(audioPanelsOpen[shot.id]))
+        const showAudioPanel = (mode === 'ref' || mode === 'omni')
+          && (audioUsed > 0 || Boolean(audioPanelsOpen[shot.id]))
         let audioChoice = ['auto', 'forced', 'generate', 'none'].includes(shot.audio)
           ? shot.audio
           : 'generate'
-        if (mode !== 'ref' && audioChoice === 'auto') audioChoice = 'generate'
-        const autoWouldForce = mode === 'ref' && referenceMap.forcedAllowed
+        if (mode !== 'ref' && mode !== 'omni' && audioChoice === 'auto') audioChoice = 'generate'
+        const autoWouldForce = (mode === 'ref' || mode === 'omni') && referenceMap.forcedAllowed
         let audioModeHint = ''
         let audioModeWarn = false
-        if (mode === 'ref') {
+        if (mode === 'ref' || mode === 'omni') {
           if (audioChoice === 'auto') {
             audioModeHint = autoWouldForce
               ? '自动：将沿用参考视频原声（Tela forced）；提示词不要写 (S1) 或 <d> 新对白标签，改为保留原声并让嘴型同步。'
@@ -13027,7 +13181,7 @@ const normalizeRefSlots = (refs, limit) => {
             }
           }
         }
-        const audioModeOptions = mode === 'ref' ? [
+        const audioModeOptions = (mode === 'ref' || mode === 'omni') ? [
           ['auto', '自动（按素材）'],
           ['forced', '沿用参考视频原声'],
           ['generate', '生成音频'],
@@ -13039,7 +13193,7 @@ const normalizeRefSlots = (refs, limit) => {
         const audioModeSelect = h('select', {
           value: audioChoice,
             onChange: (e) => patchShot(shot.id, { audio: e.target.value, audioTouched: true }),
-          title: mode === 'ref' ? '参考视频原声、生成音频或无音频' : '生成音频或无音频',
+          title: (mode === 'ref' || mode === 'omni') ? '参考视频原声、生成音频或无音频' : '生成音频或无音频',
           style: {
             padding: '6px 9px', borderRadius: 8, fontSize: 12, color: c.text,
             background: c.layer1, border: '1px solid ' + c.borderStrong,
@@ -13049,7 +13203,7 @@ const normalizeRefSlots = (refs, limit) => {
           key: value, value,
           disabled: value === 'forced' && !referenceMap.forcedAllowed,
         }, label)))
-        const audioModeNote = mode === 'ref' ? h('div', {
+        const audioModeNote = (mode === 'ref' || mode === 'omni') ? h('div', {
           style: {
             fontSize: 11, lineHeight: 1.55, color: audioModeWarn ? c.warn : c.text2,
             display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
@@ -13069,7 +13223,7 @@ const normalizeRefSlots = (refs, limit) => {
         // panel can do, and nothing appears or disappears while filling them.
         const refFields = refKeys.map((key) => h('div', { key },
           imageField(shot, key, refLabels[key])))
-        const accent = mode === 'fl' ? '#4f8cff' : '#a855f7'
+        const accent = mode === 'fl' ? '#4f8cff' : (mode === 'omni' ? '#2fbf9b' : '#a855f7')
         const generationSummary = (modelPages[mode] || {}).summary || {}
         const latentActive = generationSummary.kind === 'latent'
         const latentStepTotal = Number(generationSummary.latentSteps)
@@ -13082,6 +13236,7 @@ const normalizeRefSlots = (refs, limit) => {
           : ''
         const earlyStopInfo = generationSummary.earlyStop || { supported: false, totalSteps: 0 }
         const earlyStopKindSupported = generationSummary.kind === 'standard' || generationSummary.kind === 'pika'
+          || generationSummary.kind === 'omni'
         const earlyStopTotal = Number(earlyStopInfo.totalSteps) || 0
         const earlyStopSupported = earlyStopKindSupported && Boolean(earlyStopInfo.supported) && earlyStopTotal >= 2
         const earlyStopWindowConflict = Boolean(shot.earlyStopEnabled && shot.windowEnabled)
@@ -13113,7 +13268,7 @@ const normalizeRefSlots = (refs, limit) => {
         const windowModeValue = windowBlendModeOf(shot)
         const windowParamValue = windowBlendParamOf(shot)
         const windowRopeValue = windowRopeOf(shot)
-        const windowPage = mode === 'fl' || mode === 'ref'
+        const windowPage = mode === 'fl' || mode === 'ref' || mode === 'omni'
         const windowKindBlocked = windowPage
           && (generationSummary.kind === 'dwd' || generationSummary.kind === 'latent')
         const windowEarlyStopBlocked = windowPage && Boolean(shot.earlyStopEnabled)
@@ -13218,7 +13373,7 @@ const normalizeRefSlots = (refs, limit) => {
               'aria-describedby': earlyStopHintId,
               onChange: (event) => patchShot(shot.id, { earlyStopEnabled: event.target.checked }),
             }),
-            h('span', { style: { fontWeight: 600 } }, '同分辨率早停接力')),
+            h('span', { style: { fontWeight: 600 } }, '草稿-视频模式')),
           h('div', {
             id: earlyStopHintId,
             style: {
@@ -13234,11 +13389,11 @@ const normalizeRefSlots = (refs, limit) => {
           },
             field('早停步数 k（总步数 ' + earlyStopTotal + '）', input({
               type: 'number', step: '1', min: '1', max: String(Math.max(1, earlyStopTotal - 1)),
-              required: true, value: earlyStopStepValue,
+              value: earlyStopStepValue,
               onChange: (event) => patchShot(shot.id, { earlyStopStep: event.target.value }),
             })),
             h('div', { style: { fontSize: 11, color: c.text2, lineHeight: 1.6, paddingBottom: 7 } },
-              '必填（1–' + (earlyStopTotal - 1)
+              '可选（1–' + (earlyStopTotal - 1) + '，留空取总步数的一半'
               + '）。第一段输出第 k 步 latent，并额外生成预览视频；完成后会暂停等待你确认，再续跑剩余步数。')) : null,
           shot.earlyStopEnabled && engineBusyNow ? h('div', {
             style: {
@@ -13264,7 +13419,7 @@ const normalizeRefSlots = (refs, limit) => {
           }, h('span', { style: { fontSize: 12, color: c.warn } },
             '当前有超分任务正在使用显卡，等它完成后再提交早停接力')) : null,
         ) : null
-        if (mode === 'fl' || mode === 'ref') {
+        if (mode === 'fl' || mode === 'ref' || mode === 'omni') {
           const lang = uiLang === 'en'
           const L = (zh, en) => (lang ? en : zh)
           const studioStopEngineForDraft = () => run(async () => {
@@ -13450,7 +13605,7 @@ const normalizeRefSlots = (refs, limit) => {
               onChange: (event) => patchShot(shot.id, { earlyStopEnabled: event.target.checked }),
             }),
             h('span', { className: 'tw-st-check-text' },
-              L('同分辨率早停接力', 'Same-resolution early-stop handoff'),
+              L('草稿-视频模式', 'Draft video mode'),
               h('span', { className: 'tw-st-check-note' }, studioEarlyNote))),
             studioEarlyHint ? h('div', {
               id: earlyStopHintId,
@@ -13459,14 +13614,13 @@ const normalizeRefSlots = (refs, limit) => {
             shot.earlyStopEnabled && earlyStopSupported ? h('div', {
               className: 'tw-st-adv-fields',
             },
-              studioField(L('早停步数 k（必填，取值范围为 1–' + (earlyStopTotal - 1)
+              studioField(L('早停步数 k（可选，留空取一半，取值范围为 1–' + (earlyStopTotal - 1)
                 + '；第 1 段完成后，任务将暂停并等待确认，确认后继续生成。）',
-              'Early-stop step k (required, range 1–' + (earlyStopTotal - 1)
+              'Early-stop step k (optional; blank uses half, range 1–' + (earlyStopTotal - 1)
                 + '; once pass 1 is complete, the job pauses for confirmation and then continues generation.)'), h('input', {
                 className: 'tw-st-control', type: 'number', step: '1',
                 style: { width: 180, maxWidth: '100%' },
                 min: '1', max: String(Math.max(1, earlyStopTotal - 1)),
-                required: true,
                 value: earlyStopStepValue,
                 onChange: (event) => patchShot(shot.id, { earlyStopStep: event.target.value }),
               }))) : null,
@@ -13707,7 +13861,7 @@ const normalizeRefSlots = (refs, limit) => {
               170),
             studioAdvancedToggle)
           let studioRefMedia = null
-          if (mode === 'ref') {
+          if (mode === 'ref' || mode === 'omni') {
             const refItems = []
             refKeys.forEach((key) => {
               if (!shot[key]) {
@@ -13715,6 +13869,8 @@ const normalizeRefSlots = (refs, limit) => {
                   key: 'ref-add-' + key,
                   multiple: false,
                   accept: 'image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm',
+                  active: Boolean(slot && slot.shotId === shot.id && slot.field === key),
+                  onSelect: () => setSlot({ shotId: shot.id, field: key }),
                   onFiles: (files) => {
                     const picked = files && files[0]
                     if (!picked) return
@@ -13722,7 +13878,8 @@ const normalizeRefSlots = (refs, limit) => {
                     acceptImage(picked, { shotId: shot.id, field: key }, true)
                   },
                   label: L('参考图 / 视频', 'Image / video'),
-                  title: L('添加参考图或参考视频', 'Add an image or video'),
+                  title: L('添加参考图或参考视频（点击可设为粘贴目标）',
+                    'Add an image or video (click to select for paste)'),
                   showPick: true,
                 }))
                 return
@@ -13788,9 +13945,20 @@ const normalizeRefSlots = (refs, limit) => {
                 }))
               }
             }
-            studioRefMedia = h('div', { className: 'tw-st-ref-section' },
+            studioRefMedia = h('div', {
+              className: 'tw-st-ref-section',
+              onClick: (event) => {
+                const target = event.target
+                if (!target || typeof target.closest !== 'function') return
+                if (target.closest('.tw-st-ref-item, .tw-st-ref-audio, button, input, a')) return
+                const emptyRef = refKeys.find((key) => !shot[key])
+                if (emptyRef) setSlot({ shotId: shot.id, field: emptyRef })
+              },
+            },
               h('div', { className: 'tw-st-ref-head' },
-                h('span', { className: 'tw-st-ref-title' }, L('参考素材', 'References')),
+                h('span', { className: 'tw-st-ref-title' }, mode === 'omni'
+                  ? L('参考图 / 参考素材', 'Reference images / references')
+                  : L('参考素材', 'References')),
                 h('span', { className: 'tw-st-ref-count' },
                   L('已放 ' + refUsed + ' / ' + refKeys.length,
                     refUsed + ' / ' + refKeys.length + ' added'))),
@@ -13850,6 +14018,27 @@ const normalizeRefSlots = (refs, limit) => {
               }, shot.earlyStopEnabled
                 ? L('提交早停接力', 'Submit early-stop handoff')
                 : L('提交本片段', 'Submit this clip'))))
+          const studioKeyframeRow = h('div', { className: 'tw-st-shot-row' },
+            studioFrame('first', L('首帧', 'First frame')),
+            h('div', { className: 'tw-st-shot-arrow', 'aria-hidden': 'true' },
+              h('svg', {
+                viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none',
+                stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round',
+                strokeLinejoin: 'round',
+              },
+              h('path', { d: 'M5 12h14' }),
+              h('path', { d: 'M13 6l6 6-6 6' }))),
+            studioFrame('last', L('尾帧', 'Last frame')))
+          const studioOmniKeyframes = h('div', { className: 'tw-st-ref-section' },
+            h('div', { className: 'tw-st-ref-head' },
+              h('span', { className: 'tw-st-ref-title' }, L('首尾帧（画面锚定）', 'Keyframes (anchored)')),
+              h('span', { className: 'tw-st-ref-count' }, L('首帧、尾帧均可选', 'First and last frames optional'))),
+            studioKeyframeRow,
+            h('div', { className: 'tw-st-hintline' },
+              h('span', { className: 'tw-st-hintdot', 'aria-hidden': 'true' }),
+              h('span', null, L(
+                '输入都可留空：无参考素材用 H3 三段式（T2VA/I2VA/FL2VA），仅参考素材用六段式（Ref2VA）；首帧 + 参考素材用 Compose2VA Director——首帧固定为第 0 帧、不写成 <Picture 1>，参考图从 <Picture 1> 开始编号。',
+                'All inputs are optional: without references use the H3 three-section format (T2VA/I2VA/FL2VA); references only use the six-section format (Ref2VA); first frame + references use Compose2VA Director — the first frame is video frame 0 and is not <Picture 1>; references start at <Picture 1>.'))))
           return h('section', {
             key: shot.id,
             className: 'tw-st-card',
@@ -13866,26 +14055,40 @@ const normalizeRefSlots = (refs, limit) => {
               onChange: (event) => patchShot(shot.id, { name: event.target.value }),
             }),
             studioDelete),
-          mode === 'fl'
-            ? h('div', { className: 'tw-st-shot-row' },
-              studioFrame('first', L('首帧', 'First frame')),
-              h('div', { className: 'tw-st-shot-arrow', 'aria-hidden': 'true' },
-                h('svg', {
-                  viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none',
-                  stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round',
-                  strokeLinejoin: 'round',
-                },
-                h('path', { d: 'M5 12h14' }),
-                h('path', { d: 'M13 6l6 6-6 6' }))),
-              studioFrame('last', L('尾帧', 'Last frame')))
-            : studioRefMedia,
+          mode === 'omni'
+            ? h('div', { style: { display: 'grid', gap: 12, minWidth: 0 } },
+              studioOmniKeyframes,
+              studioRefMedia)
+            : (mode === 'fl' ? studioKeyframeRow : studioRefMedia),
           h('div', { className: 'tw-st-prompt-section' },
             studioPromptTools,
             h('textarea', {
               className: 'tw-st-prompt-input',
               value: shot.prompt,
               'aria-label': L('提示词', 'Prompt'),
-              onChange: (event) => patchShot(shot.id, { prompt: event.target.value }),
+              placeholder: mode === 'omni'
+                ? (promptPipeline === 'compose2va'
+                  ? L('从开场画面开始写：镜头怎么动、参考图 <Picture 1> 的角色做什么、光线和声音。3–5 句即可。',
+                    'Start from the opening frame: camera move, what the character from <Picture 1> does, lighting and sound. 3-5 sentences.')
+                  : (promptPipeline === 'ref2va'
+                    ? L('按六段式写参考素材：<Picture 1> / <Video 1> / <Audio 1> 的角色、动作、场景、镜头、光线和声音。',
+                      'Use the six-section format for the references: characters, action, scene, camera, lighting and sound for <Picture 1> / <Video 1> / <Audio 1>.')
+                    : L('可直接写纯文本，或从首帧/尾帧开始写：画面、镜头、光线和声音。',
+                      'Write text alone, or start from the first/last frame: scene, camera, lighting and sound.')))
+                : undefined,
+              onChange: (event) => {
+                const value = event.target.value
+                const doc = event.currentTarget.ownerDocument
+                // A detached/unfocused textarea can emit an empty value while the
+                // page is being switched; don't let that wipe an existing prompt.
+                if (value === '' && String(shot.prompt || '')
+                  && doc && doc.activeElement !== event.currentTarget) return
+                patchShot(shot.id, { prompt: value })
+              },
+              onBlur: (event) => {
+                const value = event.target.value
+                if (value !== String(shot.prompt || '')) patchShot(shot.id, { prompt: value })
+              },
             })),
           studioCardFoot,
           studioAdvancedPanel)
@@ -13990,7 +14193,17 @@ const normalizeRefSlots = (refs, limit) => {
             promptTools,
             h('textarea', {
               value: shot.prompt,
-              onChange: (e) => patchShot(shot.id, { prompt: e.target.value }),
+              onChange: (e) => {
+                const value = e.target.value
+                const doc = e.currentTarget.ownerDocument
+                if (value === '' && String(shot.prompt || '')
+                  && doc && doc.activeElement !== e.currentTarget) return
+                patchShot(shot.id, { prompt: value })
+              },
+              onBlur: (e) => {
+                const value = e.target.value
+                if (value !== String(shot.prompt || '')) patchShot(shot.id, { prompt: value })
+              },
               style: {
                 flex: 1, minHeight: 224, padding: '8px 10px', borderRadius: 8, fontSize: 13,
                 fontFamily: mono, color: c.text, background: c.layer1,
@@ -14122,7 +14335,7 @@ const normalizeRefSlots = (refs, limit) => {
         shot.earlyStopEnabled
           ? h('div', { style: { display: 'grid', gap: 6 } },
               h(SubmitEngineHint, {
-                pageId: mode === 'ref' ? 'ref' : 'fl',
+                pageId: mode === 'ref' ? 'ref' : (mode === 'omni' ? 'omni' : 'fl'),
                 pages: modelPages,
                 engine,
                 workRunning: workInProgress,
@@ -14142,7 +14355,7 @@ const normalizeRefSlots = (refs, limit) => {
                 h('span', { className: 'tw-submit-hint-meta' },
                   '结果直接保存到视频库；第一段完成后会暂停等确认，继续和取消在片段的任务行；运行期间引擎保持停止'))))
           : h(SubmitEngineHint, {
-              pageId: mode === 'ref' ? 'ref' : 'fl',
+              pageId: mode === 'ref' ? 'ref' : (mode === 'omni' ? 'omni' : 'fl'),
               pages: modelPages,
               engine,
               workRunning: workInProgress,
@@ -14176,7 +14389,7 @@ const normalizeRefSlots = (refs, limit) => {
 
       // 首尾帧 and 参考图 are separate queues: different checkpoint, different
       // material, and a preset that only applies after a restart.
-      const tabs = [['fl', '首尾帧'], ['ref', '参考图'], ['image', '文生图'], ['imgedit', '图生图'], ['redraw', '重绘'], ['feature', '分镜·首尾帧'], ['feature_ref', '分镜·参考图'], ['remake', '人物替换'], ['scene', '场景替换'], ['upscale', '超分']]
+      const tabs = [['fl', '首尾帧'], ['ref', '参考图'], ['omni', 'EverWorld-Omni'], ['image', '文生图'], ['imgedit', '图生图'], ['redraw', '重绘'], ['feature', '分镜·首尾帧'], ['feature_ref', '分镜·参考图'], ['remake', '人物替换'], ['scene', '场景替换'], ['upscale', '超分']]
       const utilityTabs = [['outputs', '视频库'], ['images', '图片库'], ['logs', '引擎日志']]
 
       // --- super-resolution tab -------------------------------------------------
@@ -14287,21 +14500,66 @@ const normalizeRefSlots = (refs, limit) => {
           throw new Error('TaoMate-RefVSR 的参考图只支持 PNG / JPEG / WebP')
         }
         const uploaded = await uploadImageSourceFile(file)
+        const targetIndex = index === null || index === undefined || index < 0 || index >= upscaleRefs.length
+          ? upscaleRefs.length
+          : index
         setUpscaleRefs((prev) => {
           const next = prev.slice()
-          if (index === null || index === undefined || index < 0 || index >= next.length) next.push(uploaded)
-          else next[index] = uploaded
+          if (targetIndex >= next.length) next.push(uploaded)
+          else next[targetIndex] = uploaded
           return next
         })
+        setUpscaleRefActive(targetIndex)
         flash('参考图已存入输入文件夹')
       })
       const appendUpscaleRefSlot = () => {
+        if (upscaleRefs.length >= TAOMATE_MAX_REFS) return
         setUpscaleRefs((prev) => (prev.length >= TAOMATE_MAX_REFS ? prev : prev.concat('')))
+        setUpscaleRefActive(upscaleRefs.length)
       }
       const removeUpscaleRefSlot = (index) => {
         if (index < 2) return
         setUpscaleRefs((prev) => prev.filter((_, i) => i !== index))
+        setUpscaleRefActive((current) => {
+          if (current === null) return current
+          if (current === index) return null
+          return current > index ? current - 1 : current
+        })
       }
+      React.useEffect(() => {
+        if (tab !== 'upscale') return undefined
+        const onTaoMatePaste = (event) => {
+          if (!workbenchOwnsPaste(event)) return
+          if (currentUpscaleKind() !== 'taomate') return
+          const items = event.clipboardData && event.clipboardData.items
+            ? Array.from(event.clipboardData.items)
+            : []
+          for (const item of items) {
+            if (item.kind !== 'file') continue
+            const file = item.getAsFile()
+            if (!file) continue
+            const image = /^image\//.test(file.type || '')
+              || /\.(?:png|jpe?g|webp)$/i.test(file.name || '')
+            if (!image) continue
+            event.preventDefault()
+            let target = upscaleRefActive !== null && upscaleRefActive >= 0
+              && upscaleRefActive < upscaleRefs.length
+              ? upscaleRefActive
+              : upscaleRefs.findIndex((itemPath) => !itemPath)
+            if (target < 0) {
+              if (upscaleRefs.length >= TAOMATE_MAX_REFS) {
+                flash('TaoMate-RefVSR 最多使用 9 张参考图', c.warn)
+                return
+              }
+              target = upscaleRefs.length
+            }
+            acceptUpscaleRef(file, target)
+            return
+          }
+        }
+        window.addEventListener('paste', onTaoMatePaste)
+        return () => window.removeEventListener('paste', onTaoMatePaste)
+      }, [tab, upscaleRefActive, upscaleRefs, modelPages])
 
       const upscaleView = () => {
         const upscaleModelPage = modelPages && modelPages.upscale
@@ -14537,13 +14795,20 @@ const normalizeRefSlots = (refs, limit) => {
           if (!file) {
             taomateRefSlots.push(h(StudioRefAddTile, {
               key: 'taomate-ref-add-' + index,
+              active: upscaleRefActive === index,
+              onSelect: () => setUpscaleRefActive(index),
               onFiles: (files) => {
                 const picked = files && files[0]
-                if (picked) acceptUpscaleRef(picked, index)
+                if (picked) {
+                  setUpscaleRefActive(index)
+                  acceptUpscaleRef(picked, index)
+                }
               },
               accept: 'image/png,image/jpeg,image/webp',
               label: '参考图',
-              title: '添加参考图',
+              title: uiLang === 'en'
+                ? 'Add a reference image (click to select for paste)'
+                : '添加参考图（点击可设为粘贴目标）',
               multiple: false,
               onRemove: index >= 2 ? () => removeUpscaleRefSlot(index) : undefined,
             }))
@@ -14558,12 +14823,15 @@ const normalizeRefSlots = (refs, limit) => {
           h(StudioFrameSlot, {
             label: '参考图',
             file,
-            active: false,
+            active: upscaleRefActive === index,
             accept: 'image/png,image/jpeg,image/webp',
-            onSelect: () => {},
+            onSelect: () => setUpscaleRefActive(index),
             onFile: (picked) => acceptUpscaleRef(picked, index),
             onOpen: () => setZoom({ path: file }),
-            onClear: () => setUpscaleRefs((prev) => prev.map((item, i) => (i === index ? '' : item))),
+            onClear: () => {
+              setUpscaleRefs((prev) => prev.map((item, i) => (i === index ? '' : item)))
+              setUpscaleRefActive(index)
+            },
             onRemove: index >= 2 ? () => removeUpscaleRefSlot(index) : undefined,
           }),
           h('div', { className: 'tw-st-ref-caption', title: caption }, caption)))
@@ -14588,6 +14856,13 @@ const normalizeRefSlots = (refs, limit) => {
         : '将原视频高清放大，严格保持原有画面内容、构图、动作、镜头运动、光线、色彩、背景和时长不变。\n恢复清晰边缘、自然纹理、细小文字和材质细节，不改变风格，不添加或删减内容。\n避免过度锐化、伪影和帧间闪烁，保持细节在时间上自然稳定。'
       const taomateSection = upscaleIsTaoMate ? h('div', {
         className: 'tw-st-ref-section',
+        onClick: (event) => {
+          const target = event.target
+          if (!target || typeof target.closest !== 'function') return
+          if (target.closest('.tw-st-ref-item, .tw-st-prompt-section, button, input, textarea, a')) return
+          const empty = upscaleRefs.findIndex((item) => !item)
+          if (empty >= 0) setUpscaleRefActive(empty)
+        },
       },
       h('div', { className: 'tw-st-ref-head' },
         h('span', { className: 'tw-st-ref-title', title: taomateSpecNote }, '参考图'),
@@ -15201,10 +15476,13 @@ const normalizeRefSlots = (refs, limit) => {
             if (!path) {
               editRefItems.push(h(StudioRefAddTile, {
                 key: 'edit-ref-add-' + index,
+                active: imageEditActive === index,
+                onSelect: () => setImageEditActive(index),
                 onFiles: (files) => addImageEditRefsAt(index, files),
                 accept: 'image/png,image/jpeg,image/webp',
                 label: L('参考图', 'Reference image'),
-                title: L('添加参考图', 'Add reference image'),
+                title: L('添加参考图（点击可设为粘贴目标）',
+                  'Add a reference image (click to select for paste)'),
                 onRemove: index >= 2 ? () => removeImageEditSlot(index) : undefined,
               }))
               continue
@@ -15255,7 +15533,16 @@ const normalizeRefSlots = (refs, limit) => {
           }
         }
         const imageEditMedia = isEdit
-          ? h('div', { className: 'tw-st-ref-section' },
+          ? h('div', {
+              className: 'tw-st-ref-section',
+              onClick: (event) => {
+                const target = event.target
+                if (!target || typeof target.closest !== 'function') return
+                if (target.closest('.tw-st-ref-item, button, input, a')) return
+                const empty = imageEditSources.findIndex((item) => !item)
+                if (empty >= 0) setImageEditActive(empty)
+              },
+            },
             h('div', { className: 'tw-st-ref-head' },
               h('span', { className: 'tw-st-ref-title' }, L('参考图', 'References')),
               h('span', { className: 'tw-st-ref-count' },
@@ -17554,7 +17841,7 @@ const normalizeRefSlots = (refs, limit) => {
         const featureTab = Boolean(MODEL_PAGE_FOR_TAB[tab])
         const studioPageId = currentModelPageId || 'fl'
         const modeGroups = [
-          { id: 'video', title: L('视频', 'Video'), ids: ['fl', 'ref', 'remake', 'scene'] },
+          { id: 'video', title: L('视频', 'Video'), ids: ['fl', 'ref', 'omni', 'remake', 'scene'] },
           { id: 'storyboard', title: L('分镜', 'Storyboard'), ids: ['feature', 'feature_ref'] },
           { id: 'image', title: L('图像', 'Image'), ids: ['image', 'imgedit', 'redraw'] },
           { id: 'tools', title: L('工具', 'Tools'), ids: ['upscale'] },
@@ -17887,7 +18174,7 @@ const normalizeRefSlots = (refs, limit) => {
           if (tab === 'outputs') return h('div', { className: 'tw-st-view' }, outputsView())
           if (tab === 'images') return h('div', { className: 'tw-st-view' }, imageLibraryView())
           if (tab === 'logs') return h('div', { className: 'tw-st-view' }, logsView())
-          if (tab === 'fl' || tab === 'ref') {
+          if (tab === 'fl' || tab === 'ref' || tab === 'omni') {
             return h('div', {
               className: 'tw-st-list-wrap' + (tab === 'ref' ? ' tw-st-ref-legacy' : ''),
               onPaste, onDrop,

@@ -2,6 +2,32 @@
 
 Notable user-visible changes to Tela Workbench. English and Chinese sections are provided for each release.
 
+## v1.9.0 — 2026-12-31
+
+### English
+
+- **EverWorld-Omni Turbo**: a new **EverWorld-Omni** mode (`omni`) with its own model configuration (Omni Turbo checkpoint, the existing H3 Qwen3-VL 32B text encoder, and video/audio VAEs; no LoRA). The two upload areas are optional: anchored keyframes on top and reference images/videos plus optional audio below. All six official input forms are supported: T2VA (text only), I2VA (first frame), FL2VA (first/last frames), Ref2VA (references only), and Compose2VA (keyframes + references, including voice references); only the prompt is required. Tela 0.6.2 numbers reference images first (`<Picture 1..N>`) and appends keyframes; the UI shows the mapping and warns not to call the opening frame `<Picture 1>` when keyframes are used. Defaults follow the official Turbo recipe: 6 steps, `lcm`, CFG 1.0, manual sigma list `1.0,0.972972973,0.923076923,0.8,0.571428571,0.333333333,0.0`. The prompt format and Expansion Skill group follow the inputs: T2VA/I2VA/FL2VA use the H3 three-section format (`fl` group), Ref2VA uses six sections (`ref` group), and Compose2VA uses the official Director single paragraph (3–5 sentences, under 120 words, `omni` group) with labels from the current manifest. Requires Tela 0.6.2 or newer.
+- Omni drafts and paste: prompt edits are saved to the draft immediately and a blur commit backs up in-progress input, so switching pages or leaving the workbench no longer drops the EverWorld-Omni prompt. Pasting or dropping a reference video on the Omni page with no slot selected now targets the first empty reference slot instead of being rejected as keyframe-only.
+- Engine: after an Omni engine starts, the plugin submits a tiny 5-frame text-only warm-up job and waits for it before accepting generation jobs. This refreshes Tela's host-RAM ledger (upstream tela#635); without it the first request that reads a keyframe or reference reports `0.00 GiB headroom` on Tela 0.6.2/0.6.3.
+- Omni input modes and localization: the panel and `POST /jobs` accept all six official Omni input forms and require only a prompt; the panel selects the prompt format and Expansion Skill group from the supplied inputs. The **EverWorld-Omni** page and its prompt rules are localized in English, the default Omni prompt style is named **EverWorld-Omni Director prompt expansion**, and **More → Model downloads** lists the Omni Turbo checkpoint with its license note.
+- Reference paste target: clicking an empty reference-image slot (or the reference area) now selects it as the Ctrl+V target and highlights it, so copying an image and pasting it into the reference area no longer replaces the previously selected first frame.
+- Docs: README and the English/Chinese INSTALL, MODELS, DETAIL, and AGENT guides now cover EverWorld-Omni Turbo (model file, configuration, all six input forms, prompt format selection, and limitations).
+- Naming: the **Same-resolution early-stop handoff** feature is now labeled **Draft video mode** in the panel, error messages, and current documentation. The API fields and the short **Early-stop handoff** label are unchanged, and older release notes keep the original name.
+- Omni advanced options: the EverWorld-Omni page now offers **Draft video mode** and **Custom long-video segmentation** under Advanced settings. Draft video mode follows the Omni version's schedule (default six-step Sigma, or an explicit step schedule; k in 1..steps-1) and is mutually exclusive with segmentation; both accept every Omni input form.
+- TaoMate-RefVSR 2K reference paste: clicking a reference-image slot (or the reference area) selects it as the Ctrl+V target and highlights it; pasting fills the selected slot, otherwise the first empty slot, or appends a slot up to nine.
+
+### 中文
+
+- **EverWorld-Omni Turbo**：新增独立的「EverWorld-Omni」模式（`omni`）和模型配置（Omni Turbo 主模型、现有 H3 Qwen3-VL 32B 文本编码器、视频/音频 VAE；不使用 LoRA）。两个上传区都可留空：上半部分是画面锚定的首帧/尾帧，下半部分是参考图/参考视频和可选额外音频。支持官方 6 种输入形态：T2VA（纯文本）、I2VA（仅首帧）、FL2VA（首尾帧）、Ref2VA（仅参考素材）、Compose2VA（关键帧 + 参考素材，含语音参考）；只有提示词必填。Tela 0.6.2 先给参考图编号（`<Picture 1..N>`），再把关键帧追加在后面；使用关键帧时界面会显示编号对应关系，并提示不要把首帧写成 `<Picture 1>`。默认采样为官方 Turbo 配方：6 步、`lcm`、CFG 1.0、手动 Sigma `1.0,0.972972973,0.923076923,0.8,0.571428571,0.333333333,0.0`。提示词格式和扩写 Skill 分组随输入选择：T2VA/I2VA/FL2VA 用 H3 三段式（`fl` 组），Ref2VA 用六段式（`ref` 组），Compose2VA 用官方 Director 单段格式（3–5 句、120 词以内，`omni` 组），标签按本次素材清单生成。需要 Tela 0.6.2 以上。
+- Omni 草稿与粘贴：提示词每次修改都会立即写入草稿，失焦时还会补写尚未提交的输入，切换页面或离开工作台后不再丢失 EverWorld-Omni 提示词。在 Omni 页未选中槽位时粘贴或拖入参考视频，现在会放进第一个空参考素材槽，不再被误判为只能放关键帧。
+- 引擎：启动 Omni 引擎后，插件会先提交一个 5 帧纯文本预热任务并等它完成后才接受生成任务。这会刷新 Tela 的主机内存记录（上游 tela#635）；不做这一步时，Tela 0.6.2/0.6.3 上第一个读取关键帧或参考素材的任务会报 `0.00 GiB headroom`。
+- Omni 输入形态与英文文案：面板和 `POST /jobs` 接受官方全部 6 种 Omni 输入形态，只要求提示词必填；面板按实际输入自动选择提示词格式和扩写 Skill 分组。「EverWorld-Omni」页及其提示词规则已补齐英文界面翻译，Omni 默认提示词风格名为「EverWorld-Omni Director 提示词扩写」；「更多 → 模型下载」列出 Omni Turbo 主模型及许可说明。
+- 参考图粘贴目标：点击空的参考图槽（或参考图区域）现在会把它设为 Ctrl+V 目标并高亮，复制图片后在参考图区域粘贴不会再把之前选中的首帧替换掉。
+- 文档：README 以及中英文 INSTALL、MODELS、DETAIL、AGENT 已补充 EverWorld-Omni Turbo（模型文件、配置、官方 6 种输入形态、提示词格式选择和限制）。
+- 更名：「同分辨率早停接力」在界面、报错和当前文档中改名为「草稿-视频模式」；API 字段和界面内的短称「早停接力」保持不变，v1.8.0 及更早的发布记录保留原名。
+- Omni 高级选项：EverWorld-Omni 页面高级参数里现在提供「草稿-视频模式」和「自定义长视频分段处理」。草稿-视频模式按 Omni 版本的调度计算总步数（默认 6 步 Sigma，或显式步数；k 为 1..步数-1），并与分段处理互斥；两项都接受全部 Omni 输入形态。
+- TaoMate-RefVSR 2K 参考图粘贴：点击参考图槽（或参考图区域）会将其设为 Ctrl+V 目标并高亮；粘贴会填入选中的槽，未选中时填第一个空槽，已满时追加输入框（最多 9 张）。
+
 ## v1.8.0 — 2026-12-30
 
 ### English

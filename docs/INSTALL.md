@@ -1,7 +1,7 @@
 # 安装与快速开始（Tela 工作台）
 
 Tela 工作台把本地 [tela](https://github.com/sfumato-ai/tela)（MiniMax-H3 / H3-Image 的本地视频和图片生成引擎）接进 DSH。
-装好后可以在面板里点鼠标完成安装引擎、配置模型、生成视频和图片、超分（含 TaoMate-RefVSR 2K 参考图超分）、同分辨率早停接力、保存和管理成片与图片，不用敲命令。
+装好后可以在面板里点鼠标完成安装引擎、配置模型、生成视频和图片、EverWorld-Omni Turbo Compose2VA、超分（含 TaoMate-RefVSR 2K 参考图超分）、草稿-视频模式、保存和管理成片与图片，不用敲命令。
 
 模型的完整下载地址单独放在 [MODELS.md](MODELS.md)，面板右上 **「更多」→「模型下载」** 里也有同一份地址。
 
@@ -32,7 +32,7 @@ Tela 工作台把本地 [tela](https://github.com/sfumato-ai/tela)（MiniMax-H3 
 >
 > 安装器优先尝试第三方镜像 `gh-proxy.com`、`ghproxy.net`，GitHub 官方包作为回退；无论哪个来源，安装包都必须通过 GitHub API 返回的 SHA-256 校验，校验不通过不会解压。在下载 tela 或自动安装 ffmpeg 的阶段都可以点击「取消安装」中止。
 >
-> 当前适配 tela 0.6.2；分镜需要 tela 0.6.0 或更高版本（0.5.26 的新多镜 HTTP 接口存在回退到默认预设的问题）。
+> 当前适配 tela 0.6.2；分镜需要 tela 0.6.0 或更高版本（0.5.26 的新多镜 HTTP 接口存在回退到默认预设的问题）；EverWorld-Omni 页需要 tela 0.6.2 或更高版本。
 >
 > 显卡要求：NVIDIA RTX 30 / 40 / 50 系（20 系及更老不支持）。
 >
@@ -70,6 +70,7 @@ Tela 工作台把本地 [tela](https://github.com/sfumato-ai/tela)（MiniMax-H3 
 |---|---|---|
 | 首尾帧 / 分镜剧本（FL2VA） | FL2VA | Qwen3-VL 32B 文本编码器、视频 VAE、音频 VAE；可选 FL2VA LoRA |
 | 参考图 / 分镜剧本（Ref2VA） | Ref2VA | 文本编码器、视频 VAE、音频 VAE；可选 Ref2VA LoRA |
+| EverWorld-Omni（Compose2VA） | EverWorld-Omni Turbo | Qwen3-VL 32B 文本编码器、视频 VAE、音频 VAE；不需要 LoRA |
 | 重绘 | Ref2VA | 文本编码器、图片 VAE（2D）、视频 VAE（编码底图） |
 | 文生图 | H3-Image | 文本编码器、图片 VAE（2D） |
 | 图生图 | H3-Image | 文本编码器、图片 VAE（2D）；可再配视频 VAE 编码参考图 |
@@ -106,16 +107,28 @@ TaoMate-RefVSR 2K 复用 H3 Ref2VA 栈，不是单独的 H3-Image 主模型。�
 
 TaoMate 版本至少需要一个 LoRA；如果已填 LoRA 但文件名都不含 `adapter`、`TaoMate` 或 `RefVSR`，配置检查会给出警告（仍可保存），请确认没有误用其它 LoRA。
 
+### EverWorld-Omni Turbo（T2VA / I2VA / FL2VA / Ref2VA / Compose2VA）
+
+EverWorld-Omni Turbo 是独立的主模型和独立功能页，不是 FL2VA / Ref2VA 主模型。需要：
+
+- 下载 `EverWorld/EverWorld-Omni-1.0-ComfyUI` 仓库的 `diffusion_models/everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors`（19.68 GiB，6 步 Turbo 剪枝 INT8 ConvRot）；「更多」→「模型下载」已列出该文件。
+- 复用现有 H3 的 Qwen3-VL 32B 文本编码器、H3 视频 VAE 和 H3 音频 VAE；**此页不使用 LoRA**（模型配置里也不显示 LoRA 字段）。
+- 需要 Tela 0.6.2 或更高版本；启动 Omni 引擎后，插件会自动提交一个 5 帧纯文本预热任务，等它完成后才显示就绪。
+
+不要把外部 LightX2V / PDD Turbo LoRA 叠加到 Omni Turbo 上：该权重已按固定 6 步 `lcm`、CFG 1.0 和手动 Sigma 蒸馏；插件的 Omni 版本默认预填这组官方配方，并强制不加载 LoRA。上游权重许可排除 EU、UK、韩国和美国，下载前请阅读[权重许可](https://huggingface.co/EverWorld/EverWorld-Omni-1.0-ComfyUI/blob/main/LICENSE)。
+
+输入均可留空，支持官方 6 种形态：T2VA（纯文本）、I2VA（仅首帧）、FL2VA（首尾帧）、Ref2VA（仅参考素材）、Compose2VA（关键帧 + 参考素材，含语音参考）。提示词格式随输入自动选择：T2VA/I2VA/FL2VA 用 H3 三段式，Ref2VA 用六段式，Compose2VA 用 Director 单段格式（3–5 句、120 词内；首帧锚定视频第 0 帧、不写成 `<Picture 1>`，参考图从 `<Picture 1>` 开始）。只有提示词必填。音频选项与参考图页相同（自动、沿用原声、生成、无音频）。
+
 ### 放哪里和文件放置
 
 默认模型目录是 **`<tela 安装目录>\model`**（例如 `D:\Tela\model`），插件会自动建好 `vae`、`text_encoders`、`upscale_models` 等子文件夹。下表是建议位置。打开「模型配置」时，顶部会自动扫描 Tela 模型目录；也可以点「添加 ComfyUI 目录」选择 ComfyUI 的 `models` 文件夹，再点「重新扫描」。扫描结果只作为候选，每个功能版本仍然可以使用任意位置的绝对路径，ComfyUI 里已经有的兼容文件也可以直接复用。
 
 | 类型 | 建议位置 |
 |---|---|
-| 主模型（FL2VA / Ref2VA / H3-Image / Viggle） | `model\diffusion_models\` |
+| 主模型（FL2VA / Ref2VA / EverWorld-Omni / H3-Image / Viggle） | `model\diffusion_models\` |
 | 文本编码器 | `model\text_encoders\` |
 | 视频 / 音频 / 图片 VAE | `model\vae\` |
-| 可选 LoRA、DWD 适配器 | `model\loras\` |
+| 可选 LoRA、DWD 适配器（EverWorld-Omni 不使用 LoRA） | `model\loras\` |
 | 超分模型 | `model\upscale_models\` |
 | TaoMate adapter LoRA | `model\loras\TaoMate-RefVSR\` |
 | TaoMate latent upsampler | `model\latent_upscale_models\TaoMate-RefVSR\` |
@@ -128,6 +141,7 @@ TaoMate 版本至少需要一个 LoRA；如果已填 LoRA 但文件名都不含 
 |---|---|---|
 | Comfy-Org/MiniMax-H3（INT8 视频、文本编码器、VAE、LoRA） | [国内](https://hf-mirror.com/Comfy-Org/MiniMax-H3) | [国外](https://huggingface.co/Comfy-Org/MiniMax-H3) |
 | Comfy-Org/MiniMax-H3-Image（H3-Image INT8、图片 VAE 备用） | [国内](https://hf-mirror.com/Comfy-Org/MiniMax-H3-Image) | [国外](https://huggingface.co/Comfy-Org/MiniMax-H3-Image) |
+| EverWorld/EverWorld-Omni-1.0-ComfyUI（EverWorld-Omni Turbo 主模型） | [国内](https://hf-mirror.com/EverWorld/EverWorld-Omni-1.0-ComfyUI) | [国外](https://huggingface.co/EverWorld/EverWorld-Omni-1.0-ComfyUI) |
 | sfumato-ai/MiniMax-H3-INT4（INT4 视频/生图、INT4 文本编码器） | [国内](https://hf-mirror.com/sfumato-ai/MiniMax-H3-INT4) | [国外](https://huggingface.co/sfumato-ai/MiniMax-H3-INT4) |
 | sfumato-ai/MiniMax-H3-NVFP4（NVFP4 视频/生图，仅 Blackwell） | [国内](https://hf-mirror.com/sfumato-ai/MiniMax-H3-NVFP4) | [国外](https://huggingface.co/sfumato-ai/MiniMax-H3-NVFP4) |
 | ostris/ostris_h3_image_vae（推荐图片 VAE） | [国内](https://hf-mirror.com/ostris/ostris_h3_image_vae) | [国外](https://huggingface.co/ostris/ostris_h3_image_vae) |
@@ -145,15 +159,15 @@ $env:HF_ENDPOINT = "https://hf-mirror.com"
 
 ## 第 3 步：配置每个功能的模型版本
 
-工作台顶部有「工作台 / 视频库 / 图片库」三个入口，引擎日志在「更多」→「引擎日志」里。进入「工作台」后，用工具栏的 **「模式选择」** 选择功能（首尾帧 / 参考图 / 文生图 / 图生图 / 重绘 / 分镜·首尾帧 / 分镜·参考图 / 人物替换 / 场景替换 / 超分），用 **「模型选择」** 切换该功能的模型版本，**「模型配置」** 按钮打开配置窗口。在任一功能里：
+工作台顶部有「工作台 / 视频库 / 图片库」三个入口，引擎日志在「更多」→「引擎日志」里。进入「工作台」后，用工具栏的 **「模式选择」** 选择功能（首尾帧 / 参考图 / EverWorld-Omni / 文生图 / 图生图 / 重绘 / 分镜·首尾帧 / 分镜·参考图 / 人物替换 / 场景替换 / 超分），用 **「模型选择」** 切换该功能的模型版本，**「模型配置」** 按钮打开配置窗口。在任一功能里：
 
 1. 点工具栏的 **「模型选择」**（例如 **Pika H3**）打开版本下拉，或点 **「模型配置」**。全新安装还没有模型版本，先点「＋ 新增版本」创建第一个版本
 2. 配置窗口按三级操作：
-- **第一级：功能** — 首尾帧 / 参考图 / 文生图 / 图生图 / 重绘 / 人物替换 / 场景替换 / 超分；分镜剧本两种模式分别共用首尾帧 / 参考图版本
+- **第一级：功能** — 首尾帧 / 参考图 / EverWorld-Omni / 文生图 / 图生图 / 重绘 / 人物替换 / 场景替换 / 超分；分镜剧本两种模式分别共用首尾帧 / 参考图版本
    - **第二级：模型版本** — 例如 `Pika H3`、`Pi H3`，以及 `＋ 新增模型版本`。新版本名称由你填写，不再自动生成技术性名字
    - **第三级：文件与参数** — 版本名称、模型类型、模型文件、LoRA 和采样参数
 3. 每个模型文件有地址输入框、「选择文件」按钮和候选下拉；可以直接粘贴绝对路径、点按钮选择文件，或从扫描出的候选里选择。插件会扫描顶部列出的 Tela / ComfyUI 模型目录，但扫描只提供候选，不会自动保存。
-4. 首尾帧功能的版本类型是「标准」或「Pi H3（DWD）」。DWD 版本不使用视频 VAE，但需要 DWD Adapter；标准版本使用视频 / 音频 VAE。文生图、图生图各自使用 H3-Image 主模型 + 文本编码器 + 图片 VAE；图生图版本再补一个「视频 VAE」编码器，LoRA 按页面分别设置。重绘选择 Ref2VA 主模型 + 文本编码器 + 图片 VAE +「视频 VAE」，**不要选反**。超分功能可选 RelayVSR、SeedVR2 或 TaoMate-RefVSR 2K：RelayVSR / SeedVR2 需要「超分模型」与匹配的「超分 VAE」；TaoMate-RefVSR 2K 需要 Ref2VA 主模型、文本编码器、视频 VAE、音频 VAE、潜空间放大器和至少一个 LoRA（`adapter.safetensors`，建议强度 1.0；INT4 / NVFP4 主模型上的 LoRA 用 `branch`，INT8 可用 `fold`）。插件按 `spatial_residual.*` 权重识别 TaoMate 放大器，不依赖文件名或文件夹；候选扫描仍会在 `latent_upscale_models` 下查找名称匹配的放大器
+4. 首尾帧功能的版本类型是「标准」或「Pi H3（DWD）」。DWD 版本不使用视频 VAE，但需要 DWD Adapter；标准版本使用视频 / 音频 VAE。文生图、图生图各自使用 H3-Image 主模型 + 文本编码器 + 图片 VAE；图生图版本再补一个「视频 VAE」编码器，LoRA 按页面分别设置。重绘选择 Ref2VA 主模型 + 文本编码器 + 图片 VAE +「视频 VAE」，**不要选反**。超分功能可选 RelayVSR、SeedVR2 或 TaoMate-RefVSR 2K：RelayVSR / SeedVR2 需要「超分模型」与匹配的「超分 VAE」；TaoMate-RefVSR 2K 需要 Ref2VA 主模型、文本编码器、视频 VAE、音频 VAE、潜空间放大器和至少一个 LoRA（`adapter.safetensors`，建议强度 1.0；INT4 / NVFP4 主模型上的 LoRA 用 `branch`，INT8 可用 `fold`）。插件按 `spatial_residual.*` 权重识别 TaoMate 放大器，不依赖文件名或文件夹；候选扫描仍会在 `latent_upscale_models` 下查找名称匹配的放大器。EverWorld-Omni 页固定使用「Omni Turbo（Compose2VA）」类型，配置 Omni Turbo 主模型 + 文本编码器 + 视频 VAE + 音频 VAE，不使用 LoRA，并要求 Tela 0.6.2 或更高版本
 5. 点「保存并检查」。保存前会先检查：通过后保存并自动关闭窗口；新版本检查通过后会自动设为当前版本。发现问题会弹窗，可「返回修改」，或「保存为草稿并关闭」；如果改的是当前正在使用的版本，保存前会额外提醒。已有版本保存后如需设为当前，可在「模型选择」下拉里切换，或重新打开配置点「设为当前」
 
 引擎会使用每个功能当前选中的版本。**不需要先手动启动引擎**：生成任务、分镜剧本和工具栏的「启动引擎」都会使用当前功能的版本，并在需要时自动启动或重启引擎。
@@ -166,14 +180,15 @@ $env:HF_ENDPOINT = "https://hf-mirror.com"
 
 在功能里直接提交即可。如果引擎没有启动、功能版本和引擎当前版本不一致，或者模型内容有变化，插件会自动启动 / 切换并重启引擎（约 30 秒）。有任务运行时会阻止切换。
 
-AI 扩写旁边的**「扩写 Skill」按钮**用来选择当前功能使用的扩写 Skill；菜单底部「管理扩写 Skill…」按功能列出 Skill，可新建、复制、删除并进入详情编辑。标准 H3 按官方视频 skill `h3-prompt-writing`，标准 Skill 不预置额外的可选要求；所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），自定义 Skill 可以追加自己的要求并调整内容、风格和镜头偏好，但不能改变正文语言。H3 字段、结构、标签和原文保留规则固定；自定义 Skill 里的 skill 要求可以粘贴在「额外要求」中。「规范提示词」不套用这些 Skill。首尾帧的 AI 扩写和规范提示词都会把每个时间区间单独成行；首尾帧和参考图的时长按界面请求值执行，不套用 15 秒或 60 秒限制；长视频由 Tela 窗口化生成。分镜剧本由分镜页的 AI 扩写一次生成整份 Tela shots，每镜提示词在提交前固定，所选 `分镜剧本` 扩写 Skill 生效；Skill 中负责输出模式/输出格式/双语交付的章节会被忽略。
+AI 扩写旁边的**「扩写 Skill」按钮**用来选择当前功能使用的扩写 Skill；菜单底部「管理扩写 Skill…」按功能列出 Skill，可新建、复制、删除并进入详情编辑。标准 H3 按官方视频 skill `h3-prompt-writing`，标准 Skill 不预置额外的可选要求；所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），自定义 Skill 可以追加自己的要求并调整内容、风格和镜头偏好，但不能改变正文语言。H3 字段、结构、标签和原文保留规则固定；自定义 Skill 里的 skill 要求可以粘贴在「额外要求」中。「规范提示词」不套用这些 Skill。首尾帧的 AI 扩写和规范提示词都会把每个时间区间单独成行；首尾帧和参考图的时长按界面请求值执行，不套用 15 秒或 60 秒限制；长视频由 Tela 窗口化生成。分镜剧本由分镜页的 AI 扩写一次生成整份 Tela shots，每镜提示词在提交前固定，所选 `分镜剧本` 扩写 Skill 生效；Skill 中负责输出模式/输出格式/双语交付的章节会被忽略。EverWorld-Omni 的 AI 扩写和规范提示词使用 Compose2VA Director 单段规则（3–5 句、120 词内），不套用 H3 六段式字段；标签按当前素材清单生成。
 
-首尾帧和参考图页下方有「自定义长视频分窗」，默认不开启；不开启时由 Tela 按默认方式处理长视频，开启后可设置窗口帧数、重叠帧数、融合方式和 RoPE（预填官方推荐值 124 / 22 / `warmup:4:5` / local）。DWD 和二采版本不支持。
+首尾帧、参考图和 EverWorld-Omni 页下方有「自定义长视频分窗」，默认不开启；不开启时由 Tela 按默认方式处理长视频，开启后可设置窗口帧数、重叠帧数、融合方式和 RoPE（预填官方推荐值 124 / 22 / `warmup:4:5` / local）。DWD 和二采版本不支持；EverWorld-Omni 需要 Tela 0.6.2+。
 
-首尾帧和参考图每个片段卡片内还有「同分辨率早停接力」：勾选后可填「早停步数 k」（留空取总步数的一半），只支持 H3 标准 / Pika H3 单段版本，不能和 Pi-H3 DWD、二采、分镜剧本或自定义长视频分窗同时使用。它先执行第 1 段 `tela render`（第 k 步早停存 latent）并解码一个临时预览视频，随后暂停等待确认并继续保留显卡独占；在片段任务行点「继续第 2 段」后，才从同一 latent 续跑剩余步数并输出成片。预览可在片段任务行查看（不进视频库）。提交前必须停止生成引擎（卡片会给出「停止引擎」按钮），当前版本要通过模型配置检查，排队、运行或等待确认期间不能启动引擎或开始超分。成片直接保存到视频库；渲染中显示不确定进度条和阶段文字，等待确认时显示 50%，完成后 100%。需要 `tela render` 支持 `--stop-after-step`、`--resume-step` 和 `--stop-preview`（已在 Tela 0.6.0 上确认）。
+首尾帧、参考图和 EverWorld-Omni 每个片段卡片内还有「草稿-视频模式」：勾选后可填「早停步数 k」（留空取总步数的一半），支持 H3 标准 / Pika H3 / EverWorld-Omni 单段版本，不能和 Pi-H3 DWD、二采、分镜剧本或自定义长视频分窗同时使用。它先执行第 1 段 `tela render`（第 k 步早停存 latent）并解码一个临时预览视频，随后暂停等待确认并继续保留显卡独占；在片段任务行点「继续第 2 段」后，才从同一 latent 续跑剩余步数并输出成片。预览可在片段任务行查看（不进视频库）。提交前必须停止生成引擎（卡片会给出「停止引擎」按钮），当前版本要通过模型配置检查，排队、运行或等待确认期间不能启动引擎或开始超分。成片直接保存到视频库；渲染中显示不确定进度条和阶段文字，等待确认时显示 50%，完成后 100%。需要 `tela render` 支持 `--stop-after-step`、`--resume-step` 和 `--stop-preview`（已在 Tela 0.6.0 上确认）。
 
 - **首尾帧**：填提示词，可给首帧/尾帧或纯文字；可点「规范提示词」整理提示词，提交任务
 - **参考图**：放参考图/视频/音频，写六段式提示词，提交任务
+- **EverWorld-Omni**：首帧/尾帧/参考素材都可留空，支持官方 6 种输入形态；提示词格式随输入自动选择（无参考素材用 H3 三段式、仅参考素材用六段式、首帧 + 参考素材用 Compose2VA Director 单段；首帧锚定为第 0 帧、不写成 `<Picture 1>`，参考图从 `<Picture 1>` 开始）；默认 6 步 `lcm`、CFG 1.0、手动 Sigma；不要叠加 Turbo LoRA
 - **文生图 / 图生图**：两个独立模型配置页，均用 H3-Image 主模型生成或修改图片；**必须使用 Tela 支持的 H3-Image 模型，不能用普通 ComfyUI NVFP4 生图权重**
 - **重绘**：用 Ref2VA 主模型 + 图片 VAE 对底图重绘，改图需要「视频 VAE」编码底图；它与文生图 / 图生图使用不同的主模型
 - **分镜·首尾帧 / 分镜·参考图**：Tela Multi-Shot Storyboard，最多 64 镜；每镜可设完整提示词、时长、接帧方式、首帧/尾帧、参考素材、种子、CFG、负面提示词和 RefMod。AI 可先写出整份分镜，再编辑并一次提交；Tela 在同一个引擎上顺序渲染、按 `chain` 接帧，并拼成一条成片，中间镜头不单独保存
@@ -181,7 +196,7 @@ AI 扩写旁边的**「扩写 Skill」按钮**用来选择当前功能使用的�
 - **超分**：在超分功能里选择视频/图片源文件 → 选模型 → 开始（需要先停主引擎）。RelayVSR / SeedVR2 直接放大；TaoMate-RefVSR 2K 只接受视频源，需在下方填写「提示词」并可选放「参考图」，固定 ×2 并保留源音频，沿用现有超分队列
 - **视频库**：播放、打开文件夹、删除、合并所选；每行可「续首尾帧」「续参考图」把最后一帧接到新镜头
 
-音频方面：首尾帧和分镜剧本只有「生成音频 / 无音频」，默认生成音频；参考图默认「自动（按素材）」，也可选沿用参考视频原声、生成或无音频；人物替换 / 场景替换固定沿用引导视频原声。
+音频方面：首尾帧和分镜剧本只有「生成音频 / 无音频」，默认生成音频；参考图和 EverWorld-Omni 可选择「自动（按素材）」、沿用参考视频原声、生成或无音频；人物替换 / 场景替换固定沿用引导视频原声。
 
 工作台顶部右侧、「刷新」左边还有「DSH 生图/改图」开关。打开后，DSH 对话中提供 `tela_generate_image`（使用文生图当前版本）和 `tela_edit_image`（使用图生图当前版本）；文生图和图生图两个功能的模型都必须通过检查，否则开关会保持关闭并提示要修哪个功能。
 
@@ -269,6 +284,11 @@ hf download Comfy-Org/MiniMax-H3 `
   loras/pika_h3_flex_ref2va_v1_bf16.safetensors `
   --local-dir "$root"
 
+# EverWorld-Omni Turbo（Compose2VA；文本编码器、视频/音频 VAE 复用上面的 H3 文件）
+hf download EverWorld/EverWorld-Omni-1.0-ComfyUI `
+  diffusion_models/everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors `
+  --local-dir "$root"
+
 # H3-Image 生图 INT8 主模型 + 推荐 2D 图片 VAE
 hf download Comfy-Org/MiniMax-H3-Image `
   diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors `
@@ -290,6 +310,11 @@ hf download ostris/ostris_h3_image_vae `
 | 缺 ffmpeg / 播放没时长 | 顶部提示条点「安装 / 修复」自动安装 ffmpeg，或从 https://www.gyan.dev/ffmpeg/builds/ 手动下载后放到 `<安装目录>\bin` |
 | 缺文本编码器 | 在对应功能的「模型配置」里选择文本编码器文件（需要 Qwen3-VL 32B；小型编码器需要 Plato Key，当前不替代） |
 | 缺 VAE | 在对应功能的「模型配置」里直接选择 VAE 文件；不需要平铺复制 |
+| EverWorld-Omni 报需要 Tela 0.6.2 或更高版本 | 升级 Tela 到 0.6.2 或更高版本；本插件面向该版本，EverWorld-Omni 引擎的版本检查不通过时不会启动 |
+| EverWorld-Omni 提示词格式不对 | 用 AI 扩写 / 规范提示词自动按输入切换格式；无参考素材用 H3 三段式，仅参考素材用六段式，首帧 + 参考素材用 Director 单段 |
+| EverWorld-Omni 检查提示不是 EverWorld-Omni 主模型 | 选择 `EverWorld/EverWorld-Omni-1.0-ComfyUI` 的 `everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors`；不要填 FL2VA、Ref2VA 或 H3-Image 主模型，也不要叠加 Turbo LoRA |
+| EverWorld-Omni 首个任务报 `0.00 GiB headroom` / 读取参考素材失败 | 插件会在 Omni 引擎启动后自动跑 5 帧纯文本预热；等引擎状态变为就绪再提交。若仍失败，看「更多」→「引擎日志」里的 Compose2VA host-RAM warm-up 记录并确认 Tela 版本 |
+| EverWorld-Omni 提示词标签容易写错 | 首帧已锚定为视频第 0 帧，不要写成 `<Picture 1>`；参考图从 `<Picture 1>` 开始，参考视频是 `<Video N>`，参考音频是 `<Audio N>`；Tela 会把关键帧追加在参考图之后编号 |
 | 生图报错 / 模型加载失败 | 如果是普通 ComfyUI NVFP4 H3-Image 主模型，Tela 不支持；改用 [MODELS.md](MODELS.md) 列出的 Tela 支持版本（INT8 / INT4 / NVFP4） |
 | NVFP4 无法启动 | NVFP4 只支持 Blackwell（RTX 50 系 / RTX PRO 6000 / GB10）；RTX 30/40 请用 INT8 或 INT4，并确认主模型和文本编码器配套 |
 | 引擎启动慢 | 首次加载权重需要 30–120 秒，看「更多」→「引擎日志」确认进度 |

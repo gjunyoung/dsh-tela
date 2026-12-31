@@ -29,6 +29,18 @@ import {
 import { formatFl2vaTimeline } from './prompt-format.js'
 import { buildWindowOptionList } from './window-options.js'
 import {
+  earlyStopPageSupported,
+  earlyStopPlanFor,
+  earlyStopUsesReferenceAudio,
+} from './early-stop.js'
+import {
+  COMPOSE2VA_TURBO_PARAMS,
+  compose2vaKeyframeLabelPlan,
+  compose2vaPromptSystem,
+  compose2vaPromptPipeline,
+  compose2vaTelaVersionMessage,
+} from './compose2va.js'
+import {
   parseStoryboardJson,
   validateStoryboardPlan,
   validateStoryboardPromptFormats,
@@ -518,6 +530,46 @@ async function waitReady(expectedChild = null, timeoutMs = 180000) {
   throw new Error(engine.error)
 }
 
+// Tela 0.6.2/0.6.3 serve has a host-RAM ledger bug (upstream tela#635): the
+// first request that reads an image or frame reports "0.00 GiB headroom" until
+// one text-only video job refreshes the ledger. Compose2VA always reads
+// keyframes/references, so run a tiny text-only warm-up once per serve process.
+let serveWarmupPromise = null
+
+async function warmServeHostMemory(expectedChild = null) {
+  const form = new FormData()
+  form.set('prompt', 'A quiet empty room.')
+  form.set('size', '256x256')
+  form.set('frames', '5')
+  form.set('seed', '7')
+  form.set('options', JSON.stringify(['audio=none']))
+  const res = await fetch(`${BASE}/v1/videos`, { method: 'POST', body: form })
+  const payload = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(payload?.error?.message || `HTTP ${res.status}`)
+  const id = payload && payload.id
+  if (!id) throw new Error('warm-up job id missing')
+  const deadline = Date.now() + 120000
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    if (expectedChild && (expectedChild.exitCode !== null || expectedChild.signalCode !== null)) {
+      throw new Error('engine exited during warm-up')
+    }
+    const poll = await fetch(`${BASE}/v1/videos/${encodeURIComponent(id)}`, {
+      signal: AbortSignal.timeout(10000),
+    })
+    const job = await poll.json().catch(() => ({}))
+    if (job.status === 'completed') {
+      await fetch(`${BASE}/v1/videos/${encodeURIComponent(id)}`, { method: 'DELETE' })
+        .catch(() => undefined)
+      return true
+    }
+    if (job.status === 'failed' || job.status === 'cancelled') {
+      throw new Error((job.error && job.error.message) || ('warm-up ' + job.status))
+    }
+  }
+  throw new Error('warm-up did not finish within 120s')
+}
+
 // Presets: the plugin ships quickstart (official INT4) and a ComfyUI example;
 // tela's own preset folder is listed too. The picked one is remembered.
 // A filename alone says nothing. Read the preset and summarise what it will
@@ -722,7 +774,8 @@ async function writeRuntimePreset(pageId, version) {
   const latentPika = latent && latentRecipe === 'pika'
   const dwd = pageId === 'fl' && version.kind === 'dwd'
   const pikaH3 = (pageId === 'fl' || pageId === 'ref') && version.kind === 'pika'
-  const ordinaryH3 = (pageId === 'fl' || pageId === 'ref') && version.kind === 'standard'
+  const ordinaryH3 = ((pageId === 'fl' || pageId === 'ref') && version.kind === 'standard')
+    || pageId === 'omni'
   const ordinaryScheduleMode = ordinaryH3 ? normaliseScheduleMode(version.scheduleMode) : ''
   let hasStepSetting = false
   for (const [key, value] of Object.entries(version.params || {})) {
@@ -863,34 +916,6 @@ function dwdAdapterStepCount(version) {
 function normaliseScheduleMode(value) {
   const text = String(value === undefined || value === null ? '' : value).trim()
   return text === 'steps' || text === 'sigma' ? text : ''
-}
-
-// Same-resolution early-stop handoff needs the concrete total step count so
-// the UI and the host can keep k in [1, total - 1]. Pika H3 deliberately leaves
-// scheduling to Tela's built-in six-step ladder.
-const PIKA_DEFAULT_STEPS = 6
-
-function earlyStopPlanFor(pageId, version) {
-  const unsupported = { supported: false, totalSteps: 0 }
-  if (!version || (pageId !== 'fl' && pageId !== 'ref')) return unsupported
-  let total = 0
-  if (version.kind === 'pika') {
-    total = PIKA_DEFAULT_STEPS
-  } else if (version.kind === 'standard') {
-    const mode = normaliseScheduleMode(version.scheduleMode)
-    const params = version.params || {}
-    if (mode === 'steps') {
-      const raw = String(params.steps === undefined || params.steps === null ? '' : params.steps).trim()
-      const steps = Number(raw)
-      if (/^\d+$/.test(raw) && Number.isInteger(steps) && steps >= 2 && steps <= 2147483647) total = steps
-    } else if (mode === 'sigma') {
-      const normalized = normalizeKnotText(String(params.knots === undefined || params.knots === null
-        ? '' : params.knots))
-      const count = normalized ? normalized.split(',').length - 1 : 0
-      if (count >= 2) total = count
-    }
-  }
-  return { supported: total >= 2, totalSteps: total >= 2 ? total : 0 }
 }
 
 function versionHasPikaLora(version) {
@@ -1044,16 +1069,23 @@ function buildServeArgs(pageId, version, runtimePreset, resources) {
   // (upstream tela#512 addresses the same pressure). Image-edit engines
   // must read their reference image, so start them with on-demand codec
   // loading instead of preloading; this is a 0.6.2 workaround.
-  if (pageId === 'imgedit' || pageId === 'repaint') {
+  if (pageId === 'imgedit' || pageId === 'repaint' || pageId === 'omni') {
     args.push('--preload-codecs', 'off')
   }
   if (version.kind === 'dwd') args.push('--dwd-adapter', version.files.dwdAdapter)
+  if (pageId === 'omni') args.push('--lora', 'none')
   for (const lora of version.loras || []) {
     if (lora && lora.path) args.push('--lora', loraSpecValue(lora))
   }
   if (resources.vramBudget !== 'auto') args.push('--vram-budget', resources.vramBudget)
   if (resources.gpuLimit < 100) args.push('--gpu-limit', String(resources.gpuLimit) + '%')
   return args
+}
+
+async function assertCompose2vaTelaVersion() {
+  if (!detection.version) await detectTela().catch(() => undefined)
+  const issue = compose2vaTelaVersionMessage(detection.version)
+  if (issue) throw Object.assign(new Error(issue), { status: 400 })
 }
 
 async function resolveEngineTarget(pageId, versionId) {
@@ -1073,6 +1105,7 @@ async function resolveEngineTarget(pageId, versionId) {
   }
   const validation = await validateVersion(pageId, version)
   if (!validation.ok) throw makeConfigPreflightError(pageId, version, validation)
+  if (pageId === 'omni') await assertCompose2vaTelaVersion()
   const runtimePreset = await writeRuntimePreset(pageId, version)
   const latent = latentUpscalerInfo(version)
   return {
@@ -1182,7 +1215,25 @@ async function spawnEngineForTarget(target) {
       pushState(true)
     }
   })
-  return waitReady(child)
+  const ready = await waitReady(child)
+  if (target.pageId === 'omni') {
+    engine.status = 'starting'
+    pushState(true)
+    serveWarmupPromise = warmServeHostMemory(child)
+      .catch((error) => {
+        const message = String((error && error.message) || error)
+        pushLog(`[engine] Compose2VA host-RAM warm-up failed: ${message}`)
+        diag(`omni warmup failed: ${message}`)
+      })
+      .finally(() => { serveWarmupPromise = null })
+    await serveWarmupPromise
+    if (engine.child === child) {
+      engine.status = 'ready'
+      engine.readyAt = Date.now()
+      pushState(true)
+    }
+  }
+  return ready
 }
 
 async function startEngineLocked(pageId = 'fl', versionId = '') {
@@ -1331,9 +1382,9 @@ async function submitJob(input) {
   // generation it would be treated as a soundtrack to copy.
   const audios = Array.isArray(input.audios) ? input.audios.filter(Boolean).slice(0, 4) : []
   let audioMode = String(input.audio || 'generate').trim().toLowerCase()
-  if (String(input.page || '') === 'ref') {
-    // Auto/forced are only resolved for the Ref2VA page. Other callers keep
-    // their historical explicit audio values.
+  if (String(input.page || '') === 'ref' || String(input.page || '') === 'omni') {
+    // Auto/forced are resolved for the Ref2VA and Compose2VA pages (both carry
+    // reference audio). Other callers keep their historical explicit values.
     const referenceMap = await buildReferenceMap(refs, audios)
     try {
       audioMode = resolveReferenceAudioMode(audioMode, referenceMap)
@@ -2773,7 +2824,7 @@ function clearFinishedUpscales() {
 // One GPU, one upscale at a time: extra sources wait in this queue and start as
 // the previous process exits.
 const upscaleQueue = []
-// Same-resolution early-stop handoff jobs also own the GPU exclusively. They
+// Draft video mode jobs also own the GPU exclusively. They
 // live in the normal `jobs` map so the FL/Ref task panels keep working, while
 // this queue serialises their two CLI passes.
 const earlyStopQueue = []
@@ -2874,7 +2925,7 @@ function pumpUpscale() {
   })
 }
 
-// --- same-resolution early-stop handoff ------------------------------------
+// --- draft video mode ------------------------------------
 // Tela's HTTP server denies --stop-after-step, so a handoff is a pair of CLI
 // renders: pass 1 dumps the step-k x0 + audio state, pass 2 resumes the same
 // sigma tail. Both passes repeat every conditioning input so the continuation
@@ -2952,7 +3003,7 @@ function resolveEarlyStopInputPath(value, label, allowedExts) {
 async function resolveEarlyStopAudioMode(pageId, refs, audios, requested) {
   let audioMode = String(requested === undefined || requested === null ? 'generate' : requested)
     .trim().toLowerCase() || 'generate'
-  if (pageId === 'ref') {
+  if (earlyStopUsesReferenceAudio(pageId)) {
     const referenceMap = await buildReferenceMap(refs, audios)
     try {
       audioMode = resolveReferenceAudioMode(audioMode, referenceMap)
@@ -3201,8 +3252,8 @@ async function submitEarlyStopJob(input) {
   earlyStopLaunchPending += 1
   try {
     const pageId = String(input.page || 'fl')
-    if (pageId !== 'fl' && pageId !== 'ref') {
-      const error = new Error('早停接力只支持首尾帧和参考图页面')
+    if (!earlyStopPageSupported(pageId)) {
+      const error = new Error('早停接力只支持首尾帧、参考图和 EverWorld-Omni 页面')
       error.status = 400
       throw error
     }
@@ -3236,10 +3287,11 @@ async function submitEarlyStopJob(input) {
     if (!validation.ok) throw makeConfigPreflightError(pageId, version, validation)
     const plan = earlyStopPlanFor(pageId, version)
     if (!plan.supported) {
-      const error = new Error('当前模型版本不支持同分辨率早停接力（仅标准 H3 / Pika H3 单段生成可用；DWD 和二采不可用）')
+      const error = new Error('当前模型版本不支持草稿-视频模式（仅标准 H3 / Pika H3 / EverWorld-Omni 单段生成可用；DWD 和二采不可用）')
       error.status = 400
       throw error
     }
+    if (pageId === 'omni') await assertCompose2vaTelaVersion()
 
     const prompt = String(input.prompt === undefined || input.prompt === null ? '' : input.prompt)
     if (!prompt.trim()) {
@@ -4143,13 +4195,17 @@ function sendJson(res, code, value) {
   res.end(body)
 }
 
-const PROMPT_PROFILE_GROUPS = ['fl', 'ref', 'long']
+const PROMPT_PROFILE_GROUPS = ['fl', 'ref', 'omni', 'long']
 const PROMPT_PROFILE_DEFAULT_IDS = {
   fl: 'default-fl-standard',
   ref: 'default-ref-standard',
+  omni: 'default-omni-standard',
   long: 'default-long-standard',
 }
 const PROMPT_PROFILE_DEFAULT_NAME = '标准 H3 提示词扩写'
+const PROMPT_PROFILE_DEFAULT_NAMES = {
+  omni: 'EverWorld-Omni Director 提示词扩写',
+}
 // These were plugin-only suggestions, not part of the official H3 guide.
 // The standard profiles are cleaned up on read so old files keep their custom
 // styles but lose those non-official defaults from the standard H3 styles.
@@ -4163,7 +4219,7 @@ function defaultPromptProfile(group) {
   return {
     id: PROMPT_PROFILE_DEFAULT_IDS[group],
     group,
-    name: PROMPT_PROFILE_DEFAULT_NAME,
+    name: PROMPT_PROFILE_DEFAULT_NAMES[group] || PROMPT_PROFILE_DEFAULT_NAME,
     rules: [],
     extra: '',
   }
@@ -4408,6 +4464,19 @@ function promptAdditionalRules(profile) {
   }
   lines.push('', '- The user expansion skill may change content, style, shot preference, and other non-structural aspects when it explicitly asks for it. It must not change the required prose language: all descriptive prose must be English, so ignore any instruction here that asks for another language. It must not change the required H3 field names, output structure, structural labels, timing notation, or the rule to preserve native-language dialogue, narration/voice-over, lyrics, on-screen text, and signage in their original language.')
   return lines
+}
+
+// The Compose2VA Director prompt is built by compose2va.js, which takes the
+// expansion skill as plain listed rules instead of the H3 section wording.
+function promptExpansionRuleStrings(profile) {
+  const rules = profile && Array.isArray(profile.rules)
+    ? profile.rules.filter((rule) => rule && rule.enabled !== false && String(rule.text || '').trim())
+    : []
+  const extra = String(profile && profile.extra || '').trim()
+  return rules.map((rule) => {
+    const label = String(rule.label || '').trim()
+    return (label ? label + '：' : '') + String(rule.text).trim()
+  }).concat(extra ? [extra] : [])
 }
 
 function promptSystem(kind, seconds, withImages, pipeline) {
@@ -5176,7 +5245,7 @@ async function savePresetFromForm(target, body) {
 // file: an incomplete version is a preflight error, not a silent substitution.
 
 const CONFIG_SCHEMA_VERSION = 2
-const PAGE_IDS = ['fl', 'ref', 'image', 'imgedit', 'repaint', 'remake', 'scene', 'upscale']
+const PAGE_IDS = ['fl', 'ref', 'omni', 'image', 'imgedit', 'repaint', 'remake', 'scene', 'upscale']
 const PAGE_DEFS = {
   fl: {
     label: '首尾帧',
@@ -5198,6 +5267,14 @@ const PAGE_DEFS = {
       { id: 'standard', label: '其他 H3' },
     ],
     roles: ['checkpoint', 'textEncoder', 'videoVae', 'audioVae', 'latentUpscaler'],
+  },
+  omni: {
+    label: 'EverWorld-Omni',
+    pipeline: 'compose2va',
+    kinds: [
+      { id: 'omni', label: 'Omni Turbo（Compose2VA）' },
+    ],
+    roles: ['checkpoint', 'textEncoder', 'videoVae', 'audioVae'],
   },
   image: {
     label: '文生图',
@@ -5281,6 +5358,11 @@ function defaultParamsFor(pageId, kind) {
   if (pageId === 'upscale') {
     return kind === 'taomate' ? { spark: 'on' } : {}
   }
+  if (pageId === 'omni') {
+    // Official EverWorld-Omni Turbo recipe: six steps, lcm, CFG 1.0, explicit
+    // six-interval sigmas. No Turbo LoRA (the checkpoint is already distilled).
+    return Object.assign({}, COMPOSE2VA_TURBO_PARAMS)
+  }
   if ((pageId === 'image' || pageId === 'imgedit') && kind === 'ideogram') {
     return { steps: '12', sampler: 'euler', cfg: '1.0' }
   }
@@ -5319,6 +5401,7 @@ function defaultVersionName(pageId, kind) {
     if (kind === 'pika') return 'Pika H3'
     return kind === 'latent' ? '二采' : '其他 H3'
   }
+  if (pageId === 'omni') return 'EverWorld-Omni Turbo'
   if (pageId === 'image' || pageId === 'imgedit') {
     return kind === 'ideogram' ? 'Ideogram 4.6' : 'H3-Image'
   }
@@ -5359,6 +5442,10 @@ function normaliseVersion(pageId, raw) {
   const loras = (Array.isArray(source.loras) ? source.loras : [])
     .map(normaliseLora)
     .filter(Boolean)
+  // EverWorld-Omni Turbo is already six-step distilled; applying extra LoRAs
+  // (LightX2V / PDD Turbo or anything else) is not supported. Drop any that a
+  // copied or hand-edited version still carries.
+  if (pageId === 'omni') loras.splice(0, loras.length)
   let params
   if (source.params && typeof source.params === 'object' && !Array.isArray(source.params)) {
     params = {}
@@ -5413,7 +5500,8 @@ function normaliseVersion(pageId, raw) {
     delete params.steps
   }
   let scheduleMode = ''
-  if ((pageId === 'fl' || pageId === 'ref') && kind === 'standard') {
+  if (((pageId === 'fl' || pageId === 'ref') && kind === 'standard')
+    || (pageId === 'omni' && kind === 'omni')) {
     scheduleMode = Object.prototype.hasOwnProperty.call(source, 'scheduleMode')
       ? normaliseScheduleMode(source.scheduleMode)
       : scheduleModeFromLegacy(params)
@@ -5533,6 +5621,7 @@ function visibleRolesFor(pageId, version) {
 }
 
 function pageUsesLoras(pageId, version) {
+  if (pageId === 'omni') return false
   return pageId !== 'upscale' || Boolean(version && version.kind === 'taomate')
 }
 
@@ -5902,6 +5991,13 @@ function recogniseFileRole(pageId, version, role, file) {
       if (isH3Fl || /h3[_-]?image|viggle/.test(name)) return { state: 'wrong', message: '这不是 Ref2VA 主模型（功能需要 Ref2VA 系列）' }
       return { state: 'unknown', message: '无法从文件名确认这是 Ref2VA 主模型' }
     }
+    if (pageId === 'omni') {
+      if (/everworld/.test(name) && /omni/.test(name)) return { state: 'ok' }
+      if (isH3Fl || isH3Ref || /h3[_-]?image|viggle/.test(name)) {
+        return { state: 'wrong', message: '这不是 EverWorld-Omni 主模型（EverWorld-Omni 需要 EverWorld-Omni checkpoint）' }
+      }
+      return { state: 'unknown', message: '无法从文件名确认这是 EverWorld-Omni 主模型' }
+    }
     if (pageId === 'remake') {
       if (/viggle/.test(name) && /swap/.test(name)) return { state: 'ok' }
       if (/viggle/.test(name) && /edit/.test(name)) return { state: 'wrong', message: '这是场景替换模型，不是人物替换模型' }
@@ -6166,7 +6262,8 @@ async function validateVersion(pageId, version) {
       addMessage(warnings, role, result.warning)
     }
   }
-  if ((pageId === 'fl' || pageId === 'ref') && version.kind === 'standard') {
+  if (((pageId === 'fl' || pageId === 'ref') && version.kind === 'standard')
+    || (pageId === 'omni' && version.kind === 'omni')) {
     const mode = normaliseScheduleMode(version.scheduleMode)
     const stepsText = String(version.params && version.params.steps !== undefined
       && version.params.steps !== null ? version.params.steps : '').trim()
@@ -6521,10 +6618,12 @@ function summaryFieldsFor(pageId, version, validation) {
       role,
     })
   }
-  const lora = loraSummary(version)
-  let loraState = lora.state
-  if (lora.state !== 'empty' && !validation.loraOk) loraState = 'invalid'
-  fields.push({ label: 'LoRA', value: lora.value, title: lora.title, state: loraState, role: 'lora' })
+  if (pageId !== 'omni') {
+    const lora = loraSummary(version)
+    let loraState = lora.state
+    if (lora.state !== 'empty' && !validation.loraOk) loraState = 'invalid'
+    fields.push({ label: 'LoRA', value: lora.value, title: lora.title, state: loraState, role: 'lora' })
+  }
   while (fields.length < 6) fields.push({ label: '', value: '', title: '', state: 'empty', role: null, pad: true })
   return fields.slice(0, 6)
 }
@@ -7559,13 +7658,18 @@ async function handle(req, res, host) {
     // An adopted engine has no child handle, so the process check has to include it.
     const live = Boolean(engine.child || engine.adopted)
     const snapshot = live ? await health() : null
+    // The Omni host-RAM warm-up keeps the engine in `starting` even after
+    // /health first reports ready; /jobs waits for the warm-up, so the panel
+    // must not receive `ready` early here.
+    const warming = Boolean(live && serveWarmupPromise)
     // `starting` means "never became ready yet". Once it has, a missed health
     // probe (the engine holds ~21 GB and the probe has a 2.5 s budget) must not
     // send the panel back to the loading state.
-    const status = !live ? 'stopped' : (snapshot && snapshot.ready ? 'ready' : (engine.readyAt ? 'ready' : 'starting'))
-    const probeStale = Boolean(live && !snapshot && engine.readyAt)
-    if (snapshot && snapshot.ready && !engine.readyAt) engine.readyAt = Date.now()
-    if (status === 'ready' && engine.status !== 'ready') engine.status = 'ready'
+    const status = !live ? 'stopped' : (warming ? 'starting'
+      : (snapshot && snapshot.ready ? 'ready' : (engine.readyAt ? 'ready' : 'starting')))
+    const probeStale = Boolean(live && !warming && !snapshot && engine.readyAt)
+    if (!warming && snapshot && snapshot.ready && !engine.readyAt) engine.readyAt = Date.now()
+    if (!warming && status === 'ready' && engine.status !== 'ready') engine.status = 'ready'
     // Cross-check the preset's checkpoint against what the engine actually
     // serves; they can differ when a preset omits `checkpoint=`.
     if (status === 'ready' && !engine.session.served) {
@@ -7837,6 +7941,7 @@ if (sub === '/model-config/save' && method === 'POST') {
     }
     // An adopted engine has no child handle but is perfectly usable.
     const live = Boolean(engine.child || engine.adopted)
+    if (live && serveWarmupPromise) await serveWarmupPromise
     const snapshot = live ? await health() : null
     if (!snapshot || !snapshot.ready) {
       diag(`jobs rejected child=${Boolean(engine.child)} adopted=${Boolean(engine.adopted)} health=${Boolean(snapshot)}`)
@@ -8318,11 +8423,24 @@ if (sub === '/model-config/save' && method === 'POST') {
     const body = await readJsonBody(req)
     const idea = String(body.idea || '').trim()
     if (!idea) return sendJson(res, 400, { error: '先在提示词框里写一句话' })
-    const pipeline = body.pipeline === 'image'
+    let pipeline = body.pipeline === 'image'
       ? 'image'
-      : (body.pipeline === 'ref2va' ? 'ref2va' : 'fl2va')
+      : (body.pipeline === 'ref2va'
+        ? 'ref2va'
+        : (body.pipeline === 'compose2va' ? 'compose2va' : 'fl2va'))
+    if (pipeline === 'compose2va') {
+      const pipelineRefs = Array.isArray(body.refItems) && body.refItems.length
+        ? body.refItems.map((item) => (item && typeof item === 'object' ? item.path : item))
+        : (Array.isArray(body.refs) ? body.refs : [])
+      const pipelineAudios = Array.isArray(body.audioItems) && body.audioItems.length
+        ? body.audioItems.map((item) => (item && typeof item === 'object' ? item.path : item))
+        : (Array.isArray(body.audios) ? body.audios : [])
+      pipeline = compose2vaPromptPipeline({
+        first: body.first, last: body.last, refs: pipelineRefs, audios: pipelineAudios,
+      })
+    }
     const rawSeconds = Number(body.seconds)
-    const seconds = pipeline === 'fl2va' || pipeline === 'ref2va'
+    const seconds = pipeline === 'fl2va' || pipeline === 'ref2va' || pipeline === 'compose2va'
       ? Math.max(0.2, Number.isFinite(rawSeconds) && rawSeconds > 0 ? rawSeconds : 15)
       : Math.max(0.2, Math.min(60, rawSeconds || 15))
     const kind = body.mode === 'format' ? 'format' : 'expand'
@@ -8342,9 +8460,11 @@ if (sub === '/model-config/save' && method === 'POST') {
     }
     const content = [{ type: 'text', text: idea }]
     const refList = Array.isArray(body.refs) ? body.refs.filter(Boolean) : []
+    const compose2va = pipeline === 'compose2va'
     let referenceMap = null
+    let compose2vaValidationMap = null
     let referenceAudioMode = ''
-    if (pipeline === 'ref2va') {
+    if (pipeline === 'ref2va' || compose2va) {
       const promptRefs = Array.isArray(body.refItems) && body.refItems.length ? body.refItems : refList
       const promptAudios = Array.isArray(body.audioItems) && body.audioItems.length
         ? body.audioItems
@@ -8362,12 +8482,35 @@ if (sub === '/model-config/save' && method === 'POST') {
             + referenceMapPromptText(referenceMap, referenceAudioMode),
         })
       }
+      if (compose2va) {
+        const firstFrame = String(body.first || '').trim()
+        const lastFrame = String(body.last || '').trim()
+        const keyframeLines = ['关键帧（画面锚定，不是参考素材）：']
+        if (firstFrame) {
+          keyframeLines.push('- 开场画面：视频第 0 帧，已锚定。最终提示词不要把它写成 <Picture 1>，也不要用任何 <Picture> 标签称呼它；直接描述镜头如何从开场画面运动出去。')
+        }
+        if (lastFrame) {
+          keyframeLines.push('- 结尾画面：视频最后一帧，已锚定。最终提示词用“结尾画面 / closing frame”描述，不要给它写 <Picture> 标签。')
+        }
+        keyframeLines.push('- 参考图引用仍从 <Picture 1> 开始并严格按上面的清单；开场帧不是 <Picture 1>。')
+        if (!referenceMap.items.length) {
+          keyframeLines.push('- 本次没有参考图、参考视频或参考音频；只根据开场画面写镜头运动、动作、光线和声音，不要虚构素材标签。')
+        }
+        content.push({ type: 'text', text: keyframeLines.join('\n') })
+        // Tela appends the anchored keyframes after the image references in its
+        // own picture sheet, so label validation must accept those extra tags.
+        const plan = compose2vaKeyframeLabelPlan(
+          referenceMap.counts.images, Boolean(firstFrame), Boolean(lastFrame))
+        compose2vaValidationMap = Object.assign({}, referenceMap, {
+          counts: Object.assign({}, referenceMap.counts, { images: plan.pictureCount }),
+        })
+      }
     }
     // The model cannot hear the clips, but it must know they exist so it labels
     // the speakers as <Audio N> in the prompt it writes. Ref2VA uses the full
     // reference map above, so the old loose-only numbering is only a fallback
     // for non-reference pipelines.
-    const audioRefs = pipeline === 'ref2va' || pipeline === 'image' || !Array.isArray(body.audios)
+    const audioRefs = pipeline === 'ref2va' || compose2va || pipeline === 'image' || !Array.isArray(body.audios)
       ? []
       : body.audios.filter(Boolean)
     if (audioRefs.length) {
@@ -8391,7 +8534,7 @@ if (sub === '/model-config/save' && method === 'POST') {
     if (pipeline === 'image' && typeof llm.resolveModelInfo === 'function') {
       imageModelInfo = await llm.resolveModelInfo(selection.provider, selection.model).catch(() => null)
     }
-    if (pipeline === 'ref2va') {
+    if (pipeline === 'ref2va' || compose2va) {
       const stills = refList.filter((file) => !isClip(file)).slice(0, 6)
       const clips = refList.filter(isClip).slice(0, 2)
       images = stills.map((file, index) => ['<Picture ' + (index + 1) + '>', file])
@@ -8401,6 +8544,16 @@ if (sub === '/model-config/save' && method === 'POST') {
         frames.forEach((frame, order) => {
           images.push(['<Video ' + (index + 1) + '> 第 ' + (order + 1) + ' 帧', frame])
         })
+      }
+      if (compose2va) {
+        const keyframeImages = []
+        if (body.first) {
+          keyframeImages.push(['开场画面（已锚定为视频第 0 帧；它不是 <Picture 1>，不要给它写 <Picture> 标签）', body.first])
+        }
+        if (body.last) {
+          keyframeImages.push(['结尾画面（已锚定为视频最后一帧；不要给它写 <Picture> 标签）', body.last])
+        }
+        images = keyframeImages.concat(images)
       }
     } else if (pipeline !== 'image') {
       images = [['首帧', body.first], ['尾帧', body.last]].filter(([, file]) => file)
@@ -8450,7 +8603,9 @@ if (sub === '/model-config/save' && method === 'POST') {
     }
     const promptProfile = kind === 'format' || pipeline === 'image'
       ? null
-      : await resolvePromptProfile(pipeline === 'ref2va' ? 'ref' : 'fl', body.promptProfileId)
+      : await resolvePromptProfile(
+          pipeline === 'compose2va' ? 'omni' : (pipeline === 'ref2va' ? 'ref' : 'fl'),
+          body.promptProfileId)
     const reasoningEfforts = pipeline === 'image' && imageModelInfo && imageModelInfo.reasoning
       && Array.isArray(imageModelInfo.reasoning.efforts)
       ? imageModelInfo.reasoning.efforts : []
@@ -8464,15 +8619,22 @@ if (sub === '/model-config/save' && method === 'POST') {
     const options = {
       provider: selection.provider,
       model: selection.model,
-      system: pipeline === 'image'
-        ? (redrawPrompt
-            ? imageRedrawPromptSystem(promptLanguage)
-            : (imageEditTask
-                ? imageEditPromptSystem(promptLanguage)
-                : imagePromptSystem(body.aspectRatio, promptLanguage)))
-        : (kind === 'format'
-          ? promptSystem('format', seconds, imagesSent > 0, pipeline)
-          : expandPromptSystem(seconds, imagesSent > 0, pipeline, promptProfile)),
+      system: pipeline === 'compose2va'
+        ? compose2vaPromptSystem({
+            mode: kind,
+            seconds,
+            withImages: imagesSent > 0,
+            expandedRules: kind === 'format' ? [] : promptExpansionRuleStrings(promptProfile),
+          })
+        : (pipeline === 'image'
+          ? (redrawPrompt
+              ? imageRedrawPromptSystem(promptLanguage)
+              : (imageEditTask
+                  ? imageEditPromptSystem(promptLanguage)
+                  : imagePromptSystem(body.aspectRatio, promptLanguage)))
+          : (kind === 'format'
+            ? promptSystem('format', seconds, imagesSent > 0, pipeline)
+            : expandPromptSystem(seconds, imagesSent > 0, pipeline, promptProfile))),
       messages: [{ role: 'user', content }],
       temperature: 0.7,
       maxTokens: pipeline === 'image' ? 4096 : 1500,
@@ -8518,7 +8680,8 @@ if (sub === '/model-config/save' && method === 'POST') {
       throw error
     }
     if (referenceMap) {
-      labelIssues = validatePromptReferenceTags(text, referenceMap, referenceAudioMode)
+      labelIssues = validatePromptReferenceTags(
+        text, compose2vaValidationMap || referenceMap, referenceAudioMode)
     }
     // Sampled frames were only needed for this call.
     for (const file of temporary) {

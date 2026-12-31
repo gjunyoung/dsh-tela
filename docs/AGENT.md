@@ -12,24 +12,24 @@
 ## 1. 这个插件做什么
 
 把本地 `tela`（MiniMax-H3 / H3-Image / Ideogram 4.6 的 C++/CUDA 推理引擎）接进 DSH：
-安装/探测引擎、按功能管理模型版本（显式绝对路径 + LoRA + 参数）、启动引擎、提交首尾帧 / 参考图 / Tela 分镜剧本 / 文生图 / 图生图（H3-Image 或 Ideogram 4.6）/ 重绘 / 人物替换 / 场景替换 / 超分（含 TaoMate-RefVSR 2K）和同分辨率早停接力任务、保存成片和图片、管理视频库和图片库。
+安装/探测引擎、按功能管理模型版本（显式绝对路径 + LoRA + 参数）、启动引擎、提交首尾帧 / 参考图 / EverWorld-Omni / Tela 分镜剧本 / 文生图 / 图生图（H3-Image 或 Ideogram 4.6）/ 重绘 / 人物替换 / 场景替换 / 超分（含 TaoMate-RefVSR 2K）和草稿-视频模式任务、保存成片和图片、管理视频库和图片库。
 
 界面入口：左侧边栏「Tela」图标打开主面板；对话顶部「Tela 工作台」按钮通过 `sidebarRight.openTab('tela-workbench')` 在右侧边栏打开同一个工作台。右侧页签类型注册依赖客户端插件注入 `sidebarRightTabs` 与 `sidebarRight`（详见 `DETAIL.md` 的「界面入口与右侧边栏」）。
 
 界面支持中英文切换：面板顶部右侧的语言按钮在 `English` / `中文` 间切换，只影响插件面板，不修改 DSH 的语言设置（不要调用 `locale.setLocale`）；左侧边栏名称固定为 `Tela`。语言选择存 `localStorage['tela-workbench.lang.v1']`，英文文案字典内嵌在 `client.js` 的 `EN_DICT`；宿主返回的中文错误/状态也会经过同一套翻译（精确匹配 + 动态规则 + 片段回退），文件名和路径受保护不改写。
 
-英文界面下新建任务的默认文件名用英文前缀（`first-last-frame-`、`reference-`、`storyboard-`、`person-replacement-`、`scene-replacement-`、`long-video-`、`last-frame-`），中文界面使用 `首尾帧-` / `参考图-` / `分镜-` / `人物替换-` / `场景替换-` / `长视频-` / `尾帧-`；按名称分组/识别任务时还兼容旧前缀 `person-swap-` / `scene-change-` / `换人-` / `换场景-`。相关请求会把当前 `lang` 或默认 `name` 传给宿主，宿主生成中间帧/合并文件时也按该语言命名。
+英文界面下新建任务的默认文件名用英文前缀（`first-last-frame-`、`reference-`、`everworld-omni-`、`storyboard-`、`person-replacement-`、`scene-replacement-`、`long-video-`、`last-frame-`），中文界面使用 `首尾帧-` / `参考图-` / `EverWorld-Omni-` / `分镜-` / `人物替换-` / `场景替换-` / `长视频-` / `尾帧-`；按名称分组/识别任务时还兼容旧前缀 `person-swap-` / `scene-change-` / `换人-` / `换场景-`。相关请求会把当前 `lang` 或默认 `name` 传给宿主，宿主生成中间帧/合并文件时也按该语言命名。
 
 **已经可以自动完成**：下载安装 tela（镜像优先、分块卡住自动重试、已验证缓存复用）、自动安装 ffmpeg/ffprobe、下载缓存目录、抽尾帧、合并视频。
 **仍需用户手动**：下载模型权重（「更多」→「模型下载」和 `MODELS.md` 提供国内/国外链接）、在功能的「模型配置」里为新版本选择模型文件。
 
 对用户的副作用（必须先征得同意）：
-- 启动引擎会占用显存与 10–20 GB 内存，并使 GPU 满载数分钟
+- 启动引擎会占用显存与 10–20 GB 内存，并使 GPU 满载数分钟；EverWorld-Omni 引擎启动后还会额外提交一个 5 帧纯文本预热任务（256×256、`audio=none`），等它完成后才进入就绪
 - 一键安装会下载并写入所选安装目录（约 500 MB 压缩包，解压后约 1.5 GB；ffmpeg 约 35 MB 压缩包）；下载 tela 或自动安装 ffmpeg 的阶段都可以取消
 - 写 profile 配置 `%DSH_PROFILE_DIR%\tela-workbench.json`
 - 删除成片会真的删磁盘文件
 - 分镜剧本会在同一个引擎上按顺序渲染 1–64 个镜头，可能运行很久
-- 同分辨率早停接力和超分（含 TaoMate-RefVSR 2K）会启动独立的 `tela render` 子进程，需要停止 serve 引擎并独占显卡；早停接力会写临时 latent（结束后删除）和第 1 段预览缓存（任务记录存在期间可查看），插件启动时清理超过 24 小时的旧预览
+- 草稿-视频模式和超分（含 TaoMate-RefVSR 2K）会启动独立的 `tela render` 子进程，需要停止 serve 引擎并独占显卡；早停接力会写临时 latent（结束后删除）和第 1 段预览缓存（任务记录存在期间可查看），插件启动时清理超过 24 小时的旧预览
 
 ---
 
@@ -52,7 +52,7 @@
 | 服务端口 | `127.0.0.1:8765`（`TELA_WORKBENCH_PORT` 覆盖） |
 | 面板 API 前缀 | `/api/tela-workbench` |
 
-子进程环境由插件注入：`TELA_MODELS=<模型目录>`、有 ComfyUI 目录时 `COMFYUI_MODELS=<comfyDir>`、`TELA_CACHE=<缓存目录>`、`TELA_SPILL_DIR=<spill 目录>`，并把 `<安装目录>\bin` 放到 `PATH` 前面（Windows 上的 tela 通过 PATH 找 ffmpeg/ffprobe；当前适配 0.6.2，分镜需要 0.6.0+）。
+子进程环境由插件注入：`TELA_MODELS=<模型目录>`、有 ComfyUI 目录时 `COMFYUI_MODELS=<comfyDir>`、`TELA_CACHE=<缓存目录>`、`TELA_SPILL_DIR=<spill 目录>`，并把 `<安装目录>\bin` 放到 `PATH` 前面（Windows 上的 tela 通过 PATH 找 ffmpeg/ffprobe；当前适配 0.6.2，分镜需要 0.6.0+，EverWorld-Omni 需要 0.6.2+）。
 
 没有 tela 时工作目录回退到 profile 下的 `tela-workbench`；检测到 tela 后自动切到安装目录。
 
@@ -69,12 +69,13 @@
 
 环境检测只负责找到 tela / ffmpeg 并读取版本。模型是否可用由每个功能版本的显式文件校验决定（`GET /model-config?page=<id>` 或 `/state` 的 `modelPages`）：
 
-- 每个版本必须有所需角色（checkpoint、text encoder、video VAE、audio VAE；DWD 版本用 DWD Adapter 替代 video VAE；RelayVSR / SeedVR2 超分用 upscaler + upscalerVae；TaoMate-RefVSR 2K 超分用 checkpoint（Ref2VA）、text encoder、video VAE、audio VAE、latentUpscaler，并且至少一个 LoRA）
+- 每个版本必须有所需角色（checkpoint、text encoder、video VAE、audio VAE；DWD 版本用 DWD Adapter 替代 video VAE；RelayVSR / SeedVR2 超分用 upscaler + upscalerVae；TaoMate-RefVSR 2K 超分用 checkpoint（Ref2VA）、text encoder、video VAE、audio VAE、latentUpscaler，并且至少一个 LoRA；EverWorld-Omni 用 Omni Turbo checkpoint、text encoder、video VAE、audio VAE，不需要也不能有 LoRA）
 - 文件必须是绝对路径、存在且可读取 safetensors 头
 - 角色明显错误不能通过确认；无法识别角色的文件可勾选确认
 - TaoMate-RefVSR 2K 的潜空间放大器按 safetensors 头的 `spatial_residual.*` 张量键校验；不要求放在 `latent_upscale_models`，也不按文件名判断。LoRA 应为 TaoMate adapter（`adapter.safetensors`，建议强度 1.0）；至少需要一个 LoRA，已有 LoRA 但文件名都不含 `adapter` / `TaoMate` / `RefVSR` 时只产生警告、仍可保存（请确认没有误用其它 LoRA）；INT4 / NVFP4 主模型上的 LoRA 必须用 `branch`，INT8 可用 `fold`
 - 迁移出来的版本还带 `migrationPending`，需要用户勾选确认
-- 当前适配 tela 0.6.2；分镜需要 0.6.0+；低于 0.5.20 → 参数可能对不上，先升级
+- EverWorld-Omni 的主模型文件名必须同时包含 `everworld` 和 `omni`；`kind=omni` 版本的 LoRA 会在规范化时清空；`/engine/start` 或 `/engine/ensure` 目标为 `omni` 且 Tela 低于 0.6.2 时返回 400
+- 当前适配 tela 0.6.2；分镜需要 0.6.0+；EverWorld-Omni 需要 0.6.2+；低于 0.5.20 → 参数可能对不上，先升级
 
 ### 3.3 验证服务
 
@@ -106,6 +107,15 @@
 | 文生图/图生图 NVFP4（H3-Image，仅 Blackwell） | `minimax-h3-image-nvfp4.safetensors` | 12.83 GB | `sfumato-ai/MiniMax-H3-NVFP4` → `dit/` |
 | 文生图/图生图 INT8 ConvRot（Ideogram 4.6） | `ideogram_4.6_int8_convrot.safetensors` | 9.0 GB | `ideogram-ai/Ideogram-4.6-dev-Comfy` → `diffusion_models/` |
 | 文生图/图生图 BF16（Ideogram 4.6，80GB 显存） | `ideogram_4.6_bf16.safetensors` | 18 GB | `ideogram-ai/Ideogram-4.6-dev-Comfy` → `diffusion_models/` |
+| EverWorld-Omni Turbo 6 步 INT8 ConvRot | `everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors` | 19.68 GiB | `EverWorld/EverWorld-Omni-1.0-ComfyUI` → `diffusion_models/` |
+
+#### EverWorld-Omni（T2VA / I2VA / FL2VA / Ref2VA / Compose2VA）
+
+- 主模型必须是 `EverWorld/EverWorld-Omni-1.0-ComfyUI` 的 Turbo INT8 ConvRot 剪枝文件（上面的精确文件名）；它不是 FL2VA / Ref2VA 主模型。
+- 文本编码器、视频 VAE、音频 VAE 复用 H3 的 Qwen3-VL 32B 编码器、`minimax_h3_video_vae_int8_convrot.safetensors` 和 `minimax_h3_audio_vae_fp32.safetensors`；不使用 LoRA。
+- 不要把外部 LightX2V / PDD Turbo LoRA 叠加到 Omni Turbo 上；Turbo 权重已按 6 步 `lcm`、CFG 1.0、手动 Sigma 蒸馏。版本默认参数是 `sampler=lcm`、`cfg=1.0`、`knots=1.0,0.972972973,0.923076923,0.8,0.571428571,0.333333333,0.0`、`spark=on`，启动时强制 `--lora none`。
+- 需要 Tela 0.6.2 或更高版本。上游仓库另有 Base 50 步和 FP8 scaled 回退版；插件默认并验证的是 6 步 Turbo INT8，其他变体需要自行调整采样参数。
+- 上游权重许可排除 EU、UK、韩国和美国；下载前必须让用户阅读并接受[权重许可](https://huggingface.co/EverWorld/EverWorld-Omni-1.0-ComfyUI/blob/main/LICENSE)。工作流 JSON 和代码为 Apache-2.0。
 
 ### H3-Image 兼容性
 
@@ -133,7 +143,7 @@
 | NVFP4 主模型（仅 Blackwell） | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | 15.69 GB | `Comfy-Org/MiniMax-H3` → `text_encoders/` |
 | Ideogram 4.6（Qwen3-VL 8B） | `qwen3vl_8b_int8_convrot.safetensors` | 8.8 GB | `ideogram-ai/Ideogram-4.6-dev-Comfy` → `text_encoders/` |
 
-每个功能版本单独保存文本编码器路径。H3 视频功能需要 Qwen3-VL 32B；小型编码器需要 Plato Key，当前插件未支持，应在版本检查中报错。Ideogram 4.6 固定使用 Qwen3-VL 8B，这是其专用编码器，不需要 Plato Key。
+每个功能版本单独保存文本编码器路径。H3 视频功能（含 EverWorld-Omni）需要 Qwen3-VL 32B；小型编码器需要 Plato Key，当前插件未支持，应在版本检查中报错。Ideogram 4.6 固定使用 Qwen3-VL 8B，这是其专用编码器，不需要 Plato Key。
 
 ### VAE
 
@@ -176,6 +186,7 @@ Pi-H3 1.5（DWD）还需要 DWD Adapter：`Lakonik/pi-H3` → `pi_h3_1_5_4step_d
 - 旧预设文件本身不会被修改；它们是迁移来源，不是运行时配置
 - Tela 0.5.22+ 的 `/v1/videos` multipart 会把表单字段 `audio` / `audios` 优先当成音频参考素材。插件的所有视频入口共用 `submitJob`，音频模式通过 `options` 字段发（如 `audio=generate`），音频素材通过 `ref` 上传；不要把音频模式改回 `audio` 字段
 - TaoMate-RefVSR 2K 的潜空间放大器可以放在任意文件夹，校验按权重内容；但候选扫描只在 `latent_upscale_models` 下按文件名查找。它的超分提交同样要求 serve 引擎停止。
+- EverWorld-Omni 的主模型可以放任意目录；文件名必须同时包含 `everworld` 和 `omni`。它不加载 LoRA；启动 Omni 引擎时插件会传 `--preload-codecs off` 和 `--lora none`，就绪前先提交 5 帧、256×256、`audio=none` 纯文本预热并等待完成（最长 120 秒）。预热只在插件新建引擎进程时执行，接管已有引擎不预热
 
 ---
 
@@ -198,7 +209,7 @@ Pi-H3 1.5（DWD）还需要 DWD Adapter：`Lakonik/pi-H3` → `pi_h3_1_5_4step_d
 
 相关 API：
 
-- `GET /model-config?page=<fl|ref|image|imgedit|repaint|remake|scene|upscale>`：返回版本、默认参数、每版本校验、扫描候选（`candidates`）与扫描目录（`scanDirs`）
+- `GET /model-config?page=<fl|ref|omni|image|imgedit|repaint|remake|scene|upscale>`：返回版本、默认参数、每版本校验、扫描候选（`candidates`）与扫描目录（`scanDirs`）
 - `GET /model-candidates` / `POST /model-candidates`：返回 / 强制重新扫描模型候选；ComfyUI 模型目录通过 `POST /settings { comfyDir }` 保存
 - `POST /model-config/check`：与 save 相同的请求体，只做检查、不写盘；返回 `version.validation`
 - `POST /model-config/save`：保存版本；允许存草稿/未通过版本，返回校验。`confirmMigration`、`confirmRoles`、`activate` 为可选控制
@@ -214,6 +225,8 @@ Pi-H3 1.5（DWD）还需要 DWD Adapter：`Lakonik/pi-H3` → `pi_h3_1_5_4step_d
 
 TaoMate-RefVSR 2K 超分版本的 `kind` 为 `taomate`，`files` 使用 `checkpoint`、`textEncoder`、`videoVae`、`audioVae`、`latentUpscaler`，且 `loras` 至少有一个 TaoMate adapter。
 
+EverWorld-Omni 版本的 `kind` 为 `omni`，`files` 使用 `checkpoint`（EverWorld-Omni 主模型）、`textEncoder`、`videoVae`、`audioVae`，`loras` 为空（规范化时强制清空）；`scheduleMode` 可为 `sigma` 或 `steps`，默认 `sigma` 和上面的 Turbo 配方；需要 Tela 0.6.2+。
+
 ### 文生图 / 图生图拆分与本地生图工具
 
 - 旧配置只有一个合并的 `image` 页面；首次加载时自动一次性拆分。原 `image` 页面保留给文生图；`imgedit`（图生图）得到当前版本副本，保留名称和类型，复制 `checkpoint`、`textEncoder`、`imageVae`、旧版本已选的 `videoVae`、参数、`migrationPending` 和对应确认，清空 `loras`，生成新版本 id。标记为顶层 `imageEditSplitDone: true`；`imgedit` 已有版本或旧 image 为空时不复制，但仍写标记。没有「从文生图复制」按钮
@@ -223,13 +236,14 @@ TaoMate-RefVSR 2K 超分版本的 `kind` 为 `taomate`，`files` 使用 `checkpo
 
 ### 扩写 Skill（AI 扩写）
 
-- `promptProfiles` 是功能级“扩写 Skill”，不再叫“预设”。分 `fl` / `ref` / `long` 三组；Skill 可由用户新建、修改、复制、删除；保存后在 profile 目录的 `tela-prompt-profiles.json`。文件不存在时提供可编辑的初始「标准 H3 提示词扩写」（ID 为 `default-{fl,ref,long}-standard`）并首次保存写入。每个分组至少保留一个 Skill。
+- `promptProfiles` 是功能级“扩写 Skill”，不再叫“预设”。分 `fl` / `ref` / `omni` / `long` 四组；Skill 可由用户新建、修改、复制、删除；保存后在 profile 目录的 `tela-prompt-profiles.json`。文件不存在时提供可编辑的初始 Skill：`fl` / `ref` / `long` 为「标准 H3 提示词扩写」，`omni` 为「EverWorld-Omni Director 提示词扩写」（ID 为 `default-{fl,ref,omni,long}-standard`），首次保存写入。每个分组至少保留一个 Skill。EverWorld-Omni 页不固定用 `omni` 组：无参考素材时用 `fl` 组（H3 三段式），仅参考素材时用 `ref` 组（H3 六段式），首帧 + 参考素材时才用 `omni` 组（Compose2VA Director）。
 - 标准 H3 与官方视频 skill [h3-prompt-writing](https://github.com/MiniMax-AI/MiniMax-H3/blob/main/skills/h3-prompt-writing/SKILL.md) 对齐：字段名/顺序、`[Shot N]`/时间记法、参考标签、原文保留、英文官方正文规则等。FL2VA 通常偏好单镜头；用户明确要求，或故事/整体想法中明确描述切镜头/镜头切换时，改用多镜头并写 `[Shot N]`。标准 Skill 不预置插件自定的可选要求；旧的插件默认要求（`fl-time-beats` 等）在读取默认 Skill 时被清理，自定义 Skill 保留。
 - 所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留）；自定义 Skill 的要求条目/额外要求可调整内容、风格和镜头偏好，但不能覆盖正文语言、H3 字段名、结构、标签、时间记法和原文保留。读取时默认 Skill 内的旧默认可选要求会被清理，下一次保存写回。
+- EverWorld-Omni 的扩写/规范提示词按输入形态选择：T2VA / I2VA / FL2VA 走 H3 三段式（`fl` 组），Ref2VA 走 H3 六段式（`ref` 组），首帧 + 参考素材（Compose2VA，含 voice）走 Compose2VA Director 单段（`omni` 组；3–5 句、120 词内、无 H3 六段式字段；首帧锚定为第 0 帧、不写成 `<Picture 1>`；参考图从 `<Picture 1>` 开始、参考视频 `<Video N>`、参考音频 `<Audio N>`；对白用 `(S1) says <d>[语言] ...</d>`）。映射由 `compose2va.js` 的 `compose2vaPromptPipeline` 决定，Director 规则在 `compose2vaPromptSystem` 中，并与界面 `omni` 固定要求一致
 - FL2VA 的 AI 扩写和「规范提示词」都要求 `integrated_multimodal_description` 内每个时间区间单独一行，后续 `[Shot N]` 另起一行；Host 在返回前用 `formatFl2vaTimeline` 做纯排版整理（只改变换行和缩进，不改正文）。普通视频时长按界面请求值执行，不再套用 15 秒或 60 秒限制；长视频由 Tela 窗口化处理。
-- 首尾帧和参考图页有可选的「自定义长视频分窗」，默认不开启。不开启时不发送窗口参数，由 Tela 使用默认长视频处理（单次优先，显存不足时自动分窗）。开启时预填官方推荐值 124 / 22 / warmup:4:5 / local，可编辑窗口帧数、重叠帧数、融合方式（auto / average / pin / warmup，pin / warmup 可追加官方参数）和 RoPE（local / global）。
-- 自定义分窗只对 page=fl 和 page=ref 生效。Host 的 `window-options.js` 将字段转换为 Tela `options` 项 `window-frames=…`、`window-overlap=…`、`window-blend=…`、`window-rope=…`；窗口帧数必须为正整数，重叠帧数必须为非负整数，融合方式按 Tela 语法校验。DWD 和二采（latent）版本不支持窗口化，客户端和 Host 都会拒绝。参考图页的参考图/视频/音频会作用于所有窗口（未实现 Tela 的 `:wN` 按窗口限定）。
-- 窗口化不改变提示词形态：FL2VA 仍只输出一条时间线，参考图仍使用六段式，不按窗口生成 `||` 分段；`/prompt` 对 FL2VA 和 Ref2VA 的 `seconds` 都不再限制 60 秒。
+- 首尾帧、参考图和 EverWorld-Omni 页有可选的「自定义长视频分窗」，默认不开启。不开启时不发送窗口参数，由 Tela 使用默认长视频处理（单次优先，显存不足时自动分窗）。开启时预填官方推荐值 124 / 22 / warmup:4:5 / local，可编辑窗口帧数、重叠帧数、融合方式（auto / average / pin / warmup，pin / warmup 可追加官方参数）和 RoPE（local / global）。
+- 自定义分窗对 page=fl、page=ref 和 page=omni 生效（Omni 页要求 Tela 0.6.2+，输入形态不被分窗限制）。Host 的 `window-options.js` 将字段转换为 Tela `options` 项 `window-frames=…`、`window-overlap=…`、`window-blend=…`、`window-rope=…`；窗口帧数必须为正整数，重叠帧数必须为非负整数，融合方式按 Tela 语法校验。DWD 和二采（latent）版本不支持窗口化，客户端和 Host 都会拒绝。参考页和 EverWorld-Omni 的参考图/视频/音频会作用于所有窗口（未实现 Tela 的 `:wN` 按窗口限定）。
+- 窗口化不改变提示词形态：FL2VA 仍只输出一条时间线，参考图仍使用六段式，EverWorld-Omni 仍按输入形态选择三段式 / 六段式 / Director 单段，不按窗口生成 `||` 分段；`/prompt` 对 FL2VA 和 Ref2VA 的 `seconds` 都不再限制 60 秒。
 - 首尾帧的时间线逐行格式、时长与窗口化约定，参考图的时长与窗口化约定，以及分镜剧本的 Tela shots / 每镜单 [Shot 1] / chain 接帧约定，属于插件固定约定，不冒充 H3 官方要求；提示词管理详情中单独显示。
 - `GET /state` 返回 `promptProfiles`；`GET /prompt-profiles` 也可读取；`POST /prompt-profiles/save { profiles[] }` 保存完整 Skill 列表。主提示词区和分镜模式都从扩写 Skill 菜单底部进入「管理扩写 Skill…」；管理器结构是「功能页签 → Skill 列表 → Skill 详情」。
 - 当前选择仍在 AI 扩写旁的扩写 Skill 按钮里切换，只存 `localStorage['tela-workbench.prompt-prefs.v1']` 中每组 `profileId`。视频模式扩写的正文语言固定为官方英文，不再跟随界面或所选 Skill 的语言要求；旁白、对白、招牌、画面文字等原文仍原样保留；`mode=format` 不套用 Skill 内容，但同样遵循对应功能的固定约定。
@@ -242,7 +256,7 @@ TaoMate-RefVSR 2K 超分版本的 `kind` 为 `taomate`，`files` 使用 `checkpo
 
 | 字段 | 说明 |
 |---|---|
-| `prompt` | 提示词。H3 用三段式 / 六段式；人物替换的 AI 读图由 harness 和模型读取 skill 写出官方 H3 六段式，也可手写 |
+| `prompt` | 提示词。H3 用三段式 / 六段式；EverWorld-Omni 按输入形态选择：无参考素材用 H3 三段式、仅参考素材用 H3 六段式、首帧 + 参考素材用 Compose2VA Director 单段（3–5 句、120 词内，不使用 H3 六段式字段）；人物替换的 AI 读图由 harness 和模型读取 skill 写出官方 H3 六段式，也可手写 |
 | `first` / `last` | 首帧 / 尾帧图片的本地绝对路径（插件 multipart 上传） |
 | `refs` | 参考素材数组，最多 9 个；图片或视频，逐个 multipart `ref` 上传 |
 | `pins` | 可选，逗号分隔的帧号（与已填参考图顺序对应），全部留空则整个字段省略；人物替换通常不钉，场景替换建议钉帧（见 7.1） |
@@ -250,23 +264,29 @@ TaoMate-RefVSR 2K 超分版本的 `kind` 为 `taomate`，`files` 使用 `checkpo
 | `size` | 宽x高，或面板算出的 `WxH` / `0.92mp` |
 | `frames` | 必须是 `17n+5`：5、22、39、…、124≈5s、362≈15s（24 fps） |
 | `audio` | `auto` / `generate` / `forced` / `none`；`auto` 在 Host 解析后提交引擎 |
-| `page` | 主面板必填 `fl` / `ref`；参考页用于校验音频模式，其它调用可不传 |
+| `page` | 主面板视频页必填 `fl` / `ref` / `omni`；`page=ref` 用于校验音频模式，`page=omni` 用于音频解析和 Tela 0.6.2+ 版本门槛；其它调用可不传 |
 | `seed` | 空、`0`、`-1` 或 `random` → 插件抽一个具体正整数种子并记录；正整数原样提交；其它值报错 |
 | `name` | 保存文件名；非法字符替换，重名自动加 `_2` |
 | `source` | 面板用来把任务归属到某个镜头/片段的 id |
-| `windowEnabled` | 首尾帧 / 参考图页可选；true 时启用自定义长视频分窗 |
+| `windowEnabled` | 首尾帧 / 参考图 / EverWorld-Omni 页可选；true 时启用自定义长视频分窗 |
 | `windowFrames` / `windowOverlap` | 窗口帧数 / 窗口重叠帧数；启用时必填，分别为正整数、非负整数；Tela 会吸附/换算 |
 | `windowBlend` / `windowRope` | Tela 窗口融合方式（如 `warmup:4:5`）与窗口 RoPE（`local` / `global`） |
-| `earlyStopEnabled` | 可选；`true` 或字符串 `'true'` 时，本次 `POST /jobs` 走同分辨率早停接力（只限 `page=fl/ref` 的 `standard` / `pika` 单段版本），不走 serve |
+| `earlyStopEnabled` | 可选；`true` 或字符串 `'true'` 时，本次 `POST /jobs` 走草稿-视频模式（只限 `page=fl/ref` 的 `standard` / `pika` 和 `page=omni` 的 `omni` 单段版本），不走 serve |
 | `earlyStopStep` | 可选；早停步数 k，留空时取总步数的一半，显式值必须是 `1..totalSteps-1` 的整数；只在早停接力启用时生效 |
 
 参考页（`page=ref`）的音频规则：恰好一个参考视频、该视频有声音、且没有额外音频时，`auto` 提交 `forced`；否则提交 `generate`。显式 `forced` 不满足这些条件时返回 400 并说明原因。`none` 和 `generate` 原样提交。
 
-当前界面的音频默认值：首尾帧和分镜剧本只有 `generate` / `none`，默认 `generate`（首尾帧旧草稿里的 `auto` 会加载为 `generate`）；参考图默认 `auto`；人物替换 / 场景替换固定提交 `forced`。Host 仍接受旧调用方发来的 `auto`：参考页按上面的规则解析，非参考页按 `generate` 处理（有额外音频时也是 `generate`）。所有视频入口的 Host 提交都通过 `options` 传音频模式，不发送 multipart `audio` 字段。
+EverWorld-Omni（`page=omni`）使用与参考页相同的音频解析规则：`auto` 在恰好一个带声音的参考视频且没有额外音频时提交 `forced`，否则提交 `generate`；显式 `forced` 不满足条件时返回 400。`none` 和 `generate` 原样提交。
 
-早停接力：当 `earlyStopEnabled` 为 `true` 或 `'true'` 时，`POST /jobs` 转入两段 CLI 早停接力，不走 serve；其余字段沿用首尾帧 / 参考图，可带 `earlyStopStep`（留空允许）。要求 `page` 为 `fl` / `ref`、当前版本 `kind` 为 `standard` / `pika`、`windowEnabled` 未启用、提示词非空，并且 serve 引擎已停止；不能与排队/运行中的超分共存。细节见第 10 节。
+当前界面的音频默认值：首尾帧和分镜剧本只有 `generate` / `none`，默认 `generate`（首尾帧旧草稿里的 `auto` 会加载为 `generate`）；参考图默认 `auto`；人物替换 / 场景替换固定提交 `forced`；EverWorld-Omni 新建镜头默认 `generate`，可选 `auto` / `forced` / `generate` / `none`，Host 按参考页规则解析 `auto`。Host 仍接受旧调用方发来的 `auto`：参考页与 Omni 页按上面的规则解析，非参考页按 `generate` 处理（有额外音频时也是 `generate`）。所有视频入口的 Host 提交都通过 `options` 传音频模式，不发送 multipart `audio` 字段。
+
+EverWorld-Omni 的输入形态：`POST /jobs` 不再要求 `page=omni` 必须带首帧或参考素材，面板只强制提示词非空；支持官方 6 种形态（T2VA 纯文本、I2VA 仅首帧、FL2VA 首尾帧、Ref2VA 仅参考素材、Compose2VA 关键帧 + 参考素材、Compose2VA voice 首帧 + 独立音频参考）。Tela 还会接受仅尾帧、仅尾帧 + 参考素材等额外组合。
+
+早停接力：当 `earlyStopEnabled` 为 `true` 或 `'true'` 时，`POST /jobs` 转入两段 CLI 早停接力，不走 serve；其余字段沿用首尾帧 / 参考图 / EverWorld-Omni，可带 `earlyStopStep`（留空允许）。要求 `page` 为 `fl` / `ref` / `omni`（Omni 页版本 `kind` 必须为 `omni`）、当前版本 `kind` 为 `standard` / `pika` / `omni`、`windowEnabled` 未启用、提示词非空，并且 serve 引擎已停止；不能与排队/运行中的超分共存。细节见第 10 节。
 
 参考编号与提示词清单：Tela 按图片、视频、额外音频分别从 1 编号；参考视频自带的声音先占用 `<Audio N>`，额外音频接在其后。界面输入槽号不是 Tela 标签，每个已填槽位显示“槽 N → 引用标签”。额外音频区默认收起，没有额外音频时不显示，点“添加额外音频”才展开；展开后写明参考视频已占用哪些编号以及下面第一个额外音频的标签。参考视频的声音和额外音频使用不同的标签，转写规则会明确要求不要把下面第一个额外音频默认写成 `<Audio 1>`。`/prompt` 接收 `refItems` / `audioItems`（含 `slot`、`slotIndex`）和 `audioMode`，把清单传给模型，并在返回前校验不存在的标签、残留的界面说法，以及 `forced` 模式下误用的新对白标签；这些检查只发生在“规范提示词”/AI 扩写动作里，提交任务时不检查提示词语法。`/clip-meta` 返回视频 `hasAudio`。
+
+EverWorld-Omni 的编号：有首帧时，它锚定为视频第 0 帧，不占用 `<Picture N>`；参考图仍从 `<Picture 1>` 开始，参考视频 `<Video N>`、参考音频 `<Audio N>`；Tela 在内部把关键帧追加在参考图之后编号，`compose2vaKeyframeLabelPlan` 只用于验证模型输出没有非法标签。`/prompt` 的 `pipeline=compose2va` 使用 `compose2vaPromptSystem` 和 `omni` 分组的 Skill；`first`/`last` 作为关键帧说明和图片附件发送，但不加入参考标签。客户端或 API 旧调用方发 `pipeline=compose2va` 时，Host 会按实际输入改用 `fl2va`（无参考素材）或 `ref2va`（没有首帧、仅有参考素材），只有首帧 + 参考素材才保留 `compose2va`。
 
 `POST /storyboard/jobs` 接收 `page`、`name`、`source`、`size`、`audio`、`seed` 和 `shots[]`（每项含 `prompt`、`seconds`、`chain`、`first`、`last`、`refs[]`、`seed`、`cfg`、`promptNeg`、`refmod`）。Host 把 `seconds` 吸附到 `17n+5` 帧、媒体转 data URI，并以顶层 `shots` JSON 提交给 Tela；整份任务只生成一条成片。
 
@@ -312,7 +332,7 @@ TaoMate-RefVSR 2K 超分版本的 `kind` 为 `taomate`，`files` 使用 `checkpo
 
 ---
 
-## 10. 超分与同分辨率早停接力
+## 10. 超分与草稿-视频模式
 
 ### 超分：RelayVSR / SeedVR2
 
@@ -347,17 +367,17 @@ tela render --checkpoint <Ref2VA> --quant text=auto --quant vae-video-dec=<...>
 - 固定 ×2、2 步 Euler 精修并锁定源音频；Tela 把视频当作 24 fps H3 画布并吸附到 `17k+5`；不支持图片源，也没有逐任务倍率/步数控制
 - 输出 `<源名>_refvsr2x.mp4`（源名截到 28 字符，重名加 `_2`）；直接写入视频输出目录。Tela 0.5.24+ 原生支持；本插件面向 Tela 0.6.x，不升级已有的 Tela 0.6.2 安装。权重与许可见 `MODELS.md`（上游声明仅供学术研究和演示、禁止商用）
 
-### 同分辨率早停接力
+### 草稿-视频模式
 
-- 入口只存在于首尾帧 / 参考图的单段片段卡片内，不是独立页面；分镜模式没有该入口
-- 仅 `page=fl` / `ref` 且 `kind=standard` / `pika`，并与 `windowEnabled` 互斥。`standard` 总步数取 `scheduleMode=steps` 的 `steps`，或 `scheduleMode=sigma` 的 Sigma 列表长度减一（至少 2 步）；`pika` 固定用 Tela 默认 6 步。`k` 留空取 `floor(totalSteps/2)`，显式值必须是 `1..totalSteps-1`；总步数无效时界面禁用
+- 入口只存在于首尾帧 / 参考图 / EverWorld-Omni 的单段片段卡片内，不是独立页面；分镜模式没有该入口
+- 仅 `page=fl` / `ref` 的 `kind=standard` / `pika` 以及 `page=omni` 的 `kind=omni`，并与 `windowEnabled` 互斥。`standard` 和 `omni` 总步数取 `scheduleMode=steps` 的 `steps`，或 `scheduleMode=sigma` 的 Sigma 列表长度减一（至少 2 步；Omni 默认 6 步）；`pika` 固定用 Tela 默认 6 步。`k` 留空取 `floor(totalSteps/2)`，显式值必须是 `1..totalSteps-1`；总步数无效时界面禁用
 - 当前版本必须通过模型配置检查（未通过返回 `MODEL_CONFIG_INVALID`）；提交必须停止 serve 引擎，且不能有排队/运行中的超分、图片任务或 serve 任务；早停排队、运行或等待确认期间不能启动/切换引擎，也不能开始新超分
-- 两段 CLI（`tela render`）：命令形态与普通首尾帧 / 参考图提交相同；两段都传同一运行时预设、同一模型版本文件和 LoRA、提示词、首帧/尾帧、参考素材（含参考音频）、尺寸、帧数和种子，并重复采样器/调度、CFG、shift 等版本参数。LoRA 用 `--lora none` 清空后逐个追加
+- 两段 CLI（`tela render`）：命令形态与普通首尾帧 / 参考图 / EverWorld-Omni 提交相同；两段都传同一运行时预设、同一模型版本文件和 LoRA、提示词、首帧/尾帧、参考素材（含参考音频）、尺寸、帧数和种子，并重复采样器/调度、CFG、shift 等版本参数。LoRA 用 `--lora none` 清空后逐个追加
   - 第 1 段追加 `--stop-after-step k --stop-preview <cache>/early-stop-previews/<id>.mp4 -o <cache>/render-jobs/<id>/early-stop.safetensors`
   - 第 2 段追加 `--canvas <该 latent> --resume-step k -o <视频输出目录>/<名称>.mp4`
 - 第 1 段完成后任务进入 `waiting` 状态，保留 `render-jobs/<id>` 中的 latent / prompt 和第 1 段预览，继续占用显卡独占名额；必须由 `POST /early-stop/continue`（界面上的「继续第 2 段」）才启动第 2 段。等待时间不计入 `elapsed_s`；等待中 `/discard` 会取消、清理临时目录并标记失败，但保留第 1 段预览。等待期间仍会阻止启动引擎和新的超分
 - 第 1 段预览由 `--stop-preview` 解码第 k 步 x0 产生，属于缓存视频；`GET /early-stop-preview?id=` 在任务记录存在时提供，不进入视频库。放弃任务时删除；插件启动时清理超过 24 小时的旧预览
-- 音频：生成音频时两段使用同一个 seed；参考图页若最终按规则解析为 `forced`（锁定/沿用参考原声），则保留该原声，不按生成音频续接
+- 音频：生成音频时两段使用同一个 seed；参考图页和 EverWorld-Omni 页若最终按规则解析为 `forced`（锁定/沿用参考原声），则保留该原声，不按生成音频续接
 - 输出直接写入视频输出目录并记索引，任务行显示「早停接力 k/N」、阶段（第 x/2 段）和已保存；排队、运行或等待确认中的早停接力可从任务行取消；第 1 段完成后任务行可打开第 1 段预览，等待时出现「继续第 2 段」。临时 latent/目录结束后删除；不受全局自动保存开关影响。渲染中任务行使用流动进度条和阶段文字，等待确认时显示 50%，完成后显示 100%，不再使用假的阶段百分比
 - `POST /jobs` 携带 `earlyStopEnabled` / `earlyStopStep`；`/state` 任务带 `earlyStop`（`{ step, totalSteps }`）、`pass`、`previewReady`，状态可为 `waiting`；`POST /early-stop/continue` 用 `id` 放行等待确认的早停接力（非等待状态返回 409）。要求 Tela 的 `render` 支持 `--stop-after-step` / `--resume-step` / `--stop-preview`（已在 Tela 0.6.0 上确认）
 
@@ -374,6 +394,11 @@ tela render --checkpoint <Ref2VA> --quant text=auto --quant vae-video-dec=<...>
 | 出片极慢 | 显存不足/模型太大 | 换 INT4，或设置显存/GPU 上限（重启生效） |
 | 提交 409 | 引擎没启动/加载中，或任务运行中不能切换 | 客户端会自动 ensure；等当前任务结束后再切换；不要在有任务时改当前激活版本 |
 | 缺文本编码器告警 | 当前版本未配置/不允许的文本编码器 | 在版本配置里选择 Qwen3-VL 32B 文件；小型编码器需要 Plato Key |
+| EverWorld-Omni 提示需要 Tela X 或更高版本（当前 Y） | Tela 低于 0.6.2 | 升级 Tela 到 0.6.2 或更高版本；插件面向该版本 |
+| EverWorld-Omni 提示词格式不对 | 输入形态与提示词格式不匹配（例如仅参考素材却用了 Director 单段） | 用 AI 扩写 / 规范提示词；无参考素材用 H3 三段式，仅参考素材用六段式，首帧 + 参考素材用 Director 单段 |
+| EverWorld-Omni 配置检查提示不是 EverWorld-Omni 主模型 / 无法从文件名确认 | 选了 FL2VA、Ref2VA、H3-Image 主模型，或文件名不同时包含 `everworld` 与 `omni` | 选择 `EverWorld/EverWorld-Omni-1.0-ComfyUI` 的 `everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors`；不要叠加 Turbo LoRA |
+| 首个读取关键帧或参考素材的 EverWorld-Omni 任务报 `0.00 GiB headroom` / 预热失败 | 引擎预热尚未完成或失败，或接管了旧的 Omni 引擎（接管不预热） | 等待 `engine.status=ready` 再提交；若接管后仍报错，先停止引擎再通过插件启动；查看引擎日志里的 Compose2VA host-RAM warm-up 行 |
+| EverWorld-Omni 提示词把首帧写成 `<Picture 1>` 或标签错位 | 用了 ComfyUI / SDK 示例的首帧编号规则 | 首帧是锚定第 0 帧，不写成 `<Picture 1>`；参考图从 `<Picture 1>` 开始。用 AI 扩写/规范提示词会按当前素材清单生成合法标签 |
 | 分镜提交提示「引擎与页面模型不一致」 | 引擎未使用当前分镜模式的模型版本 | 回到当前分镜模式，用工具栏的「启动引擎」启动并等就绪后再提交 |
 | 分镜任务报 checkpoint not found 或默认预设缺失 | 旧版 Tela 0.5.26 的新多镜 HTTP 接口可能在逐镜渲染时回退到默认预设 | 将 Tela 升级到 0.6.0 或更高版本；分镜需要 0.6.0+ |
 | 分镜 AI 提示校验失败 | 模型没有输出完整的 H3 结构 | 自动修复一次仍失败时重试或简化想法；检查所选分镜 Skill 是否要求了 H3 结构之外的内容 |
@@ -383,7 +408,7 @@ tela render --checkpoint <Ref2VA> --quant text=auto --quant vae-video-dec=<...>
 | `local file paths are not allowed over HTTP for 'audio'` | Tela 0.5.22+ 把 multipart `audio` 字段当成音频素材 | 使用已修复的插件版本；视频任务应通过 `options` 传音频模式，不要传 `audio` 表单字段 |
 | `video VAE decoder not found: ...\minimax_h3_video_vae_int8_convrot.safetensors` | 引擎没收到显式 `--video-vae-decode`，退回 Tela 自己的平铺模型目录 | 更新插件；视频版本需要有效的 `videoVae`，插件会把它同时传给编码器和解码器 |
 | 图生图报 `video VAE encoder not found` | `imgedit` 版本没选视频 VAE | 在「图生图」的模型版本里选择 H3 视频 VAE；图片 VAE 不能替代它 |
-| 早停接力提示模型版本不支持 / 不能和自定义分窗同时使用 | 当前版本是 DWD 或二采、总步数无效，或开启了自定义分窗 | 切到标准 H3 / Pika H3 单段版本、填写有效调度，并关闭自定义长视频分窗；分镜模式没有早停入口 |
+| 早停接力提示模型版本不支持 / 不能和自定义分窗同时使用 | 当前版本是 DWD 或二采、总步数无效，或开启了自定义分窗 | 切到标准 H3 / Pika H3 / EverWorld-Omni 单段版本、填写有效调度，并关闭自定义长视频分窗；分镜模式没有早停入口 |
 | 早停接力提示引擎正在运行 / 有超分占用显卡 | 早停接力需要停止 serve 引擎并独占显卡 | 在片段卡片或工具栏点「停止引擎」；等运行中或排队的超分结束后再提交 |
 | TaoMate 配置缺少 LoRA / 不是空间残差放大器 | 超分版本没有 TaoMate adapter LoRA，或潜空间放大器不含 `spatial_residual.*` 权重 | 添加 `adapter.safetensors` 为 LoRA（INT4 / NVFP4 主模型用 `branch`），把 `upsampler.safetensors` 填入潜空间放大器 |
 | TaoMate 配置检查提示 LoRA 文件名不含 adapter / TaoMate / RefVSR | 有 LoRA，但没有一个文件名能表明它是 TaoMate adapter | 这是警告，仍可保存；确认文件是 TaoMate 的 `adapter.safetensors`（建议强度 1.0） |
@@ -398,11 +423,12 @@ tela render --checkpoint <Ref2VA> --quant text=auto --quant vae-video-dec=<...>
 - `DELETE /v1/videos/{id}` 只支持 queued/completed/failed，**in_progress 无法取消**
 - serve 模式成片在引擎临时目录，有 `expires_at`（约 70 分钟），不会自动落盘
 - 参考图与首尾帧功能各自使用自己的当前版本；旧“按预设名称判断管线”的提示条已移除，功能摘要会显示引擎当前是否使用同一配置
-- 分镜剧本同时支持 FL2VA / Ref2VA；latent 二采版本不支持，DWD 版本由 Tela 校验；单段长视频的自定义分窗仍只支持首尾帧 / 参考图页
+- 分镜剧本同时支持 FL2VA / Ref2VA；latent 二采版本不支持，DWD 版本由 Tela 校验；单段长视频的自定义分窗支持首尾帧 / 参考图 / EverWorld-Omni 页
 - 外部音频轨（指定一段音乐当作片子音轨）HTTP 接口不支持；参考音频只做音色参考
 - 超分可配置 RelayVSR、SeedVR2 或 TaoMate-RefVSR 2K；RelayVSR / SeedVR2 的模型和 VAE 倍率必须匹配；TaoMate 只接受视频源，固定 ×2、2 步 Euler，不提供图片源或逐任务倍率控制
-- 同分辨率早停接力只支持 H3 标准 / Pika H3 单段首尾帧和参考图；Pi-H3 DWD、二采、分镜和自定义分窗不可用；它和超分一样需要停止 serve 引擎、独占显卡；第 1 段完成后会暂停等待确认（等待时仍占用显卡独占），确认后才跑第 2 段；渲染中显示流动进度条和阶段文字，任务行提供阶段、第 1 段预览、继续/取消；成片直接保存（不受自动保存开关影响）。插件重载会丢失等待中的任务记录
-- 首尾帧和参考图自定义窗口化不支持 DWD 和二采（latent）版本；`average` / `warmup` 还需要无历史采样器。
+- 草稿-视频模式支持首尾帧、参考图和 EverWorld-Omni 的单段版本（H3 标准 / Pika H3 / EverWorld-Omni）；Pi-H3 DWD、二采和分镜不可用，且不能和自定义分窗同时开启；它和超分一样需要停止 serve 引擎、独占显卡；第 1 段完成后会暂停等待确认（等待时仍占用显卡独占），确认后才跑第 2 段；渲染中显示流动进度条和阶段文字，任务行提供阶段、第 1 段预览、继续/取消；成片直接保存（不受自动保存开关影响）。插件重载会丢失等待中的任务记录
+- 自定义窗口化支持首尾帧 / 参考图 / EverWorld-Omni；DWD 和二采（latent）版本不支持；`average` / `warmup` 还需要无历史采样器。
+- EverWorld-Omni 支持官方 6 种输入形态（T2VA 纯文本、I2VA 仅首帧、FL2VA 首尾帧、Ref2VA 仅参考素材、Compose2VA 关键帧 + 参考素材、Compose2VA voice 首帧 + 音频参考），只有提示词必填，首帧 / 尾帧 / 参考素材均可留空；提示词格式随输入自动选择；`kind=omni`，无 LoRA；支持草稿-视频模式和自定义长视频分窗（与首尾帧 / 参考图使用相同规则，二者互斥，草稿-视频模式仍需停止引擎并独占显卡）；需要 Tela 0.6.2+。接管已存在的 Omni 引擎不会自动预热；预热只在插件新建引擎进程时运行。主模型只按文件名同时包含 `everworld` 和 `omni` 识别，Base 50 步、FP8 scaled 等变体没有预填配方
 
 ---
 
@@ -416,11 +442,12 @@ tela render --checkpoint <Ref2VA> --quant text=auto --quant vae-video-dec=<...>
 6. 分镜剧本各走一遍：在两种分镜模式里填写想法 → AI 生成或手动添加镜头 → 检查每镜字段 → 提交 `/storyboard/jobs` → 等 Tela 顺序渲染并确认最终只产出一条成片
 7. 有任务运行中尝试切换功能版本/删除 → 返回 409，任务不受影响
 8. `POST /engine/stop` → 显存释放
-9. 停止 serve 引擎后，在首尾帧或参考图卡片勾选早停接力提交短任务 → 任务行带「早停接力 k/N」和阶段；第 1 段完成后任务停在等待确认，可打开预览，点「继续第 2 段」后跑完，成片直接出现在视频库 / `output\video`，临时目录清理
+9. 停止 serve 引擎后，在首尾帧、参考图或 EverWorld-Omni 卡片勾选早停接力提交短任务 → 任务行带「早停接力 k/N」和阶段；第 1 段完成后任务停在等待确认，可打开预览，点「继续第 2 段」后跑完，成片直接出现在视频库 / `output\video`，临时目录清理
 10. 配置 TaoMate-RefVSR 2K 超分版本确认 `validation.ok`，停引擎后提交视频源任务 → 输出带 `_refvsr2x`，完成后出现在超分任务列表；提示词必填，参考图可选（建议 1–4 张）
+11. EverWorld-Omni：`GET /api/tela-workbench/model-config?page=omni` 返回 `validation.ok === true`；Tela 低于 0.6.2 时启动返回 400；`POST /jobs { page: "omni" }` 只要提示词非空即可提交（可分别验证纯文本、仅首帧、仅参考素材、首帧 + 参考素材）；`/engine/ensure { page: "omni" }` 后等 `engine.status === "ready"`（包含 5 帧预热）；用 `/prompt` 验证三种系统提示（`fl2va` / `ref2va` / `compose2va`）与标签校验
 
 ## 14. 本地测试与发布
 
-- 自动化测试：`npm test`（等价于 `node --test test/storyboard-harness.test.mjs test/storyboard-style.test.mjs test/prompt-format.test.mjs test/window-options.test.mjs`）。当前覆盖分镜 JSON 提取与字段校验、H3 结构校验、Skill 输出格式章节过滤、FL2VA 时间线逐行整理，以及窗口参数构建与校验。
-- 任何代码改动后至少运行 `node --check index.js client.js storyboard-harness.js prompt-format.js window-options.js` 和 `npm test`；发布前用 `npm pack --dry-run` 确认 `files` 包含 `storyboard-harness.js`、`prompt-format.js`、`window-options.js`、`skills` 和 `docs`。
+- 自动化测试：`npm test`（等价于 `node --test test/storyboard-harness.test.mjs test/storyboard-style.test.mjs test/prompt-format.test.mjs test/window-options.test.mjs test/compose2va.test.mjs test/early-stop.test.mjs`）。当前覆盖分镜 JSON 提取与字段校验、H3 结构校验、Skill 输出格式章节过滤、FL2VA 时间线逐行整理、窗口参数构建与校验，Compose2VA 常量/版本门/关键帧编号计划/输入形态到提示词管线的映射/Director 提示词与空白 Skill 规则过滤，以及草稿-视频模式的页面支持、总步数计划和参考音频规则。
+- 任何代码改动后至少运行 `node --check index.js client.js compose2va.js early-stop.js storyboard-harness.js prompt-format.js window-options.js` 和 `npm test`；发布前用 `npm pack --dry-run` 确认 `files` 包含 `compose2va.js`、`early-stop.js`、`storyboard-harness.js`、`prompt-format.js`、`window-options.js`、`skills` 和 `docs`。
 - 发布流程：更新 `package.json` 版本、`CHANGELOG.md` 和 README 的 Latest release / Release 安装包链接；提交并打 tag（例如 `Release v1.5.0` / `v1.5.0`）；推送到 GitHub；`npm publish`；`npm pack` 生成 tarball，再用 `gh release create <tag> dsh-tela-<version>.tgz --title "vX.Y.Z — dsh-tela" --notes-file <notes> --verify-tag --latest` 创建 GitHub Release。发布说明必须列出破坏性变更和删除的 API。

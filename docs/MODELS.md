@@ -26,6 +26,7 @@
 - NVFP4 主模型 + `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`（仅 Blackwell）
 - VAE 三套通用；LoRA 是可选项。
 - Ideogram 4.6 单独使用 `ideogram_4.6_int8_convrot.safetensors` + `qwen3vl_8b_int8_convrot.safetensors` + `flux2-vae.safetensors`，不能与 H3-Image 混用。
+- EverWorld-Omni Turbo 使用自己的 INT8 ConvRot 剪枝主模型（19.68 GiB），复用 H3 的 Qwen3-VL 32B 文本编码器和视频/音频 VAE；它不是 INT4/NVFP4 的替代，也不使用 LoRA。
 
 ## ⚠ 「文生图 / 图生图」生图模型特别说明
 
@@ -49,7 +50,7 @@
 | 文本编码器 · NVFP4-AWQ（仅 Blackwell） | `Comfy-Org/MiniMax-H3` → `text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`（15.69 GB） | `model\text_encoders\` | [国内](https://hf-mirror.com/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) | [国外](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) |
 | 文本编码器 · Ideogram 4.6（Qwen3-VL 8B） | `ideogram-ai/Ideogram-4.6-dev-Comfy` → `text_encoders/qwen3vl_8b_int8_convrot.safetensors`（8.8 GB） | `model\text_encoders\` | [国内](https://hf-mirror.com/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors) | [国外](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors) |
 
-> 首尾帧、参考图、重绘、人物替换、场景替换和 H3-Image 文生图/图生图都需要 Qwen3-VL 32B 文本编码器；小型编码器还需要 Plato Key，当前插件不替代。Ideogram 4.6 固定使用 Qwen3-VL 8B 文本编码器（上表），不需要 Plato Key。
+> 首尾帧、参考图、EverWorld-Omni、重绘、人物替换、场景替换和 H3-Image 文生图/图生图都需要 Qwen3-VL 32B 文本编码器；小型编码器还需要 Plato Key，当前插件不替代。Ideogram 4.6 固定使用 Qwen3-VL 8B 文本编码器（上表），不需要 Plato Key。
 
 ## 公共模型：VAE
 
@@ -63,7 +64,7 @@
 | 图片 VAE（官方备用，2D） | `Comfy-Org/MiniMax-H3-Image` → `vae/minimax_h3_image_vae_fp16.safetensors` | `model\vae\` | [国内](https://hf-mirror.com/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) | [国外](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) |
 | Flux.2 VAE · Ideogram 4.6 | `ideogram-ai/Ideogram-4.6-dev-Comfy` → `vae/flux2-vae.safetensors`（321 MB） | `model\vae\` | [国内](https://hf-mirror.com/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/vae/flux2-vae.safetensors) | [国外](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/vae/flux2-vae.safetensors) |
 
-- 视频、音频 VAE 用于视频生成（首尾帧、参考图、分镜剧本、人物替换/场景替换）。
+- 视频、音频 VAE 用于视频生成（首尾帧、参考图、EverWorld-Omni、分镜剧本、人物替换/场景替换）。
 - 普通视频功能会把选中的视频 VAE 同时传给 Tela 的编码器和解码器；解码精度按文件名选择（int8 / int4 / fp16）。文件可以留在 ComfyUI 的嵌套目录里，插件会传绝对路径。
 - 图片 VAE 用于 H3-Image 文生图、图生图和重绘。Ostris 版是 Tela 推荐项，官方版是自动回退项；两个二选一即可。Ideogram 4.6 使用 Flux.2 VAE（上表），不能与 H3 图片 VAE 混用。
 
@@ -93,6 +94,21 @@
 - **参考图**：选一个 Ref2VA 主模型；INT8 的官方基础版和 Singularity 版二选一。
 - **重绘**：使用 Ref2VA 主模型 + 图片 VAE；它不使用 H3-Image 主模型。
 - 可选 LoRA（放 `model\loras\`）：`pika_h3_flex_ref2va_v1_bf16.safetensors`。
+
+## 主模型：EverWorld-Omni Turbo
+
+这是 EverWorld-Omni-1.0 的统一 checkpoint，不是 FL2VA / Ref2VA 主模型。文本编码器、视频 VAE 和音频 VAE 复用上面的 H3 公共模型，不需要 LoRA。需要 Tela 0.6.2 或更高版本。
+
+| 档位 / 来源 | 文件 | 国内（HF 镜像） | 国外（Hugging Face） |
+|---|---|---|---|
+| Turbo · 6 步 · INT8 ConvRot（推荐） · `EverWorld/EverWorld-Omni-1.0-ComfyUI` | `diffusion_models/everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors`（19.68 GiB） | [国内](https://hf-mirror.com/EverWorld/EverWorld-Omni-1.0-ComfyUI/resolve/main/diffusion_models/everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors) | [国外](https://huggingface.co/EverWorld/EverWorld-Omni-1.0-ComfyUI/resolve/main/diffusion_models/everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors) |
+
+- 放在 `model\diffusion_models\`（也可以留在 ComfyUI 的 `models\diffusion_models\`）；文件名不要改。面板的「模型下载」也列出了这个文件。
+- 在「EverWorld-Omni」页配置：版本类型保持「Omni Turbo（Compose2VA）」，主模型选上面的文件，再选 H3 文本编码器和视频/音频 VAE。这个页面没有 LoRA 字段；模型版本检查只接受文件名同时包含 `everworld` 和 `omni` 的主模型。
+- **不要叠加外部 LightX2V / PDD Turbo LoRA**：Turbo 权重已按 6 步 `lcm`、CFG 1.0、手动 Sigma 蒸馏。插件默认预填 `lcm`、CFG 1.0、`knots=1.0,0.972972973,0.923076923,0.8,0.571428571,0.333333333,0.0`，并强制 `--lora none`。
+- 本插件默认并面向 6 步 Turbo。上游仓库另提供 Base 50 步版本和 FP8 scaled 回退版；它们需要自行调整采样配置，插件没有为这些变体预填配方。
+- 支持官方 6 种输入形态，只有提示词必填：无参考素材用 H3 三段式，仅参考素材用 H3 六段式，首帧 + 参考素材用 Compose2VA Director 单段（首帧不写成 `<Picture 1>`，参考图从 `<Picture 1>` 开始）。详见 [INSTALL.md](INSTALL.md)。
+- **许可证：** 上游权重许可排除 EU、UK、韩国和美国；下载前请阅读[权重许可](https://huggingface.co/EverWorld/EverWorld-Omni-1.0-ComfyUI/blob/main/LICENSE)。工作流 JSON 和代码使用 Apache-2.0。
 
 ## 主模型：人物替换 / 场景替换
 
@@ -159,9 +175,9 @@ TaoMate-RefVSR 2K 在超分功能里是一种模型版本类型，不是单独�
 - INT4 / NVFP4 主模型上的 TaoMate adapter LoRA 需要把应用方式选为 `branch`；INT8 主模型可以用 `fold`。
 - **许可证警告：** 上游项目声明这两个权重仅供学术研究和演示、禁止商用；使用前请阅读仓库中的许可说明（[LICENSE](https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR/blob/main/LICENSE)）。
 
-## 同分辨率早停接力（不需要新模型）
+## 草稿-视频模式（不需要新模型）
 
-同分辨率早停接力不需要额外的模型文件；它复用首尾帧或参考图当前版本已经配置的主模型、LoRA、文本编码器和 VAE。它要求 Tela 的 `render` 命令支持 `--stop-after-step`、`--resume-step` 和 `--stop-preview`（已在 Tela 0.6.0 上确认）；第 1 段预览只是缓存视频，不需要额外权重。
+草稿-视频模式不需要额外的模型文件；它复用首尾帧、参考图或 EverWorld-Omni 当前版本已经配置的主模型、文本编码器和视频/音频 VAE（以及该版本配置的 LoRA，若有；EverWorld-Omni 不使用 LoRA）。它要求 Tela 的 `render` 命令支持 `--stop-after-step`、`--resume-step` 和 `--stop-preview`（已在 Tela 0.6.0 上确认）；第 1 段预览只是缓存视频，不需要额外权重。
 
 ## 可选：LoRA 和 DWD 适配器
 
@@ -175,6 +191,6 @@ TaoMate-RefVSR 2K 在超分功能里是一种模型版本类型，不是单独�
 
 1. 先确定显存档位，下载对应的一套主模型、文本编码器、VAE；需要某一个功能时再下载它的专用主模型。
 2. 把文件放到上面的建议目录；也可以保留在 ComfyUI 原目录。**不要改文件名**。
-3. 在「模型配置」里逐个选择文件。**不要把 H3-Image 主模型选成 Ref2VA，也不要把 Ref2VA 选成 H3-Image。**
+3. 在「模型配置」里逐个选择文件。**不要把 H3-Image 主模型选成 Ref2VA，也不要把 Ref2VA 选成 H3-Image。** EverWorld-Omni 页要选 `everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors`，不是 FL2VA / Ref2VA 主模型。
 4. 如果下载慢，使用表格里的“国内”链接；用 `hf` 命令时也可以先设 `$env:HF_ENDPOINT = "https://hf-mirror.com"`。
 5. 用 Tela 原生命令时，模型清单来源见 [Tela CLI 文档](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md)。

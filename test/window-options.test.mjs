@@ -34,6 +34,15 @@ test('accepts the Reference page', () => {
   ])
 })
 
+test('accepts the EverWorld-Omni page', () => {
+  assert.deepEqual(buildWindowOptionList({ ...base, page: 'omni' }), [
+    'window-frames=124',
+    'window-overlap=22',
+    'window-blend=warmup:4:5',
+    'window-rope=local',
+  ])
+})
+
 test('accepts the official blend variants', () => {
   for (const blend of ['auto', 'average', 'pin', 'pin:full', 'pin:auto', 'pin:9',
     'warmup', 'warmup:auto', 'warmup:4', 'warmup:4:5', 'warmup:auto:9']) {

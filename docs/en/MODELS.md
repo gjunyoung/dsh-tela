@@ -28,6 +28,7 @@ Within a set, the main model and text encoder must match:
 - NVFP4 main model + `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` (Blackwell only)
 - The VAEs are shared across all three sets; LoRA is optional.
 - Ideogram 4.6 is a separate set: `ideogram_4.6_int8_convrot.safetensors` + `qwen3vl_8b_int8_convrot.safetensors` + `flux2-vae.safetensors`. Do not mix it with H3-Image files.
+- EverWorld-Omni Turbo has its own INT8 ConvRot pruned main model (19.68 GiB) and reuses the H3 Qwen3-VL 32B text encoder and video/audio VAEs. It is not a substitute for INT4/NVFP4 models and does not use LoRA.
 
 ## ⚠ Special notes on "Text to image / Image edit" image models
 
@@ -51,7 +52,7 @@ Put these models in `model\text_encoders\` (or select an existing path directly 
 | Text encoder · NVFP4-AWQ (Blackwell only) | `Comfy-Org/MiniMax-H3` → `text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` (15.69 GB) | `model\text_encoders\` | [Mirror](https://hf-mirror.com/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) | [Hugging Face](https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors) |
 | Text encoder · Ideogram 4.6 (Qwen3-VL 8B) | `ideogram-ai/Ideogram-4.6-dev-Comfy` → `text_encoders/qwen3vl_8b_int8_convrot.safetensors` (8.8 GB) | `model\text_encoders\` | [Mirror](https://hf-mirror.com/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors) | [Hugging Face](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors) |
 
-> First/Last frame, Reference, Redraw, Person replacement, Scene replacement, and H3-Image Text to image/Image edit all need a Qwen3-VL 32B text encoder; smaller encoders also need a Plato Key, which the plugin does not currently substitute. Ideogram 4.6 always uses the Qwen3-VL 8B encoder above and does not need a Plato Key.
+> First/Last frame, Reference, EverWorld-Omni, Redraw, Person replacement, Scene replacement, and H3-Image Text to image/Image edit all need a Qwen3-VL 32B text encoder; smaller encoders also need a Plato Key, which the plugin does not currently substitute. Ideogram 4.6 always uses the Qwen3-VL 8B encoder above and does not need a Plato Key.
 
 ## Shared models: VAE
 
@@ -65,7 +66,7 @@ Put these models in `model\vae\`.
 | Image VAE (official fallback, 2D) | `Comfy-Org/MiniMax-H3-Image` → `vae/minimax_h3_image_vae_fp16.safetensors` | `model\vae\` | [Mirror](https://hf-mirror.com/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) | [Hugging Face](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/minimax_h3_image_vae_fp16.safetensors) |
 | Flux.2 VAE · Ideogram 4.6 | `ideogram-ai/Ideogram-4.6-dev-Comfy` → `vae/flux2-vae.safetensors` (321 MB) | `model\vae\` | [Mirror](https://hf-mirror.com/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/vae/flux2-vae.safetensors) | [Hugging Face](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/vae/flux2-vae.safetensors) |
 
-- Video and audio VAEs are used for video generation (First/Last frame, Reference, Storyboards, Person replacement/Scene replacement).
+- Video and audio VAEs are used for video generation (First/Last frame, Reference, EverWorld-Omni, Storyboards, Person replacement/Scene replacement).
 - Regular video features pass the selected Video VAE to Tela as both encoder and decoder; decode precision is chosen by file name (int8 / int4 / fp16). Files can stay in nested ComfyUI directories; the plugin passes absolute paths.
 - Image VAEs are used for H3-Image Text to image, Image edit, and Redraw. The Ostris version is Tela's recommended option, and the official version is the automatic fallback; choose either one. Ideogram 4.6 uses the Flux.2 VAE above and cannot share the H3 Image VAE.
 
@@ -95,6 +96,21 @@ Put these models in `model\diffusion_models\`. This is the Ref2VA series.
 - **Reference**: select one Ref2VA main model; for INT8, choose either the official base version or the Singularity version.
 - **Redraw**: use a Ref2VA main model + Image VAE; it does not use an H3-Image main model.
 - Optional LoRA (in `model\loras\`): `pika_h3_flex_ref2va_v1_bf16.safetensors`.
+
+## Main models: EverWorld-Omni Turbo
+
+This is the EverWorld-Omni-1.0 unified checkpoint, not an FL2VA / Ref2VA main model. It reuses the H3 shared text encoder and video/audio VAEs above and needs no LoRA. Requires Tela 0.6.2 or newer.
+
+| Tier / Source | File | Mirror (HF mirror) | Hugging Face |
+|---|---|---|---|
+| Turbo · 6-step · INT8 ConvRot (recommended) · `EverWorld/EverWorld-Omni-1.0-ComfyUI` | `diffusion_models/everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors` (19.68 GiB) | [Mirror](https://hf-mirror.com/EverWorld/EverWorld-Omni-1.0-ComfyUI/resolve/main/diffusion_models/everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors) | [Hugging Face](https://huggingface.co/EverWorld/EverWorld-Omni-1.0-ComfyUI/resolve/main/diffusion_models/everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors) |
+
+- Place it in `model\diffusion_models\` (or leave it in ComfyUI's `models\diffusion_models\`); do not rename it. The in-app **Model downloads** page also lists this file.
+- Configure it on the **EverWorld-Omni** page: keep the version type **Omni Turbo (Compose2VA)**, select the file above as the main model, then select the H3 text encoder and video/audio VAEs. The page has no LoRA field; model validation accepts only a main model whose filename contains both `everworld` and `omni`.
+- **Do not stack external LightX2V / PDD Turbo LoRAs**: the Turbo checkpoint is already distilled for the 6-step `lcm` recipe with CFG 1.0 and manual Sigma. The plugin pre-fills `lcm`, CFG 1.0, and `knots=1.0,0.972972973,0.923076923,0.8,0.571428571,0.333333333,0.0`, and forces `--lora none`.
+- This plugin defaults to and targets the 6-step Turbo file. The upstream repository also provides a Base 50-step version and an FP8 scaled fallback; those need their own sampling configuration, and the plugin does not pre-fill recipes for them.
+- Supports all six official input forms, and only the prompt is required: no references use the H3 three-section format, references only use the H3 six-section format, and a first frame + references use the Compose2VA Director single paragraph (do not call the first frame `<Picture 1>`, and reference images start at `<Picture 1>`). See [INSTALL.md](INSTALL.md).
+- **License:** the upstream weight license excludes the EU, UK, Republic of Korea, and the USA; read the [weight license](https://huggingface.co/EverWorld/EverWorld-Omni-1.0-ComfyUI/blob/main/LICENSE) before downloading. The workflow JSONs and code are Apache-2.0.
 
 ## Main models: Person replacement / Scene replacement
 
@@ -161,9 +177,9 @@ TaoMate-RefVSR 2K is a model version type in the Upscale feature, not a separate
 - On INT4 / NVFP4 main models, the TaoMate adapter LoRA must use apply mode `branch`; an INT8 main model may use `fold`.
 - **License warning:** the upstream project declares these weights for academic research and demonstration only, with no commercial use; read the repository's license notes before use ([LICENSE](https://huggingface.co/TaoLiveAIGC/TaoMate-RefVSR/blob/main/LICENSE)).
 
-## Same-resolution early-stop handoff (no new models)
+## Draft video mode (no new models)
 
-Same-resolution early-stop handoff needs no additional model files; it reuses the main model, LoRA, text encoder, and VAEs already configured in the current First/Last frame or Reference version. It requires a Tela `render` command that supports `--stop-after-step`, `--resume-step`, and `--stop-preview` (verified on Tela 0.6.0); the pass-1 preview is only a cache video and needs no extra weights.
+Draft video mode needs no additional model files; it reuses the main model, text encoder, and video/audio VAEs already configured in the current First/Last frame, Reference, or EverWorld-Omni version (plus any configured LoRAs; EverWorld-Omni uses none). It requires a Tela `render` command that supports `--stop-after-step`, `--resume-step`, and `--stop-preview` (verified on Tela 0.6.0); the pass-1 preview is only a cache video and needs no extra weights.
 
 ## Optional: LoRA and DWD adapter
 
@@ -177,6 +193,6 @@ You can skip downloading these for your first successful run.
 
 1. First choose a VRAM tier and download the corresponding set of main model, text encoder, and VAE; when you need a particular feature, download its dedicated main model as well.
 2. Put the files in the suggested directories above; they can also stay in their original ComfyUI directories. **Do not rename the files.**
-3. Select the files one by one in **Model configuration**. **Do not select an H3-Image main model as Ref2VA, or a Ref2VA model as H3-Image.**
+3. Select the files one by one in **Model configuration**. **Do not select an H3-Image main model as Ref2VA, or a Ref2VA model as H3-Image.** On the EverWorld-Omni page, select `everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors`, not an FL2VA / Ref2VA main model.
 4. If downloads are slow, use the "Mirror" links in the tables; when using the `hf` command, you can also set `$env:HF_ENDPOINT = "https://hf-mirror.com"` first.
 5. When using tela's native commands, see the [Tela CLI documentation](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md) for the model list source.
