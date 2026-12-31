@@ -2341,13 +2341,13 @@ const normalizeRefSlots = (refs, limit) => {
         '.tw-st-nav-link.is-active{color:var(--dsw-alias-label-primary);font-weight:650}',
         '.tw-st-nav-link.is-active::after{content:"";position:absolute;left:10px;right:10px;bottom:3px;height:1.5px;border-radius:2px;background:currentColor}',
         '.tw-st-head-actions{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-left:auto;min-width:0}',
-        '.tw-st-textbtn{appearance:none;display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;line-height:1.2;padding:7px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;transition:color .15s ease,background-color .15s ease}',
+        '.tw-st-textbtn{appearance:none;display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;line-height:1.2;padding:5px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;transition:color .15s ease,background-color .15s ease}',
         '.tw-st-textbtn:hover:not(:disabled){color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}',
         '.tw-st-textbtn:disabled{opacity:.45;cursor:default}',
         '.tw-st-textbtn.is-danger:hover:not(:disabled){color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}',
         '.tw-st-toolbar{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:0 2px;min-width:0}',
         '.tw-st-selectors{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}',
-        '.tw-st-pill{appearance:none;display:inline-flex;align-items:center;gap:9px;min-width:0;max-width:100%;min-height:40px;padding:5px 13px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .15s ease,background-color .15s ease}',
+        '.tw-st-pill{appearance:none;display:inline-flex;align-items:center;gap:9px;min-width:0;max-width:100%;min-height:36px;padding:5px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .15s ease,background-color .15s ease}',
         '.tw-st-pill:hover{background:var(--dsw-alias-bg-layer-2);border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 28%,transparent)}',
         '.tw-st-pill-caption{font-size:10.5px;line-height:1.2;letter-spacing:.07em;color:var(--dsw-alias-label-secondary);font-weight:650;white-space:nowrap}',
         '.tw-st-pill-value{flex:0 1 auto;min-width:0;font-size:13px;font-weight:650;max-width:min(220px,32vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
@@ -2363,7 +2363,7 @@ const normalizeRefSlots = (refs, limit) => {
         // Machine readout: the values stay visible, never tucked into a tooltip.
         '.tw-st-sys{display:grid;gap:12px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:12px 14px;min-width:0}',
         '.tw-st-sys-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}',
-        '.tw-st-engine-trigger{appearance:none;display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background-color .15s ease}',
+        '.tw-st-engine-trigger{appearance:none;display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background-color .15s ease}',
         '.tw-st-engine-trigger:hover{background:var(--dsw-alias-bg-layer-2)}',
         '.tw-st-status-dot{width:7px;height:7px;border-radius:999px;background:var(--tw-st-tone,var(--dsw-alias-state-idle-primary));flex:0 0 auto}',
         '.tw-st-engine-label{font-weight:650}',
@@ -2406,7 +2406,7 @@ const normalizeRefSlots = (refs, limit) => {
         '.tw-st-engine-title{font-family:Georgia,"Times New Roman",serif;font-size:20px;line-height:1;font-weight:600;letter-spacing:-.02em;margin-right:auto}',
         '.tw-st-engine-version{font-size:10.5px;color:var(--dsw-alias-label-secondary);font-family:var(--tw-st-mono)}',
         '.tw-st-engine-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
-        '.tw-st-smallbtn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,opacity .15s ease}',
+        '.tw-st-smallbtn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:5px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,opacity .15s ease}',
         '.tw-st-smallbtn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}',
         '.tw-st-smallbtn.is-primary{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font-weight:650}',
         '.tw-st-smallbtn.is-primary:hover:not(:disabled){background:var(--dsw-alias-label-primary);opacity:.88}',
@@ -2468,7 +2468,7 @@ const normalizeRefSlots = (refs, limit) => {
         '.tw-st-prompt-actions .tw-st-menu-wrap{min-width:0}',
         '.tw-panel .tw-st-page textarea.tw-st-prompt-input{min-height:178px;width:100%;box-sizing:border-box;padding:14px 16px!important;border-radius:10px!important;border:1px solid var(--dsw-alias-border-l2)!important;background:var(--dsw-alias-bg-base)!important;box-shadow:none!important;color:var(--dsw-alias-label-primary)!important;font-family:var(--tw-st-mono)!important;font-size:13px!important;line-height:1.65!important;overflow-y:auto;resize:none!important;outline:none!important}',
         '.tw-panel .tw-st-page textarea.tw-st-prompt-input:focus{border-color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 15%,transparent)!important}',
-        '.tw-panel .tw-st-page input.tw-st-control,.tw-panel .tw-st-page select.tw-st-control{width:100%;min-width:0;box-sizing:border-box;height:36px;padding:7px 10px!important;border-radius:7px!important;border:1px solid var(--dsw-alias-border-l2)!important;background:var(--dsw-alias-bg-base)!important;box-shadow:none!important;color:var(--dsw-alias-label-primary)!important;font:inherit;font-size:12.5px;outline:none!important}',
+        '.tw-panel .tw-st-page input.tw-st-control,.tw-panel .tw-st-page select.tw-st-control{width:100%;min-width:0;box-sizing:border-box;height:36px;padding:5px 10px!important;border-radius:8px!important;border:1px solid var(--dsw-alias-border-l2)!important;background:var(--dsw-alias-bg-base)!important;box-shadow:none!important;color:var(--dsw-alias-label-primary)!important;font:inherit;font-size:12.5px;outline:none!important}',
         '.tw-panel .tw-st-page select.tw-st-control{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:30px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 12 12\'%3E%3Cpath d=\'M2.5 4.5 6 8l3.5-3.5\' fill=\'none\' stroke=\'%238a8f98\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:12px!important}',
         '.tw-panel .tw-st-page input.tw-st-control:hover,.tw-panel .tw-st-page select.tw-st-control:hover{border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 36%,transparent)!important}',
         '.tw-panel .tw-st-page input.tw-st-control:focus,.tw-panel .tw-st-page select.tw-st-control:focus{border-color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary)) 15%,transparent)!important}',
@@ -2506,7 +2506,7 @@ const normalizeRefSlots = (refs, limit) => {
         '.tw-st-inline-warning{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 9%,transparent);border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary) 28%,transparent);min-width:0}',
         '.tw-st-inline-warning-text{flex:1 1 200px;font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-primary);min-width:0}',
         '.tw-st-submit{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;min-width:0}',
-        '.tw-st-primary{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 22px;border-radius:8px;border:1px solid var(--dsw-alias-label-primary);background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font:inherit;font-size:13px;line-height:1.2;font-weight:650;letter-spacing:.01em;cursor:pointer;white-space:nowrap;transition:opacity .15s ease,transform .12s ease}',
+        '.tw-st-primary{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:5px 10px;border-radius:8px;border:1px solid var(--dsw-alias-label-primary);background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font:inherit;font-size:13px;line-height:1.2;font-weight:650;letter-spacing:.01em;cursor:pointer;white-space:nowrap;transition:opacity .15s ease,transform .12s ease}',
         '.tw-st-primary:hover:not(:disabled){opacity:.88}',
         '.tw-st-primary:active:not(:disabled){transform:translateY(1px)}',
         '.tw-st-primary:disabled{opacity:.4;cursor:default}',
@@ -2542,16 +2542,16 @@ const normalizeRefSlots = (refs, limit) => {
         '.tw-st-page{gap:12px}',
         '.tw-st-head{padding:0 2px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);gap:10px 18px}',
         '.tw-st-head-actions{gap:4px 4px}',
-        '.tw-st-head-actions .tw-st-textbtn{padding:7px 8px}',
+        '.tw-st-head-actions .tw-st-textbtn{padding:5px 10px}',
         '.tw-st-head-actions .tw-st-resource-controls{gap:4px}',
         '.tw-st-head .tw-st-switch{flex-direction:row;align-items:center;padding:4px 8px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);gap:5px;flex:0 0 auto}',
         '.tw-st-head .tw-st-switch-label{white-space:nowrap;font-size:10.5px}',
         '.tw-st-head .tw-st-seg-switch{width:84px}',
         '.tw-st-head .tw-st-seg-label{padding:2px 0;font-size:10.5px}',
         '.tw-st-toolbar{gap:10px 14px;align-items:center;padding:0 2px 2px}',
-        '.tw-st-pill{box-sizing:border-box;min-height:36px;padding:4px 12px;gap:8px}',
-        '.tw-st-engine-trigger{box-sizing:border-box;min-height:40px;padding:4px 12px;font-size:12px;border-color:var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
-        '.tw-st-engine-main{appearance:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid var(--dsw-alias-label-primary);background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font:inherit;font-size:12.5px;line-height:1.2;font-weight:650;padding:0 16px;min-height:40px;border-radius:8px;white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08);transition:opacity .15s ease}',
+        '.tw-st-pill{box-sizing:border-box;min-height:36px;padding:5px 10px;gap:8px}',
+        '.tw-st-engine-trigger{box-sizing:border-box;min-height:36px;padding:5px 10px;font-size:12px;border-color:var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
+        '.tw-st-engine-main{appearance:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid var(--dsw-alias-label-primary);background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font:inherit;font-size:13px;line-height:1.2;font-weight:650;padding:5px 10px;min-height:36px;border-radius:8px;white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08);transition:opacity .15s ease}',
         '.tw-st-engine-main:hover:not(:disabled){opacity:.88}',
         '.tw-st-engine-main:disabled{opacity:.4;cursor:default}',
         '.tw-st-sysline{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-left:auto;min-width:0;font-size:11px;line-height:1.3;color:var(--dsw-alias-label-secondary)}',
@@ -2611,14 +2611,14 @@ const normalizeRefSlots = (refs, limit) => {
         '.tw-st-chip-button .tw-st-chevron{opacity:.55}',
         '.tw-st-foot-right{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;min-width:0;flex:0 0 auto}',
         '.tw-st-result{font-family:var(--tw-st-mono);font-size:11px;line-height:1.4;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
-        '.tw-st-primary{min-height:40px;padding:9px 20px;font-size:13px}',
+        '.tw-st-primary{min-height:36px;padding:5px 10px;font-size:13px}',
         '.tw-st-adv-panel{display:grid;gap:0;min-width:0;margin-top:16px;padding-top:14px;border-top:1px solid var(--dsw-alias-border-l1)}',
         '.tw-st-adv-head{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0;padding-bottom:2px;color:var(--dsw-alias-label-secondary)}',
         '.tw-st-adv-head-title{font-size:11px;line-height:1.3;font-weight:650;color:var(--dsw-alias-label-secondary)}',
         '.tw-st-adv-head-note{font-size:11px;line-height:1.45;color:var(--dsw-alias-label-secondary);min-width:0}',
         '.tw-st-adv-head + .tw-st-adv-section{border-top:0;padding-top:8px}',
         '.tw-st-add-wrap{display:flex;justify-content:center;padding:2px 0}',
-        '.tw-st-add{display:inline-flex;width:auto;padding:10px 16px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);box-shadow:0 1px 2px rgba(0,0,0,.04)}',
+        '.tw-st-add{display:inline-flex;width:auto;padding:5px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);box-shadow:0 1px 2px rgba(0,0,0,.04)}',
         '.tw-st-add:hover{border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}',
         // Native select popups do not inherit the custom select colours in dark
         // mode. Style every option explicitly, and let the native chrome follow
@@ -2733,7 +2733,7 @@ const normalizeRefSlots = (refs, limit) => {
         '.tw-lib-count{font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);white-space:nowrap}',
         '.tw-lib-path{font-family:var(--tw-st-mono);font-size:10.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}',
         '.tw-lib-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}',
-        '.tw-lib-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 12px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font:inherit;font-size:11.5px;line-height:1.2;font-weight:500;cursor:pointer;white-space:nowrap;box-sizing:border-box}',
+        '.tw-lib-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:5px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font:inherit;font-size:11.5px;line-height:1.2;font-weight:500;cursor:pointer;white-space:nowrap;box-sizing:border-box}',
         '.tw-lib-btn:hover:not(:disabled){background:var(--dsw-alias-bg-base);border-color:color-mix(in srgb,var(--dsw-alias-label-primary) 22%,transparent)}',
         '.tw-lib-btn:disabled{opacity:.42;cursor:default}',
         '.tw-lib-btn.is-primary{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base)}',
@@ -7281,6 +7281,117 @@ const normalizeRefSlots = (refs, limit) => {
           button('关闭', onClose, { disabled: busy }))))
     }
 
+    // 候选下拉与路径文本框二合一：文本框可直接编辑/粘贴路径；聚焦时展开完整候选，
+    // 输入时按路径最后一段（或整段输入）过滤候选，支持上下键与回车选择。
+    function ModelPathCombobox({ value, rows, onChange, placeholder, inputStyle, inputClassName, disabled }) {
+      const [open, setOpen] = React.useState(false)
+      const [typing, setTyping] = React.useState(false)
+      const [active, setActive] = React.useState(-1)
+      const wrapRef = React.useRef(null)
+      const inputRef = React.useRef(null)
+
+      const text = String(value || '')
+      const segment = (text.split(/[/\\]/).pop() || '').trim().toLowerCase()
+      const list = typing && segment
+        ? (rows || []).filter((row) => String(row.name).toLowerCase().includes(segment)
+          || String(row.path).toLowerCase().includes(segment))
+        : (rows || [])
+
+      React.useEffect(() => {
+        if (!open) return undefined
+        const onDown = (event) => {
+          if (wrapRef.current && !wrapRef.current.contains(event.target)) setOpen(false)
+        }
+        document.addEventListener('mousedown', onDown)
+        return () => document.removeEventListener('mousedown', onDown)
+      }, [open])
+
+      const pick = (row) => {
+        onChange(row.path)
+        setOpen(false)
+        setTyping(false)
+        setActive(-1)
+        if (inputRef.current) inputRef.current.focus()
+      }
+      const openList = () => { setOpen(true); setTyping(false); setActive(-1) }
+      const onKeyDown = (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault()
+          if (!open) { openList(); return }
+          if (!list.length) return
+          const dir = event.key === 'ArrowDown' ? 1 : -1
+          setActive((index) => {
+            const next = index + dir
+            if (next < 0) return list.length - 1
+            if (next >= list.length) return 0
+            return next
+          })
+        } else if (event.key === 'Enter') {
+          if (open && active >= 0 && list[active]) { event.preventDefault(); pick(list[active]) }
+        } else if (event.key === 'Escape') {
+          if (open) { event.preventDefault(); setOpen(false); setTyping(false) }
+        }
+      }
+
+      return h('div', { ref: wrapRef, style: { position: 'relative', flex: '1 1 auto', minWidth: 0 } },
+        h('input', {
+          ref: inputRef,
+          value: text,
+          placeholder: placeholder || '绝对路径，或输入文字过滤候选',
+          title: text,
+          spellCheck: false,
+          disabled,
+          className: inputClassName,
+          onChange: (event) => {
+            onChange(event.target.value)
+            setTyping(true)
+            setActive(-1)
+            if (!open) setOpen(true)
+          },
+          onFocus: (event) => {
+            if (disabled) return
+            openList()
+            try { event.target.select() } catch { /* 某些浏览器不支持 select，忽略 */ }
+          },
+          onKeyDown,
+          style: Object.assign({ width: '100%', boxSizing: 'border-box', paddingRight: 24 }, inputStyle),
+        }),
+        h('span', {
+          'aria-hidden': 'true',
+          style: {
+            position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
+            fontSize: 10, color: c.text2, pointerEvents: 'none',
+          },
+        }, open ? '▴' : '▾'),
+        open ? h('div', {
+          role: 'listbox',
+          style: {
+            position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, zIndex: 30,
+            maxHeight: 240, overflowY: 'auto', boxSizing: 'border-box',
+            borderRadius: 8, border: '1px solid ' + c.borderStrong, background: c.layer1,
+            boxShadow: '0 6px 18px rgba(0,0,0,.28)',
+          },
+        },
+        list.length
+          ? list.map((row, index) => h('div', {
+              key: row.path,
+              role: 'option',
+              'aria-selected': index === active,
+              title: row.path,
+              onMouseDown: (event) => { event.preventDefault(); pick(row) },
+              onMouseEnter: () => setActive(index),
+              style: {
+                padding: '6px 10px', fontSize: 11.5, fontFamily: mono, lineHeight: 1.5,
+                color: c.text, cursor: 'pointer', wordBreak: 'break-all',
+                background: index === active ? c.layer2 : 'transparent',
+              },
+            }, row.name))
+          : h('div', {
+              style: { padding: '6px 10px', fontSize: 11.5, color: c.text2 },
+            }, '没有匹配的候选；也可以直接填写完整路径'))
+        : null)
+    }
+
     function ModelEditorModal({ pageId, versionId, newKind, workRunning, onClose, onChanged, flash }) {
       const [data, setData] = React.useState(null)
       const [draft, setDraft] = React.useState(null)
@@ -7431,7 +7542,6 @@ const normalizeRefSlots = (refs, limit) => {
         }
         return list
       }
-      const chooseFromSelect = (role, value) => setFile(role, value)
       const pickRoleFile = async (role, index) => {
         const key = role + ':' + (index === undefined ? '' : index)
         setPicking(key)
@@ -7523,25 +7633,18 @@ const normalizeRefSlots = (refs, limit) => {
             h('span', { style: { color: c.text2, fontSize: 11 } }, item.required ? '必需' : '可选'),
             role === 'dwdAdapter' ? h('span', { style: { color: c.text2, fontSize: 11 } }, '（启动前检查；不显示在功能六格摘要里）') : null),
           h('div', { style: { display: 'flex', gap: 8 } },
-            h('select', {
-              className: 'tw-select',
-              value: rows.some((row) => String(row.path).toLowerCase() === current.toLowerCase()) ? current : '',
-              onChange: (event) => chooseFromSelect(role, event.target.value),
-              style: { flex: '1 1 auto', minWidth: 0, padding: '0 26px 0 10px', borderRadius: 8, fontSize: 12.5, cursor: 'pointer', border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text },
-            }, [h('option', { key: 'empty', value: '' }, '（未选择）')].concat(
-              rows.map((row) => h('option', { key: row.path, value: row.path }, row.name)))),
+            h(ModelPathCombobox, {
+              value: current,
+              rows,
+              onChange: (next) => setFile(role, next),
+              placeholder: '绝对路径，或输入文字过滤候选',
+              inputStyle: pathInputStyle,
+            }),
             h('button', {
               type: 'button', onClick: () => pickRoleFile(role), disabled: picking === role + ':',
               className: 'tw-btn tw-ghost',
               style: { padding: '6px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap', color: c.text },
             }, picking === role + ':' ? '选择中…' : '选择文件…')),
-          h('input', {
-            value: current,
-            onChange: (event) => setFile(role, event.target.value),
-            placeholder: '绝对路径（也可以从上面的候选里选择）',
-            title: current,
-            style: pathInputStyle,
-          }),
           result && result.message
             ? h('div', { style: { fontSize: 11, color: statusTone(result.state), lineHeight: 1.6 } }, result.message)
             : null)
@@ -7564,32 +7667,23 @@ const normalizeRefSlots = (refs, limit) => {
                 style: { display: 'grid', gap: 6, padding: 8, borderRadius: 8, border: '1px solid ' + c.border, background: c.layer2 },
               },
               h('div', { style: { display: 'flex', gap: 8 } },
-                h('select', {
-                  className: 'tw-select',
-                  value: rows.some((item) => String(item.path).toLowerCase() === String(row.path || '').toLowerCase()) ? String(row.path || '') : '',
-                  onChange: (event) => {
-                    const next = (draft.loras || []).slice()
-                    next[index] = Object.assign({}, next[index], { path: event.target.value })
-                    updateLoras(next)
+                h(ModelPathCombobox, {
+                  value: row.path || '',
+                  rows,
+                  onChange: (next) => {
+                    const updated = (draft.loras || []).slice()
+                    updated[index] = Object.assign({}, updated[index], { path: next })
+                    updateLoras(updated)
                   },
-                  style: { flex: '1 1 auto', minWidth: 0, padding: '0 26px 0 10px', borderRadius: 8, fontSize: 12.5, cursor: 'pointer', border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text },
-                }, [h('option', { key: 'empty', value: '' }, '（未选择）')].concat(
-                  rows.map((item) => h('option', { key: item.path, value: item.path }, item.name)))),
+                  placeholder: 'LoRA 绝对路径，或输入文字过滤候选',
+                  inputStyle: pathInputStyle,
+                }),
                 h('button', {
                   type: 'button', onClick: () => pickRoleFile('lora', index), disabled: picking === 'lora:' + index,
                   className: 'tw-btn tw-ghost',
                   style: { padding: '5px 10px', borderRadius: 8, fontSize: 11.5, cursor: 'pointer', color: c.text },
                 }, picking === 'lora:' + index ? '选择中…' : '选择文件…')),
               h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
-                h('input', {
-                  value: row.path || '',
-                  onChange: (event) => {
-                    const next = (draft.loras || []).slice()
-                    next[index] = Object.assign({}, next[index], { path: event.target.value })
-                    updateLoras(next)
-                  },
-                  placeholder: 'LoRA 绝对路径', title: row.path || '', style: pathInputStyle,
-                }),
                 h('input', {
                   value: String(row.strength === undefined ? 1 : row.strength),
                   inputMode: 'decimal', title: 'LoRA 强度',
@@ -8964,23 +9058,6 @@ const normalizeRefSlots = (refs, limit) => {
         }
         return list
       }
-      const candidateSelect = (role, current, onChoose) => {
-        const rows = candidateRowsFor(role, current)
-        return h('select', {
-          className: 'tw-select',
-          value: rows.some((row) => String(row.path).toLowerCase() === String(current).toLowerCase()) ? current : '',
-          disabled: saving,
-          title: '从扫描结果中选择文件（也可以继续手动填写）',
-          style: {
-            width: '100%', padding: '0 26px 0 10px', borderRadius: 8, fontSize: 12,
-            cursor: 'pointer', border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
-          },
-          onChange: (event) => onChoose(event.target.value),
-        }, [h('option', { key: 'empty', value: '' },
-          rows.length ? '从扫描结果选择（可选）' : '没有扫描到候选；可手动填写')].concat(
-          rows.map((row) => h('option', { key: row.path, value: row.path }, row.name))))
-      }
-
       const roleField = (item) => {
         const role = item.role
         const label = MODEL_ROLE_LABELS[role] || role
@@ -8991,7 +9068,6 @@ const normalizeRefSlots = (refs, limit) => {
           h('div', { className: 'tw-file-label' },
             h('span', null, label),
             h('span', { className: 'tw-cfg-note' }, item.required ? '必需' : '可选')),
-          candidateSelect(role, current, (value) => setFile(role, value)),
           (pageId === 'imgedit' || pageId === 'repaint') && role === 'videoVae'
             ? h('div', { style: { fontSize: 11, color: c.text2, lineHeight: 1.6 } },
                 '图生图/改图需要视频 VAE 来编码参考图；只做纯文字生图可以留空。')
@@ -9001,13 +9077,13 @@ const normalizeRefSlots = (refs, limit) => {
                 'TaoMate-RefVSR 配对的空间残差放大器（upsampler.safetensors）；插件按权重内容识别它。')
             : null,
           h('div', { className: 'tw-file-row' },
-            h('input', {
-              className: 'tw-file-input',
+            h(ModelPathCombobox, {
               value: current,
-              placeholder: item.required ? '输入完整路径' : '可留空',
-              title: current,
+              rows: candidateRowsFor(role, current),
+              onChange: (next) => setFile(role, next),
+              placeholder: item.required ? '输入完整路径，或输入文字过滤候选' : '可留空；输入文字可过滤候选',
+              inputClassName: 'tw-file-input',
               disabled: saving,
-              onChange: (event) => setFile(role, event.target.value),
             }),
             h('button', {
               type: 'button', className: 'tw-file-btn',
@@ -9044,21 +9120,18 @@ const normalizeRefSlots = (refs, limit) => {
           }, '＋ 添加 LoRA')),
         loraList.length
           ? loraList.map((row, index) => h('div', { key: 'lora-' + index, className: 'tw-lora-card' },
-              candidateSelect('lora', row.path || '', (value) => {
-                const next = loraList.slice()
-                next[index] = Object.assign({}, next[index], { path: value })
-                updateLoras(next)
-              }),
               h('div', { className: 'tw-lora-row' },
-                h('input', {
-                  className: 'tw-file-input', value: row.path || '',
-                  placeholder: 'LoRA 完整路径', title: row.path || '',
-                  disabled: saving,
-                  onChange: (event) => {
-                    const next = loraList.slice()
-                    next[index] = Object.assign({}, next[index], { path: event.target.value })
-                    updateLoras(next)
+                h(ModelPathCombobox, {
+                  value: row.path || '',
+                  rows: candidateRowsFor('lora', row.path || ''),
+                  onChange: (next) => {
+                    const updated = loraList.slice()
+                    updated[index] = Object.assign({}, updated[index], { path: next })
+                    updateLoras(updated)
                   },
+                  placeholder: 'LoRA 完整路径，或输入文字过滤候选',
+                  inputClassName: 'tw-file-input',
+                  disabled: saving,
                 }),
                 h('button', {
                   type: 'button', className: 'tw-file-btn',
