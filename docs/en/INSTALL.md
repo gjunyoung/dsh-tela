@@ -3,7 +3,7 @@
 > English | [中文](../INSTALL.md)
 
 Tela Workbench integrates the local [tela](https://github.com/sfumato-ai/tela) (the local video and image generation engine for MiniMax-H3 / H3-Image) into DSH.
-Once installed, you can install the engine, configure models, generate videos and images, upscale (including TaoMate-RefVSR 2K reference-guided upscaling), run same-resolution early-stop handoffs, and save and manage finished clips and images with a few mouse clicks in the panel, without typing commands.
+Once installed, you can install the engine, configure models, generate videos and images, use EverWorld-Omni Turbo Compose2VA, upscale (including TaoMate-RefVSR 2K reference-guided upscaling), use draft video mode, and save and manage finished clips and images with a few mouse clicks in the panel, without typing commands.
 
 The complete model download links are listed separately in [MODELS.md](MODELS.md); **More → Model downloads** at the top right of the panel opens the same list.
 
@@ -34,7 +34,7 @@ The plugin will:
 >
 > The installer tries the third-party mirrors `gh-proxy.com` and `ghproxy.net` first and falls back to the official GitHub asset; every archive must still pass the SHA-256 verification returned by the GitHub API before extraction. You can cancel during both the tela download and the automatic ffmpeg install.
 >
-> Currently targets tela 0.6.2; storyboards require tela 0.6.0 or newer (0.5.26's new multi-shot HTTP path could fall back to the default preset).
+> Currently targets tela 0.6.2; storyboards require tela 0.6.0 or newer (0.5.26's new multi-shot HTTP path could fall back to the default preset); the EverWorld-Omni page requires tela 0.6.2 or newer.
 >
 > GPU requirement: NVIDIA RTX 30 / 40 / 50 series (20 series and older are not supported).
 >
@@ -72,6 +72,7 @@ Within a set, the main model and text encoder must match:
 |---|---|---|
 | First/Last frame / Storyboard (FL2VA) | FL2VA | Qwen3-VL 32B text encoder, Video VAE, Audio VAE; optional FL2VA LoRA |
 | Reference / Storyboard (Ref2VA) | Ref2VA | Text encoder, Video VAE, Audio VAE; optional Ref2VA LoRA |
+| EverWorld-Omni (Compose2VA) | EverWorld-Omni Turbo | Qwen3-VL 32B text encoder, Video VAE, Audio VAE; no LoRA |
 | Redraw | Ref2VA | Text encoder, Image VAE (2D), Video VAE (to encode the base image) |
 | Text to image | H3-Image | Text encoder, Image VAE (2D) |
 | Image edit | H3-Image | Text encoder, Image VAE (2D); optionally add a Video VAE to encode reference images |
@@ -108,16 +109,28 @@ On the Upscale page, **Prompt** is required; **Reference images** are optional (
 
 A TaoMate version needs at least one LoRA; if LoRAs are configured but none of their filenames contain `adapter`, `TaoMate`, or `RefVSR`, the configuration check adds a warning (saving is still allowed), so confirm that no other LoRA was selected by mistake.
 
+### EverWorld-Omni Turbo (T2VA / I2VA / FL2VA / Ref2VA / Compose2VA)
+
+EverWorld-Omni Turbo is a separate main model and a separate feature page, not an FL2VA / Ref2VA main model. It needs:
+
+- the `diffusion_models/everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors` file (19.68 GiB, 6-step Turbo pruned INT8 ConvRot) from `EverWorld/EverWorld-Omni-1.0-ComfyUI`; **More → Model downloads** lists it
+- the existing H3 Qwen3-VL 32B text encoder, H3 Video VAE, and H3 Audio VAE; **this page does not use a LoRA** (its model configuration shows no LoRA field)
+- Tela 0.6.2 or newer. After the Omni engine starts, the plugin submits a tiny 5-frame text-only warm-up job and waits for it to finish before reporting ready.
+
+Do not stack external LightX2V / PDD Turbo LoRAs on Omni Turbo: the checkpoint is already distilled for the fixed 6-step `lcm` recipe with CFG 1.0 and a manual sigma list. The plugin's Omni version pre-fills that official recipe and forces LoRAs off. The upstream weight license excludes the EU, UK, Republic of Korea, and the USA; read the [weight license](https://huggingface.co/EverWorld/EverWorld-Omni-1.0-ComfyUI/blob/main/LICENSE) before downloading.
+
+All inputs are optional, and all six official input forms are supported: T2VA (text only), I2VA (first frame only), FL2VA (first/last frames), Ref2VA (references only), and Compose2VA (keyframes + references, including voice references). The prompt format follows the inputs: T2VA/I2VA/FL2VA use the H3 three-section format, Ref2VA uses six sections, and Compose2VA uses the Director single-paragraph format (3–5 sentences, under 120 words; the opening frame is anchored as video frame 0 and is not called `<Picture 1>`, and reference images start at `<Picture 1>`). Only the prompt is required. Audio choices match the Reference page (Auto, keep reference audio, Generate, or No audio).
+
 ### Where to put files
 
 The default model directory is **`<tela installation folder>\model`** (for example, `D:\Tela\model`), and the plugin automatically creates subfolders such as `vae`, `text_encoders`, and `upscale_models`. The table below lists suggested locations. When you open **Model configuration**, the top of the window automatically scans the Tela model directory; you can also click "Add ComfyUI directory" to choose ComfyUI's `models` folder, then click "Rescan". Scan results are candidates only; every feature version can still use an absolute path in any location, and compatible files already in ComfyUI can be reused directly.
 
 | Type | Suggested location |
 |---|---|
-| Main model (FL2VA / Ref2VA / H3-Image / Viggle) | `model\diffusion_models\` |
+| Main model (FL2VA / Ref2VA / EverWorld-Omni / H3-Image / Viggle) | `model\diffusion_models\` |
 | Text encoder | `model\text_encoders\` |
 | Video / Audio / Image VAE | `model\vae\` |
-| Optional LoRA, DWD adapter | `model\loras\` |
+| Optional LoRA, DWD adapter (not used by EverWorld-Omni) | `model\loras\` |
 | Upscale model | `model\upscale_models\` |
 | TaoMate adapter LoRA | `model\loras\TaoMate-RefVSR\` |
 | TaoMate latent upscaler | `model\latent_upscale_models\TaoMate-RefVSR\` |
@@ -130,6 +143,7 @@ The default model directory is **`<tela installation folder>\model`** (for examp
 |---|---|---|
 | Comfy-Org/MiniMax-H3 (INT8 video, text encoder, VAE, LoRA) | [Mirror](https://hf-mirror.com/Comfy-Org/MiniMax-H3) | [Hugging Face](https://huggingface.co/Comfy-Org/MiniMax-H3) |
 | Comfy-Org/MiniMax-H3-Image (H3-Image INT8, fallback image VAE) | [Mirror](https://hf-mirror.com/Comfy-Org/MiniMax-H3-Image) | [Hugging Face](https://huggingface.co/Comfy-Org/MiniMax-H3-Image) |
+| EverWorld/EverWorld-Omni-1.0-ComfyUI (EverWorld-Omni Turbo main model) | [Mirror](https://hf-mirror.com/EverWorld/EverWorld-Omni-1.0-ComfyUI) | [Hugging Face](https://huggingface.co/EverWorld/EverWorld-Omni-1.0-ComfyUI) |
 | sfumato-ai/MiniMax-H3-INT4 (INT4 video/image generation, INT4 text encoder) | [Mirror](https://hf-mirror.com/sfumato-ai/MiniMax-H3-INT4) | [Hugging Face](https://huggingface.co/sfumato-ai/MiniMax-H3-INT4) |
 | sfumato-ai/MiniMax-H3-NVFP4 (NVFP4 video/image generation, Blackwell only) | [Mirror](https://hf-mirror.com/sfumato-ai/MiniMax-H3-NVFP4) | [Hugging Face](https://huggingface.co/sfumato-ai/MiniMax-H3-NVFP4) |
 | ostris/ostris_h3_image_vae (recommended image VAE) | [Mirror](https://hf-mirror.com/ostris/ostris_h3_image_vae) | [Hugging Face](https://huggingface.co/ostris/ostris_h3_image_vae) |
@@ -147,15 +161,15 @@ $env:HF_ENDPOINT = "https://hf-mirror.com"
 
 ## Step 3: Configure a model version for each feature
 
-The top of the workbench has three entries, **Workbench / Videos / Images**; engine logs live under **More → Engine log**. In Workbench, use the **Mode** selector on the toolbar to choose the feature (First/Last frame / Reference / Text to image / Image edit / Redraw / Storyboard · First/Last frame / Storyboard · Reference / Person replacement / Scene replacement / Upscale), use the **Model** selector to switch that feature's model version, and click **Model configuration** to open the configuration window. In any feature:
+The top of the workbench has three entries, **Workbench / Videos / Images**; engine logs live under **More → Engine log**. In Workbench, use the **Mode** selector on the toolbar to choose the feature (First/Last frame / Reference / EverWorld-Omni / Text to image / Image edit / Redraw / Storyboard · First/Last frame / Storyboard · Reference / Person replacement / Scene replacement / Upscale), use the **Model** selector to switch that feature's model version, and click **Model configuration** to open the configuration window. In any feature:
 
 1. Click the **Model** selector on the toolbar (for example, **Pika H3**) to open the version dropdown, or click **Model configuration**. A fresh installation has no model versions yet; click "＋ Add version" first to create the first version
 2. The configuration window is organized into three levels:
-   - **Level 1: Feature** — First/Last frame / Reference / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale; the two Storyboard modes share the First/Last frame and Reference versions
+   - **Level 1: Feature** — First/Last frame / Reference / EverWorld-Omni / Text to image / Image edit / Redraw / Person replacement / Scene replacement / Upscale; the two Storyboard modes share the First/Last frame and Reference versions
    - **Level 2: Model version** — for example, `Pika H3`, `Pi H3`, and `＋ Add model version`. You enter the new version name yourself; technical names are no longer generated automatically
    - **Level 3: Files and parameters** — version name, model type, model files, LoRA, and sampling parameters
 3. Each model file has a path input, a "Choose file" button, and a candidate dropdown; you can paste an absolute path directly, click the button to choose a file, or select from the scanned candidates. The plugin scans the Tela / ComfyUI model directories listed at the top, but scanning only provides candidates and does not save automatically.
-4. The version type for the First/Last frame feature is "Standard" or "Pi H3 (DWD)". DWD versions do not use a Video VAE but need a DWD Adapter; Standard versions use the Video / Audio VAE. Text to image and Image edit each use an H3-Image main model + text encoder + Image VAE; the Image edit version adds a "Video VAE" encoder, and LoRA is set separately for each page. Redraw uses a Ref2VA main model + text encoder + Image VAE + "Video VAE"; **do not mix them up**. Upscale can use RelayVSR, SeedVR2, or TaoMate-RefVSR 2K: RelayVSR / SeedVR2 need an Upscale model and a matching Upscale VAE; TaoMate-RefVSR 2K needs a Ref2VA main model, text encoder, Video VAE, Audio VAE, latent upscaler, and at least one LoRA (`adapter.safetensors`, strength 1.0 recommended; use `branch` for LoRAs on INT4 / NVFP4 main models, `fold` is fine for INT8). The plugin identifies the TaoMate upscaler by `spatial_residual.*` weights, not by filename or folder; candidate scanning still looks for filename-matching upscalers under `latent_upscale_models`
+4. The version type for the First/Last frame feature is "Standard" or "Pi H3 (DWD)". DWD versions do not use a Video VAE but need a DWD Adapter; Standard versions use the Video / Audio VAE. Text to image and Image edit each use an H3-Image main model + text encoder + Image VAE; the Image edit version adds a "Video VAE" encoder, and LoRA is set separately for each page. Redraw uses a Ref2VA main model + text encoder + Image VAE + "Video VAE"; **do not mix them up**. Upscale can use RelayVSR, SeedVR2, or TaoMate-RefVSR 2K: RelayVSR / SeedVR2 need an Upscale model and a matching Upscale VAE; TaoMate-RefVSR 2K needs a Ref2VA main model, text encoder, Video VAE, Audio VAE, latent upscaler, and at least one LoRA (`adapter.safetensors`, strength 1.0 recommended; use `branch` for LoRAs on INT4 / NVFP4 main models, `fold` is fine for INT8). The plugin identifies the TaoMate upscaler by `spatial_residual.*` weights, not by filename or folder; candidate scanning still looks for filename-matching upscalers under `latent_upscale_models`. The EverWorld-Omni page fixes the version type to "Omni Turbo (Compose2VA)": configure an Omni Turbo main model + text encoder + Video VAE + Audio VAE, with no LoRA, and require Tela 0.6.2 or newer
 5. Click "Save and check". Before saving, checks are run first: if they pass, the configuration is saved and the window closes automatically; a new version that passes the checks is automatically set as the current version. If problems are found, a dialog appears and you can choose "Back to edit" or "Save as draft and close"; if you are modifying the version currently in use, there is an extra warning before saving. For an existing version, to make it current after saving, switch to it in the **Model** dropdown, or reopen its configuration and click "Set as active"
 
 The engine uses the version currently selected for each feature. **You do not need to start the engine manually first**: generation jobs, Storyboards, and the toolbar's **Start engine** all use the current feature's version and start or restart the engine automatically when needed.
@@ -168,14 +182,15 @@ The engine uses the version currently selected for each feature. **You do not ne
 
 Just submit from the feature. If the engine is not running, the feature version differs from the engine's current version, or model content has changed, the plugin automatically starts / switches and restarts the engine (about 30 seconds). Switching is blocked while a job is running.
 
-The **"Expansion Skill" button** beside AI expand selects the Expansion Skill used by the current feature; "Manage Expansion Skills…" at the bottom of the menu lists Skills by feature, where you can create, copy, and delete Skills and open a Skill for detailed editing. Standard H3 follows the official video skill `h3-prompt-writing`; the standard Skill does not preload extra optional requirements. For every video mode, expanded prompt prose is fixed to English (quoted narration, dialogue, signage, and on-screen text stay verbatim in their original language); custom Skills can add their own requirements and adjust content, style, and shot preferences, but cannot change the prose language. H3 fields, structure, labels, and original-text preservation rules are fixed; skill requirements in custom Skills can be pasted into "Extra requirements". "Format prompt" does not apply those Skill requirements. First/Last frame AI expand and Format prompt put each time range on its own line; First/Last frame and Reference durations follow the UI value, with no 15- or 60-second cap; long clips use Tela windowing.
+The **"Expansion Skill" button** beside AI expand selects the Expansion Skill used by the current feature; "Manage Expansion Skills…" at the bottom of the menu lists Skills by feature, where you can create, copy, and delete Skills and open a Skill for detailed editing. Standard H3 follows the official video skill `h3-prompt-writing`; the standard Skill does not preload extra optional requirements. For every video mode, expanded prompt prose is fixed to English (quoted narration, dialogue, signage, and on-screen text stay verbatim in their original language); custom Skills can add their own requirements and adjust content, style, and shot preferences, but cannot change the prose language. H3 fields, structure, labels, and original-text preservation rules are fixed; skill requirements in custom Skills can be pasted into "Extra requirements". "Format prompt" does not apply those Skill requirements. First/Last frame AI expand and Format prompt put each time range on its own line; First/Last frame and Reference durations follow the UI value, with no 15- or 60-second cap; long clips use Tela windowing. EverWorld-Omni AI expand and Format prompt use the Compose2VA Director single-paragraph rules (3–5 sentences, under 120 words) instead of H3 six-section fields, with tags from the current reference manifest.
 
-The First/Last frame and Reference pages also have an optional "Custom long-video windows" control, off by default; when off, Tela's default long-video handling applies. When enabled, it accepts window frames, overlap, blend mode, and RoPE (pre-filled with the official recommended 124 / 22 / warmup:4:5 / local). DWD and two-stage versions are not supported.
+The First/Last frame, Reference, and EverWorld-Omni pages also have an optional "Custom long-video windows" control, off by default; when off, Tela's default long-video handling applies. When enabled, it accepts window frames, overlap, blend mode, and RoPE (pre-filled with the official recommended 124 / 22 / warmup:4:5 / local). DWD and two-stage versions are not supported; EverWorld-Omni requires Tela 0.6.2+.
 
-Each First/Last frame and Reference clip card also has **Same-resolution early-stop handoff**: tick it and optionally enter **Early-stop step k** (blank uses half the total steps). It supports only H3 standard / Pika H3 single-clip versions and cannot be combined with Pi-H3 DWD, two-stage, Storyboards, or custom long-video windows. It first runs pass 1 of `tela render` (stop at step k to save the latent) and decodes a temporary preview, then pauses for confirmation while keeping the exclusive GPU reservation; pass 2 resumes the remaining steps from that latent only after you click **Continue pass 2** in the clip task row. The preview can be opened from the clip task row (not a Video library item). The generation engine must be stopped before submitting (the card offers a **Stop engine** button), the current version must pass the model-config check, and while it is queued, running, or waiting for confirmation, engine start and new upscales are blocked. The result is saved directly to the video library; active passes show an indeterminate bar and stage text, waiting shows 50%, and completion shows 100%. Requires a `tela render` that supports `--stop-after-step`, `--resume-step`, and `--stop-preview` (verified on Tela 0.6.0).
+Each First/Last frame, Reference, and EverWorld-Omni clip card also has **Draft video mode**: tick it and optionally enter **Early-stop step k** (blank uses half the total steps). It supports H3 standard / Pika H3 / EverWorld-Omni single-clip versions and cannot be combined with Pi-H3 DWD, two-stage, Storyboards, or custom long-video windows. It first runs pass 1 of `tela render` (stop at step k to save the latent) and decodes a temporary preview, then pauses for confirmation while keeping the exclusive GPU reservation; pass 2 resumes the remaining steps from that latent only after you click **Continue pass 2** in the clip task row. The preview can be opened from the clip task row (not a Video library item). The generation engine must be stopped before submitting (the card offers a **Stop engine** button), the current version must pass the model-config check, and while it is queued, running, or waiting for confirmation, engine start and new upscales are blocked. The result is saved directly to the video library; active passes show an indeterminate bar and stage text, waiting shows 50%, and completion shows 100%. Requires a `tela render` that supports `--stop-after-step`, `--resume-step`, and `--stop-preview` (verified on Tela 0.6.0).
 
 - **First/Last frame**: Enter a prompt; you can provide a first/last frame or text only; click "Format prompt" to tidy the prompt, then submit the job
 - **Reference**: Add reference images/videos/audio, write a six-part prompt, and submit the job
+- **EverWorld-Omni**: First frame / last frame / reference slots are all optional, and all six official input forms are supported; the prompt format follows the inputs (H3 three-section without references, six-section with references only, and Compose2VA Director single paragraph with a first frame + references; the opening frame is anchored at frame 0 and is not called `<Picture 1>`, and reference images start at `<Picture 1>`); defaults are 6 steps `lcm`, CFG 1.0, and manual Sigma; do not stack Turbo LoRAs
 - **Text to image / Image edit**: Two independent model configuration pages, both using an H3-Image main model to generate or edit images; **you must use a Tela-supported H3-Image model; ordinary ComfyUI NVFP4 image-generation weights cannot be used**
 - **Redraw**: Use a Ref2VA main model + Image VAE to redraw a base image; image editing needs a "Video VAE" to encode the base image; it uses a different main model from Text to image / Image edit
 - **Storyboard · First/Last frame / Storyboard · Reference**: Tela Multi-Shot Storyboard with up to 64 shots. Each shot supports a full prompt, duration, chaining, first/last frames, references, seed, CFG, negative prompt, and RefMod. AI can write the whole storyboard first; after editing, submit it once. Tela renders the shots in order on one engine, chains them according to `chain`, and concatenates one final video; intermediate shots are not saved separately
@@ -183,7 +198,7 @@ Each First/Last frame and Reference clip card also has **Same-resolution early-s
 - **Upscale**: In the Upscale feature, select video/image source files → select a model → start (the main engine must be stopped first). RelayVSR / SeedVR2 upscale directly; TaoMate-RefVSR 2K accepts videos only, asks for a **Prompt** and optional **Reference images** beneath, uses a fixed ×2, preserves source audio, and reuses the existing upscale queue
 - **Video library**: Play, open folder, delete, and merge selected clips; each row offers "Continue from last frame" and "Continue reference" to connect the last frame to a new shot
 
-For audio: First/Last frame and Storyboards offer only "Generate audio / No audio", with audio generated by default; Reference defaults to "Auto (by source)" and can also keep the reference video audio, generate audio, or use no audio; Person replacement / Scene replacement always keep the guide video's original audio.
+For audio: First/Last frame and Storyboards offer only "Generate audio / No audio", with audio generated by default; Reference and EverWorld-Omni offer "Auto (by source)", keeping the reference video audio, generating audio, or using no audio; Person replacement / Scene replacement always keep the guide video's original audio.
 
 The **DSH image gen/edit** switch at the top right of the workbench (left of **Refresh**) enables local image generation/editing in DSH. When it is on, DSH conversations provide `tela_generate_image` (using the current version of Text to image) and `tela_edit_image` (using the current version of Image edit); the models in both the Text to image and Image edit features must pass checks, otherwise the switch stays off and tells you which feature needs fixing.
 
@@ -271,6 +286,11 @@ hf download Comfy-Org/MiniMax-H3 `
   loras/pika_h3_flex_ref2va_v1_bf16.safetensors `
   --local-dir "$root"
 
+# EverWorld-Omni Turbo (Compose2VA; reuses the H3 text encoder and video/audio VAEs above)
+hf download EverWorld/EverWorld-Omni-1.0-ComfyUI `
+  diffusion_models/everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors `
+  --local-dir "$root"
+
 # H3-Image generation INT8 main model + recommended 2D Image VAE
 hf download Comfy-Org/MiniMax-H3-Image `
   diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors `
@@ -292,6 +312,11 @@ If the `hf` command is not installed: `pip install -U "huggingface_hub[cli]"`. T
 | Missing ffmpeg / playback shows no duration | Click **Install / repair** on the top notice bar to install ffmpeg automatically, or download it manually from https://www.gyan.dev/ffmpeg/builds/ and place it in `<installation folder>\bin` |
 | Missing text encoder | In the corresponding feature's **Model configuration**, select the text encoder file (a Qwen3-VL 32B encoder is required; smaller encoders need a Plato Key, which the plugin does not currently substitute) |
 | Missing VAE | In the corresponding feature's **Model configuration**, select the VAE file directly; no flat copying is needed |
+| EverWorld-Omni reports that Tela 0.6.2 or newer is required | Upgrade Tela to 0.6.2 or newer; the plugin targets that version, and the Omni engine does not start when its version check fails |
+| EverWorld-Omni prompt format does not match the inputs | Use AI expand / Format prompt to switch formats automatically from the inputs; no references use the H3 three-section format, references only use six sections, and a first frame + references use the Director single paragraph |
+| EverWorld-Omni configuration check says it is not an EverWorld-Omni main model | Select `everworld_omni_1.0_turbo_pruned_int8_convrot.safetensors` from `EverWorld/EverWorld-Omni-1.0-ComfyUI`; do not use an FL2VA, Ref2VA, or H3-Image main model, and do not stack Turbo LoRAs |
+| The first EverWorld-Omni job reports `0.00 GiB headroom` / fails to read a reference asset | The plugin runs a 5-frame text-only warm-up after starting the Omni engine; wait until the engine is ready before submitting. If it still fails, check the Compose2VA host-RAM warm-up lines under **More → Engine log** and confirm the Tela version |
+| EverWorld-Omni prompt tags are easy to confuse | The first frame is anchored as video frame 0 and must not be called `<Picture 1>`; reference images start at `<Picture 1>`, reference videos use `<Video N>`, and reference audio uses `<Audio N>`; Tela appends keyframes after the reference images when numbering them |
 | Image generation error / model fails to load | If you are using an ordinary ComfyUI NVFP4 H3-Image main model, Tela does not support it; switch to a Tela-supported version listed in [MODELS.md](MODELS.md) (INT8 / INT4 / NVFP4) |
 | NVFP4 fails to start | NVFP4 is supported only on Blackwell (RTX 50 series / RTX PRO 6000 / GB10); on RTX 30/40, use INT8 or INT4 and make sure the main model and text encoder match |
 | Engine starts slowly | Loading weights for the first time takes 30–120 seconds; check **More → Engine log** to confirm progress |
