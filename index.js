@@ -48,6 +48,10 @@ import {
 } from './storyboard-harness.js'
 
 const runOnce = promisify(execFile)
+const IS_WIN = process.platform === 'win32'
+const TELA_BIN_NAME = IS_WIN ? 'tela.exe' : 'tela'
+const FFMPEG_BIN_NAME = IS_WIN ? 'ffmpeg.exe' : 'ffmpeg'
+const FFPROBE_BIN_NAME = IS_WIN ? 'ffprobe.exe' : 'ffprobe'
 
 export const name = 'dsh-tela'
 
@@ -74,8 +78,8 @@ const TELA_DOWNLOAD_MIRRORS = [
   'https://ghproxy.net/',
 ]
 const TELA_DOWNLOAD_CHUNKS = 24
-let FFPROBE = process.env.TELA_FFPROBE || 'ffprobe.exe'
-let FFMPEG = process.env.TELA_FFMPEG || 'ffmpeg.exe'
+let FFPROBE = process.env.TELA_FFPROBE || FFPROBE_BIN_NAME
+let FFMPEG = process.env.TELA_FFMPEG || FFMPEG_BIN_NAME
 let INDEX_FILE = process.env.TELA_WORKBENCH_INDEX || ''
 const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url))
 
@@ -102,7 +106,12 @@ function applyProfileDirs() {
   const exe = detection.exe || TELA_EXE
   const installBase = exe ? path.dirname(path.dirname(exe)) : ''
   const dir = profileDir()
-  const base = installBase || (dir ? path.join(dir, 'tela-workbench') : '')
+  // On Windows the working folders live beside the chosen install (same drive).
+  // On Linux installs usually sit in /usr/local, so keep mutable state in the
+  // profile directory instead of trying to write next to a system binary.
+  const base = IS_WIN
+    ? (installBase || (dir ? path.join(dir, 'tela-workbench') : ''))
+    : (dir ? path.join(dir, 'tela-workbench') : (installBase || ''))
   if (!base) return
   if (!process.env.TELA_WORKBENCH_CACHE) CACHE_DIR = path.join(base, 'cache')
   if (!process.env.TELA_WORKBENCH_SPILL) SPILL_DIR = path.join(CACHE_DIR, 'spill')
@@ -118,6 +127,16 @@ function firstExisting(candidates) {
   return ''
 }
 
+function whichSync(name) {
+  if (!name) return ''
+  for (const dir of String(process.env.PATH || '').split(path.delimiter)) {
+    if (!dir) continue
+    const candidate = path.join(dir, name)
+    if (existsSync(candidate)) return candidate
+  }
+  return ''
+}
+
 
 // Find an H3 text encoder inside model roots (ComfyUI keeps them in nested
 // folders, which tela does not scan itself).
@@ -125,7 +144,9 @@ async function findTextEncoderFile() {
   const roots = [paths.models, paths.comfy].filter(Boolean)
   for (const root of roots) {
     const files = []
-    await walkSafetensors(path.join(root, 'text_encoders'), files)
+    for (const sub of ['text_encoders', 'clip']) {
+      await walkSafetensors(path.join(root, sub), files)
+    }
     for (const file of files) {
       const name = path.basename(file).toLowerCase()
       if (!/qwen3vl_32b/i.test(name)) continue
@@ -151,7 +172,9 @@ async function refreshPaths() {
   // the user picked (e.g. D:\Tela\model). ~/.tela/models is only the fallback
   // when tela itself has not been located yet.
   const installRoot = detection.exe ? path.dirname(path.dirname(detection.exe)) : ''
-  const defaultModelDir = installRoot ? path.join(installRoot, 'model') : path.join(os.homedir(), '.tela', 'models')
+  const defaultModelDir = IS_WIN && installRoot
+    ? path.join(installRoot, 'model')
+    : path.join(os.homedir(), '.tela', 'models')
   paths.models = detection.exe
     ? (config.modelsDir
       || (process.env.TELA_MODELS && existsSync(process.env.TELA_MODELS) ? process.env.TELA_MODELS : '')
@@ -275,21 +298,48 @@ async function sampleSystem() {
     ramFreeMB: Math.round(os.freemem() / 1048576),
     vramTotalMB: null, vramUsedMB: null, gpuUtil: null, gpuTempC: null, gpuName: '',
   }
-  try {
-    const { stdout } = await runOnce('nvidia-smi.exe', [
+  const readNvidia = async (command) => {
+    const { stdout } = await runOnce(command, [
       '--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,name',
       '--format=csv,noheader,nounits',
     ], { timeout: 5000 })
     const first = String(stdout).trim().split(/\r?\n/)[0] || ''
     const parts = first.split(',').map((part) => part.trim())
-    if (parts.length >= 4) {
-      value.gpuUtil = Number(parts[0])
-      value.gpuTempC = Number(parts[1])
-      value.vramUsedMB = Number(parts[2])
-      value.vramTotalMB = Number(parts[3])
-      value.gpuName = parts.slice(4).join(', ')
+    if (parts.length < 4) return false
+    value.gpuUtil = Number(parts[0])
+    value.gpuTempC = Number(parts[1])
+    value.vramUsedMB = Number(parts[2])
+    value.vramTotalMB = Number(parts[3])
+    value.gpuName = parts.slice(4).join(', ')
+    return true
+  }
+  if (IS_WIN) {
+    try { await readNvidia('nvidia-smi.exe') } catch { /* no NVIDIA driver: RAM only */ }
+  } else {
+    let sampled = false
+    try { sampled = await readNvidia('nvidia-smi') } catch { /* no NVIDIA tool */ }
+    if (!sampled) {
+      for (const command of ['/opt/rocm/bin/amd-smi', 'amd-smi']) {
+        try {
+          const { stdout } = await runOnce(command, ['metric', '--json'], { timeout: 5000 })
+          const data = JSON.parse(stdout)
+          const gpu = Array.isArray(data.gpu_data) ? data.gpu_data[0] : null
+          if (!gpu) continue
+          const metric = (item) => {
+            const raw = item && typeof item === 'object' ? item.value : item
+            const number = Number(raw)
+            return Number.isFinite(number) ? number : null
+          }
+          value.gpuUtil = metric(gpu.usage && gpu.usage.gfx_activity)
+          value.gpuTempC = metric(gpu.temperature && gpu.temperature.edge)
+          value.vramUsedMB = metric(gpu.mem_usage && gpu.mem_usage.used_vram)
+          value.vramTotalMB = metric(gpu.mem_usage && gpu.mem_usage.total_vram)
+          value.gpuName = 'AMD GPU ' + (gpu.gpu ?? 0)
+          break
+        } catch { /* try the next telemetry tool */ }
+      }
     }
-  } catch { /* no NVIDIA driver or no nvidia-smi: RAM only */ }
+  }
   sysCache = { at: Date.now(), value }
   return value
 }
@@ -423,7 +473,47 @@ function childEnv(extraEnv) {
 
 // Kill whatever is listening on our port. Windows has no parent-child kill here:
 // an engine left behind by a previous DSH process has no handle to call.
+async function linuxListenerPids(port) {
+  const hexPort = Number(port).toString(16).toUpperCase().padStart(4, '0')
+  const inodes = new Set()
+  for (const file of ['/proc/net/tcp', '/proc/net/tcp6']) {
+    let text = ''
+    try { text = await fsp.readFile(file, 'utf8') } catch { continue }
+    for (const line of text.split('\n').slice(1)) {
+      const cols = line.trim().split(/\s+/)
+      if (cols.length < 10) continue
+      const local = cols[1] || ''
+      const state = cols[3] || ''
+      const inode = cols[9]
+      if (state !== '0A') continue
+      if (local.split(':')[1] !== hexPort) continue
+      if (inode && inode !== '0') inodes.add(inode)
+    }
+  }
+  if (!inodes.size) return []
+  let entries = []
+  try { entries = await fsp.readdir('/proc') } catch { return null }
+  const pids = new Set()
+  for (const name of entries) {
+    if (!/^\d+$/.test(name)) continue
+    const fdDir = '/proc/' + name + '/fd'
+    let fds = []
+    try { fds = await fsp.readdir(fdDir) } catch { continue }
+    for (const fd of fds) {
+      let target = ''
+      try { target = await fsp.readlink(path.join(fdDir, fd)) } catch { continue }
+      const match = /^socket:\[(\d+)\]$/.exec(target)
+      if (match && inodes.has(match[1])) {
+        pids.add(name)
+        break
+      }
+    }
+  }
+  return [...pids]
+}
+
 async function listenerPids(port) {
+  if (!IS_WIN) return await linuxListenerPids(port)
   try {
     const { stdout } = await runOnce('netstat.exe', ['-ano', '-p', 'TCP'], { timeout: 15000 })
     const pids = new Set()
@@ -442,7 +532,11 @@ async function listenerPids(port) {
 async function killByPort(port) {
   const pids = (await listenerPids(port)) || []
   for (const pid of pids) {
-    await runOnce('taskkill.exe', ['/PID', pid, '/F'], { timeout: 10000 }).catch(() => undefined)
+    if (IS_WIN) {
+      await runOnce('taskkill.exe', ['/PID', pid, '/F'], { timeout: 10000 }).catch(() => undefined)
+    } else {
+      try { process.kill(Number(pid), 'SIGKILL') } catch { /* already gone */ }
+    }
   }
   return pids
 }
@@ -2306,6 +2400,16 @@ async function rememberUpscaleRun(state) {
 
 async function telaPidStatus(pid) {
   if (!pid) return false
+  if (!IS_WIN) {
+    try {
+      const comm = (await fsp.readFile('/proc/' + pid + '/comm', 'utf8')).trim()
+      if (/^tela\b/i.test(comm)) return true
+      const exe = await fsp.readlink('/proc/' + pid + '/exe').catch(() => '')
+      return path.basename(exe).toLowerCase() === 'tela'
+    } catch {
+      return existsSync('/proc/' + pid) ? null : false
+    }
+  }
   try {
     const { stdout } = await runOnce('tasklist.exe', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { timeout: 10000 })
     return /^"tela\.exe"/im.test(String(stdout).trim())
@@ -2855,7 +2959,7 @@ async function enqueueUpscalesUnlocked({ sources, prompt, refs }) {
   // A render adopted from the previous Host still owns the GPU.
   const orphan = [...upscales.values()].find((record) => record.status === 'orphan')
   if (orphan) {
-    const error = new Error('上次会话的超分进程仍在运行，等它结束再开始（或到任务管理器结束 tela.exe）')
+    const error = new Error('上次会话的超分进程仍在运行，等它结束再开始（或手动结束 ' + TELA_BIN_NAME + '）')
     error.status = 409
     throw error
   }
@@ -3938,17 +4042,26 @@ function parseVersion(stdout) {
   return match ? match[1] : String(stdout).trim()
 }
 
-const COMMON_BIN_DIRS = [
-  path.join(process.env.LOCALAPPDATA || '', 'DeepSeekHarness', 'tela'),
-  path.join(process.env.LOCALAPPDATA || '', 'DeepSeekHarness', 'tela', 'bin'),
-  path.join(process.env.LOCALAPPDATA || '', 'tela', 'bin'),
-  path.join(os.homedir(), '.tela', 'bin'),
-  path.join(os.homedir(), 'tela', 'bin'),
-]
+const COMMON_BIN_DIRS = IS_WIN
+  ? [
+      path.join(process.env.LOCALAPPDATA || '', 'DeepSeekHarness', 'tela'),
+      path.join(process.env.LOCALAPPDATA || '', 'DeepSeekHarness', 'tela', 'bin'),
+      path.join(process.env.LOCALAPPDATA || '', 'tela', 'bin'),
+      path.join(os.homedir(), '.tela', 'bin'),
+      path.join(os.homedir(), 'tela', 'bin'),
+    ]
+  : [
+      path.join(os.homedir(), '.tela', 'bin'),
+      path.join(os.homedir(), 'tela', 'bin'),
+      path.join(os.homedir(), '.local', 'bin'),
+      '/usr/local/bin',
+    ]
 
 async function whereIsTela() {
   try {
-    const { stdout } = await runOnce('where.exe', ['tela'], { timeout: 5000, env: bareEnv() })
+    const { stdout } = IS_WIN
+      ? await runOnce('where.exe', ['tela'], { timeout: 5000, env: bareEnv() })
+      : await runOnce('sh', ['-c', 'command -v tela'], { timeout: 5000, env: bareEnv() })
     const first = String(stdout).split(/\r?\n/).map((line) => line.trim()).filter(Boolean)[0]
     return first || ''
   } catch {
@@ -3987,7 +4100,7 @@ async function detectTela() {
   }
   push(config.exe, 'saved')
   push(await whereIsTela(), 'path')
-  for (const dir of COMMON_BIN_DIRS) push(path.join(dir, 'tela.exe'), 'common')
+  for (const dir of COMMON_BIN_DIRS) push(path.join(dir, TELA_BIN_NAME), 'common')
   push(TELA_EXE, 'default')
 
   const found = []
@@ -4003,7 +4116,7 @@ async function detectTela() {
   if (!found.length) {
     detection = {
       exe: '', version: '', source: '', doctor: null, candidates: [], checkedAt: Date.now(),
-      error: '没有找到 tela.exe',
+      error: '没有找到 ' + TELA_BIN_NAME,
     }
     diag('detect tela: not found')
     return detection
@@ -4166,14 +4279,16 @@ async function pluginUpdateInfo() {
 function syncToolPaths() {
   const dir = detection.exe ? path.dirname(detection.exe) : ''
   if (!dir) return
-  if (!process.env.TELA_FFMPEG) {
-    const found = firstExisting([path.join(dir, 'ffmpeg.exe'), path.join(dir, '..', 'bin', 'ffmpeg.exe')])
-    if (found) FFMPEG = found
+  const resolveTool = (current, envValue, binName) => {
+    if (path.isAbsolute(current) && existsSync(current)) return current
+    if (!envValue) {
+      const found = firstExisting([path.join(dir, binName), path.join(dir, '..', 'bin', binName)])
+      if (found) return found
+    }
+    return whichSync(current) || whichSync(binName) || current
   }
-  if (!process.env.TELA_FFPROBE) {
-    const found = firstExisting([path.join(dir, 'ffprobe.exe'), path.join(dir, '..', 'bin', 'ffprobe.exe')])
-    if (found) FFPROBE = found
-  }
+  FFMPEG = resolveTool(FFMPEG, process.env.TELA_FFMPEG, FFMPEG_BIN_NAME)
+  FFPROBE = resolveTool(FFPROBE, process.env.TELA_FFPROBE, FFPROBE_BIN_NAME)
 }
 
 // The model the panel will hand a prompt to, read fresh each time.
@@ -5019,6 +5134,15 @@ async function walkSafetensors(dir, out, depth = 0, limit = 1200) {
     if (out.length >= limit) return
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) await walkSafetensors(full, out, depth + 1, limit)
+    else if (entry.isSymbolicLink()) {
+      // Models linked from a shared store (e.g. ComfyUI diffusion_models -> llama-models)
+      // are real files too; Dirent reports the link itself, so stat (follows the link)
+      // decides. Broken links and symlinked directories are skipped.
+      try {
+        const stats = await fsp.stat(full)
+        if (stats.isFile() && /\.safetensors$/i.test(entry.name)) out.push(full)
+      } catch { /* broken link */ }
+    }
     else if (entry.isFile() && /\.safetensors$/i.test(entry.name)) out.push(full)
   }
 }
@@ -6740,7 +6864,7 @@ async function scanModelCandidates() {
     }
         const subdirs = {
           checkpoint: ['diffusion_models'],
-          textEncoder: ['text_encoders'],
+          textEncoder: ['text_encoders', 'clip'],
           videoVae: ['vae'],
           audioVae: ['vae'],
           imageVae: ['vae'],
@@ -7058,6 +7182,16 @@ function makeConfigPreflightError(pageId, version, validation) {
 // ---------------------------------------------------------------------------
 
 async function pickFolder(description = '选择文件夹') {
+  if (!IS_WIN) {
+    try {
+      const { stdout } = await runOnce('zenity', [
+        '--file-selection', '--directory', '--title=' + String(description || '选择文件夹'),
+      ], { timeout: 300000 })
+      return String(stdout || '').trim()
+    } catch {
+      return ''
+    }
+  }
   const safeDescription = String(description || '选择文件夹').replace(/'/g, "''")
   const script = [
     'Add-Type -AssemblyName System.Windows.Forms',
@@ -7169,7 +7303,7 @@ function delay(ms) {
 }
 
 function spawnCurlPart(url, start, end, out) {
-  return spawn('curl.exe', [
+  return spawn(IS_WIN ? 'curl.exe' : 'curl', [
     '-sS', '-L', '--fail', '--retry', '3', '--retry-delay', '2',
     '--connect-timeout', '15', '--speed-limit', '1000', '--speed-time', '60',
     '--max-time', '600',
@@ -7346,6 +7480,18 @@ async function installFfmpeg() {
   if (ffmpegInstall.running) throw Object.assign(new Error('正在安装 ffmpeg，请稍等'), { status: 409 })
   const exe = detection.exe || TELA_EXE
   if (!exe) throw Object.assign(new Error('请先安装 tela'), { status: 400 })
+  if (!IS_WIN) {
+    try {
+      await runOnce(FFMPEG, ['-version'], { timeout: 20000 })
+      await runOnce(FFPROBE, ['-version'], { timeout: 20000 })
+      ffmpegInstall.stage = '完成'
+      ffmpegInstall.percent = 100
+      ffmpegInstall.finishedAt = Date.now()
+      return { ok: true, dir: '', system: true }
+    } catch {
+      throw Object.assign(new Error('Linux 上请用系统包管理器安装 ffmpeg 和 ffprobe'), { status: 400 })
+    }
+  }
   const installBase = path.dirname(path.dirname(exe))
   const binDir = path.join(installBase, 'bin')
   const cacheDir = path.join(path.dirname(installBase), 'tela-install')
@@ -7478,12 +7624,18 @@ async function installTela(requestedDir) {
   const cuda = await detectCudaTag()
   const assets = release.assets || []
   const isWin = (asset) => /windows/i.test(asset.name) && /x86_64/i.test(asset.name) && /\.zip$/i.test(asset.name)
-  const asset = assets.find((item) => isWin(item) && item.name.toLowerCase().includes(cuda))
-    || assets.find((item) => isWin(item) && !/cu1\d\d/i.test(item.name))
-    || assets.find(isWin)
-  if (!asset) throw new Error('发布页里没有找到 Windows 的压缩包')
+  const isLinux = (asset) => /linux/i.test(asset.name) && /x86_64/i.test(asset.name) && /\.(?:tar\.gz|tgz)$/i.test(asset.name)
+  let asset
+  if (IS_WIN) {
+    asset = assets.find((item) => isWin(item) && item.name.toLowerCase().includes(cuda))
+      || assets.find((item) => isWin(item) && !/cu1\d\d/i.test(item.name))
+      || assets.find(isWin)
+  } else {
+    asset = assets.find((item) => isLinux(item) && !/cu1\d\d/i.test(item.name)) || assets.find(isLinux)
+  }
+  if (!asset) throw new Error(IS_WIN ? '发布页里没有找到 Windows 的压缩包' : '发布页里没有找到 Linux 的压缩包')
   const outDir = String(requestedDir || '').trim()
-  if (!outDir) throw Object.assign(new Error('请先选择安装目录（建议选空间大的盘，比如 D 盘）'), { status: 400 })
+  if (!outDir) throw Object.assign(new Error('请先选择安装目录' + (IS_WIN ? '（建议选空间大的盘，比如 D 盘）' : '')), { status: 400 })
   // Keep the download next to where the program goes, never on C just because
   // the default profile lives there.
   const installRoot = path.join(path.dirname(outDir), 'tela-install')
@@ -7568,15 +7720,20 @@ async function installTela(requestedDir) {
     telaInstall.percent = 100
     pushState(true)
     await fsp.mkdir(outDir, { recursive: true })
-    await runOnce('powershell.exe', ['-NoProfile', '-Command',
-      "Expand-Archive -LiteralPath '" + zipPath.replace(/'/g, "''") + "' -DestinationPath '" + outDir.replace(/'/g, "''") + "' -Force",
-    ], { timeout: 10 * 60 * 1000 })
+    if (IS_WIN) {
+      await runOnce('powershell.exe', ['-NoProfile', '-Command',
+        "Expand-Archive -LiteralPath '" + zipPath.replace(/'/g, "''") + "' -DestinationPath '" + outDir.replace(/'/g, "''") + "' -Force",
+      ], { timeout: 10 * 60 * 1000 })
+    } else {
+      await runOnce('tar', ['-xzf', zipPath, '-C', outDir], { timeout: 10 * 60 * 1000 })
+    }
     if (telaInstall.cancel) throw new Error('已取消')
     pushLog('[tela] extracted -> ' + outDir)
     telaInstall.stage = '验证中'
     pushState(true)
-    const exe = await findFileInTree(outDir, 'tela.exe')
-    if (!exe) throw new Error('压缩包里没有找到 tela.exe')
+    const exe = await findFileInTree(outDir, TELA_BIN_NAME)
+    if (!exe) throw new Error('压缩包里没有找到 ' + TELA_BIN_NAME)
+    if (!IS_WIN) await fsp.chmod(exe, 0o755).catch(() => undefined)
     const { stdout } = await runOnce(exe, ['--version'], { timeout: 20000 })
     const version = parseVersion(stdout)
     await writeConfig({ exe, installDir: outDir })
@@ -8185,7 +8342,7 @@ if (sub === '/model-config/save' && method === 'POST') {
     // GPU keeps working.
     if (record.status === 'orphan' || !record.child) {
       if (record.status === 'orphan') {
-        return sendJson(res, 409, { error: '这是上次会话遗留的进程，面板无法取消：请在任务管理器结束 tela.exe' })
+        return sendJson(res, 409, { error: '这是上次会话遗留的进程，面板无法取消：请手动结束 ' + TELA_BIN_NAME })
       }
     }
     if (record.child) {
@@ -8302,6 +8459,19 @@ if (sub === '/model-config/save' && method === 'POST') {
     }
     if (!startDir) startDir = await readLastPickDir()
     if (!startDir) startDir = kind === 'video' ? INPUT_DIR : (paths.models || MODEL_ROOT)
+    if (!IS_WIN) {
+      const args = ['--file-selection', '--title=选择文件']
+      if (kind === 'safetensors') args.push('--file-filter=*.safetensors')
+      if (startDir && existsSync(startDir)) args.push('--filename=' + path.join(startDir, path.sep))
+      try {
+        const { stdout } = await runOnce('zenity', args, { timeout: 300000 })
+        const picked = String(stdout || '').trim()
+        if (picked) await rememberLastPickDir(path.dirname(picked))
+        return sendJson(res, 200, { path: picked })
+      } catch {
+        return sendJson(res, 200, { path: '', error: 'Linux 下请直接填写路径，或安装 zenity 以启用文件选择对话框' })
+      }
+    }
     const escaped = (value) => String(value || '').replace(/'/g, "''")
     const script = [
       'Add-Type -AssemblyName System.Windows.Forms',
@@ -9109,8 +9279,12 @@ if (sub === '/model-config/save' && method === 'POST') {
     if (!target) return sendJson(res, 400, { error: 'missing path' })
     try {
       const info = await fsp.stat(target)
-      const args = info.isDirectory() ? [target] : ['/select,', target]
-      spawn('explorer.exe', args, { detached: true, stdio: 'ignore' }).unref()
+      if (IS_WIN) {
+        const args = info.isDirectory() ? [target] : ['/select,', target]
+        spawn('explorer.exe', args, { detached: true, stdio: 'ignore' }).unref()
+      } else {
+        spawn('xdg-open', [info.isDirectory() ? target : path.dirname(target)], { detached: true, stdio: 'ignore' }).unref()
+      }
       diag(`reveal ${target}`)
       return sendJson(res, 200, { ok: true })
     } catch (error) {
@@ -9120,7 +9294,11 @@ if (sub === '/model-config/save' && method === 'POST') {
         const folder = path.dirname(target)
         const info = await fsp.stat(folder)
         if (info.isDirectory()) {
-          spawn('explorer.exe', [folder], { detached: true, stdio: 'ignore' }).unref()
+          if (IS_WIN) {
+            spawn('explorer.exe', [folder], { detached: true, stdio: 'ignore' }).unref()
+          } else {
+            spawn('xdg-open', [folder], { detached: true, stdio: 'ignore' }).unref()
+          }
           diag(`reveal fallback ${folder} (missing ${target})`)
           return sendJson(res, 200, { ok: true, fallback: folder })
         }
