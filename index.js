@@ -5134,6 +5134,15 @@ async function walkSafetensors(dir, out, depth = 0, limit = 1200) {
     if (out.length >= limit) return
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) await walkSafetensors(full, out, depth + 1, limit)
+    else if (entry.isSymbolicLink()) {
+      // Models linked from a shared store (e.g. ComfyUI diffusion_models -> llama-models)
+      // are real files too; Dirent reports the link itself, so stat (follows the link)
+      // decides. Broken links and symlinked directories are skipped.
+      try {
+        const stats = await fsp.stat(full)
+        if (stats.isFile() && /\.safetensors$/i.test(entry.name)) out.push(full)
+      } catch { /* broken link */ }
+    }
     else if (entry.isFile() && /\.safetensors$/i.test(entry.name)) out.push(full)
   }
 }
