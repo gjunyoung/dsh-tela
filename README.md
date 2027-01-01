@@ -6,7 +6,7 @@ Unofficial Windows plugin for [DeepSeek Harness](https://github.com/deepseek-ai/
 
 English | [中文](#中文)
 
-Repository: <https://github.com/gjunyoung/dsh-tela> · Latest release: [v1.9.0](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.9.0) · npm: [dsh-tela](https://www.npmjs.com/package/dsh-tela)
+Repository: <https://github.com/gjunyoung/dsh-tela> · Latest release: [v1.10.0](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.10.0) · npm: [dsh-tela](https://www.npmjs.com/package/dsh-tela)
 
 ## Features
 
@@ -23,9 +23,10 @@ Repository: <https://github.com/gjunyoung/dsh-tela> · Latest release: [v1.9.0](
   - Tela multi-shot storyboards: choose **Storyboard · First/Last frame** or **Storyboard · Reference** from the **Mode** selector to edit each shot's prompt, duration, chain flag, first/last frames, references, seed, CFG, negative prompt, and RefMod. Submit the whole storyboard as one Tela job; Tela renders the shots in order, chains the previous shot's final frame by default, and concatenates one video. AI can write the entire Tela storyboard from an idea, and all prompts are fixed before rendering. Intermediate shot files are not kept separately. Storyboards require Tela 0.6.0 or newer
   - person replacement (Viggle Remake): a bounded AI prompt harness for the official MiniMax-H3 six-section prompt. Upload 1–4 reference images in any combination (no fixed face close-up / three-view pairing); write which person each image replaces, and the current vision-capable DSH chat model loads the selected fixed person-replacement skill plus your editable experience notes to write the sections, which the harness validates with at most one repair. The generated prompt stays editable; no tools are used; identity references work without pinned frames
   - scene replacement (Viggle Edit): pin target frames to their source frames when composition must be locked; unpinned images are references only, and the model chooses where they land
-  - draft video mode in each single-clip First/Last frame, Reference, and EverWorld-Omni card: tick **Draft video mode** and optionally enter **Early-stop step k**; the plugin runs pass 1 to step k and pauses, keeping its GPU slot, so you can inspect the pass-1 preview and choose **Continue pass 2** or cancel; pass 2 then continues from the same latent at the same resolution and saves the result directly. The shot's task row shows the status, pass, and **Early-stop handoff k/N** fact, with **Pass-1 preview**, **Continue pass 2**, and **Cancel** as appropriate; pass 1 also decodes a temporary preview video that can be opened from the task row. It is available for single-clip H3 standard, Pika H3, and EverWorld-Omni versions; Pi-H3 DWD, two-stage versions, and storyboards are not available, and it cannot be combined with custom long-video windows. The generation engine must be stopped, and while the handoff is queued, running, or waiting, engine start and new upscales are blocked. It requires a Tela build whose `render` command supports `--stop-after-step`, `--resume-step`, and `--stop-preview` (verified on Tela 0.6.0)
+  - draft video mode in each single-clip First/Last frame, Reference, and EverWorld-Omni card: tick **Draft video mode** and optionally enter **Early-stop step k**; the plugin runs pass 1 to step k and pauses, keeping its GPU slot, so you can inspect the pass-1 preview and choose **Continue pass 2** or cancel; pass 2 then continues from the same latent at the same resolution and saves the result directly. The shot's task row shows the status, pass, and **Early-stop handoff k/N** fact, with **Pass-1 preview**, **Continue pass 2**, and **Cancel** as appropriate; pass 1 also decodes a temporary preview video that can be opened from the task row. It is available for single-clip H3 standard, Pika H3, and EverWorld-Omni versions; Pi-H3 DWD, two-stage versions, and storyboards are not available, and it cannot be combined with custom long-video windows. If the serve engine is idle, submitting stops it automatically; if a generation, image, or upscale job is active, submission is refused until it finishes. While the handoff is queued, running, or waiting, engine start and new upscales are blocked. It requires a Tela build whose `render` command supports `--stop-after-step`, `--resume-step`, and `--stop-preview` (verified on Tela 0.6.0)
 - Audio controls: first/last-frame and storyboard jobs choose between generating audio and no audio and default to generating audio; reference jobs keep **自动** (reuse the guide video's audio when possible), forced original audio, generate, and no audio; person-replacement and scene-replacement jobs keep the guide video's original audio
 - Text-to-image and reference-image editing with H3-Image or Ideogram 4.6, plus canvas redraw with Ref2VA; results are saved in the image library
+- Image prompt styles: Text to image, Image edit, and Redraw share one **Style** library, while each mode remembers its own selected style. A selected style is sent only with image AI expansion as subordinate visual guidance; it never replaces the prompt box, templates, or the user's explicit content, reference/base-image constraints, edit scope, output language, or H3-Image rules. On first use, 30 sample styles across 6 categories are seeded once into the shared library with Chinese and English names/descriptions; they are ordinary styles that can be edited or deleted, and the Style menu groups them into two levels by category (plus a Custom group for user-created styles)
 - Enable the **DSH image gen/edit** switch at the top right of the Tela workbench, next to the VRAM / GPU controls, to expose `tela_generate_image` (using **文生图**) and `tela_edit_image` (using **图生图**); both image features must pass model validation
 - Viggle reference slots and result task lists use the same image-slot and job-row behavior as the first/last-frame page
 - Upscale existing clips with RelayVSR or SeedVR2; the model version includes the upscaler and its matched VAE, and the task list shows newest jobs first
@@ -44,6 +45,7 @@ Repository: <https://github.com/gjunyoung/dsh-tela> · Latest release: [v1.9.0](
 
 Full release notes and history are in [CHANGELOG.md](CHANGELOG.md).
 
+- **v1.10.0** — Image prompt styles: Text to image, Image edit, and Redraw share one Style library and seed 30 editable bilingual sample styles across 6 categories, and image AI expansion uses the selected style as subordinate visual guidance. Draft video mode now stops an idle serve engine on submission and refuses active work or a starting engine. FL2VA prompt expansion supports multiple shots without a single-shot preference.
 - **v1.9.0** — EverWorld-Omni Turbo: a new **EverWorld-Omni** mode with its own model configuration, all six official input forms (T2VA, I2VA, FL2VA, Ref2VA, Compose2VA, and Compose2VA voice), automatic prompt format and Expansion Skill selection, the official 6-step Turbo recipe, engine-start warm-up, and draft video mode/custom long-video windows. Same-resolution early-stop handoff is now labeled **Draft video mode**; Omni drafts keep their prompt across page switches, Omni video paste/drop targets a reference slot, reference slots support paste targeting, and image-edit empty slots are selectable. Omni requires Tela 0.6.2 or newer.
 - **v1.8.0** — Reworked workbench shell with Workbench/Videos/Images navigation, Mode/Model selectors, a compact More menu, studio-style library cards, refreshed reference and image-edit inputs, and same-resolution early-stop handoff, plus TaoMate-RefVSR 2K; image edit and Redraw avoid Tela 0.6.2's host-RAM reference guard by starting with codec preloading off, and engine restarts now wait for the old process to exit. Tela 0.6.2 is the documented version.
 - **v1.7.1** — DSH 0.4 compatibility: `engines.dsh` now accepts DSH `0.4.0-rc.1` while retaining 0.3 support, so the Tela sidebar entry and host tools load again after updating DSH.
@@ -104,7 +106,7 @@ Open **More → Model downloads** in the Tela workbench, or use [docs/MODELS.md]
    dsh plugin add dsh-tela
 
    # Or prebuilt GitHub Release package
-   dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.9.0/dsh-tela-1.9.0.tgz
+   dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.10.0/dsh-tela-1.10.0.tgz
 
    # Or install directly from the GitHub repository
    dsh plugin add github:gjunyoung/dsh-tela
@@ -151,7 +153,7 @@ The plugin exposes local routes under `/api/tela-workbench` on the DSH Web serve
 - tela and model licenses are separate from this plugin's license
 - Switching functions, versions, or model-content changes requires an engine restart (about 30 seconds); the panel shows when the running engine differs from the current function and switches automatically before the next generation when no job is running
 - Some operations (model validation, upscaling, engine start) can take a long time and depend on the local GPU and files
-- Draft video mode and TaoMate-RefVSR 2K use `tela render` CLI runs that need the generation engine stopped and exclusive use of the GPU. While a handoff is queued, running, or waiting for confirmation, engine start and new upscales are blocked; while an upscale is running, a handoff cannot start. Tela CLI has no per-step percentages in a pipe, so active early-stop passes show an indeterminate bar and pass text; after pass 1 the bar shows 50% while waiting for confirmation, and 100% on completion. Pass 1 also decodes a temporary preview (cache only, not a library item).
+- Draft video mode and TaoMate-RefVSR 2K use `tela render` CLI runs that need exclusive use of the GPU. Submitting draft video mode stops an idle serve engine automatically; if a generation, image, or upscale job is active, submission is refused until it finishes. TaoMate-RefVSR 2K still requires the serve engine to be stopped first. While a handoff is queued, running, or waiting for confirmation, engine start and new upscales are blocked; while an upscale is running, a handoff cannot start. Tela CLI has no per-step percentages in a pipe, so active early-stop passes show an indeterminate bar and pass text; after pass 1 the bar shows 50% while waiting for confirmation, and 100% on completion. Pass 1 also decodes a temporary preview (cache only, not a library item).
 - TaoMate-RefVSR 2K accepts video sources only, runs at a fixed ×2 scale, and has no per-job scale control or image-source support.
 - The **EverWorld-Omni** page supports all official input forms and selects the prompt format from the supplied inputs. Draft video mode and custom long-video windows follow the same rules as the First/Last frame and Reference pages (including their mutual exclusion), Omni versions do not accept LoRAs, and the first engine start after selecting an Omni version waits for a 5-frame text-only warm-up copy before accepting jobs.
 
@@ -170,7 +172,7 @@ This is an unofficial community integration. If you are unsure whether your use 
 
 > 本项目是社区作品，与 Sfumato AI / ScrapeGraphAI Inc. 没有关联，也未获得其赞助或背书。仓库不包含 tela 源码、tela 二进制或模型权重。
 
-最新发布：[v1.9.0](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.9.0) · npm：[dsh-tela](https://www.npmjs.com/package/dsh-tela)
+最新发布：[v1.10.0](https://github.com/gjunyoung/dsh-tela/releases/tag/v1.10.0) · npm：[dsh-tela](https://www.npmjs.com/package/dsh-tela)
 
 ### 功能
 
@@ -182,9 +184,10 @@ This is an unofficial community integration. If you are unsure whether your use 
 - 模型配置页顶部可扫描 Tela 模型目录，并可添加 ComfyUI 的 `models` 目录后「重新扫描」；每个模型文件有候选下拉、路径输入框和「选择文件」按钮，扫描只提供候选，不会自动选中或保存
 - 「文生图」和「图生图」使用各自独立的模型版本页（主模型可选 H3-Image 或 Ideogram 4.6），LoRA 分开配置；H3-Image 图生图可以另配视频 VAE 来编码参考图。旧的合并图片配置会自动一次性拆分，不提供「从文生图复制」按钮；全新安装不会预建空的模型版本
 - 生成首尾帧、参考图、Tela 分镜剧本、人物替换和场景替换视频；人物替换支持由 harness 驱动的 AI 读图：放 1–4 张参考图（不要求固定分组或脸部特写/三视图配对），在「目标与参考图映射」中写清每张参考图对应哪个人，模型读取固定 skill 和可编辑补充经验后自己写官方 MiniMax-H3 六段式，harness 校验并最多修复一次（模型不调用工具，需要支持图片输入的模型）；人物替换参考图可不钉帧，场景替换目标帧建议钉帧
-- 草稿-视频模式：首尾帧 / 参考图 / EverWorld-Omni 每个片段卡片内可勾选「草稿-视频模式」并可选填「早停步数 k」；第 1 段跑到第 k 步后暂停并继续占用显卡，此时可以查看第 1 段预览，再点「继续第 2 段」或取消；第 2 段从同一 latent 续跑剩余步数，结果直接保存到视频库。片段的任务行会显示状态、阶段和「早停接力 k/N」，并按情况提供「第 1 段预览」「继续第 2 段」和「取消」；第 1 段还会解码一个临时预览视频，可在任务行打开。支持首尾帧、参考图和 EverWorld-Omni 的单段版本（H3 标准 / Pika H3 / EverWorld-Omni），不兼容 Pi-H3 DWD、二采和分镜剧本，并且不能和自定义长视频分窗同时开启；需要先停止生成引擎，且排队、运行或等待确认时不能启动引擎或开始超分。需要 `tela render` 支持 `--stop-after-step`、`--resume-step` 和 `--stop-preview`（已在 Tela 0.6.0 上确认）
+- 草稿-视频模式：首尾帧 / 参考图 / EverWorld-Omni 每个片段卡片内可勾选「草稿-视频模式」并可选填「早停步数 k」；第 1 段跑到第 k 步后暂停并继续占用显卡，此时可以查看第 1 段预览，再点「继续第 2 段」或取消；第 2 段从同一 latent 续跑剩余步数，结果直接保存到视频库。片段的任务行会显示状态、阶段和「早停接力 k/N」，并按情况提供「第 1 段预览」「继续第 2 段」和「取消」；第 1 段还会解码一个临时预览视频，可在任务行打开。支持首尾帧、参考图和 EverWorld-Omni 的单段版本（H3 标准 / Pika H3 / EverWorld-Omni），不兼容 Pi-H3 DWD、二采和分镜剧本，并且不能和自定义长视频分窗同时开启；提交时会自动停止空闲的生成引擎，有生成 / 图片 / 超分等任务正在运行时仍会拒绝；排队、运行或等待确认时不能启动引擎或开始超分。需要 `tela render` 支持 `--stop-after-step`、`--resume-step` 和 `--stop-preview`（已在 Tela 0.6.0 上确认）
 - 分镜剧本：从「模式选择」中选择「分镜·首尾帧」或「分镜·参考图」，按 Tela Multi-Shot Storyboard 编辑整份 `shots`（每镜提示词、时长、chain、首帧/尾帧、参考素材、种子、CFG、负面提示词、RefMod）；一次提交，由 Tela 在同一个引擎上顺序渲染并自动接帧拼接成一条成片，中间镜头不单独保存。AI 可在提交前按 Tela 分镜和 H3 提示词要求写好整份分镜；AI 生成会替换当前镜头，并先确认。分镜需要 Tela 0.6.0 或更高版本
 - 文生图、参考图改图（H3-Image / Ideogram 4.6）和底图重绘：结果保存到图片库；参考图改图最多支持 16 张参考图
+- 图片页「画风」：文生图、图生图、重绘共用一份画风库，每个模式各自记住选中的画风；画风只在「AI 扩写」时作为从属视觉引导发送，不写入提示词框，也不改变模板或已生成图片；用户明确内容、参考图 / 底图约束、编辑范围、输出语言和 H3-Image 规则优先于画风。首次启用时向画风库一次性导入 6 个分类共 30 个中英双语示例画风；示例和自定义画风一样可以编辑、删除，画风菜单按二级分类展开（另有「自定义」分组）
 - Tela 工作台右上角（「刷新」左边）的「DSH 生图/改图」开关打开后，DSH 对话中提供 `tela_generate_image`（使用文生图）和 `tela_edit_image`（使用图生图）；两个图片模型功能都必须通过配置检查
 - 参考图页音频可选“自动 / 沿用参考视频原声 / 生成 / 无音频”；自动在只有一个带原声的参考视频且没有额外音频时沿用原声。参考图、参考视频画面、参考原声、额外音频都会显示引用标签；额外音频区默认收起，需要时再点“添加额外音频”。参考视频自带的声音和额外音频的编号关系会明确显示；写完提示词后可用“规范提示词”把口语化的素材引用改成正确标签，AI 扩写也使用同一份标签清单
 - 首尾帧的音频只有“生成音频 / 无音频”两个显式选项，默认生成音频（不再提供“自动”）；分镜剧本也只提供“生成音频 / 无音频”，人物替换 / 场景替换固定沿用引导视频原声
@@ -204,6 +207,7 @@ This is an unofficial community integration. If you are unsure whether your use 
 
 完整列表见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **v1.10.0** — 图片画风：文生图、图生图、重绘共用一份画风库，首次导入 6 类 30 个可编辑的中英双语示例画风；AI 扩写会把选中的画风作为从属视觉引导。草稿-视频模式提交时自动停止空闲引擎，有活动任务或引擎启动中时拒绝。FL2VA 提示词扩写支持多镜头，不再偏好单镜头。
 - **v1.9.0** — 新增 EverWorld-Omni Turbo：独立的「EverWorld-Omni」模式与模型配置，支持官方 6 种输入形态（T2VA、I2VA、FL2VA、Ref2VA、Compose2VA、Compose2VA voice），提示词格式和扩写 Skill 随输入自动选择，内置官方 6 步 Turbo 配方、引擎启动预热、草稿-视频模式和自定义长视频分窗；「同分辨率早停接力」更名为「草稿-视频模式」；Omni 提示词切换页面后不再丢失，Omni 粘贴/拖入参考视频会进入参考素材槽，参考图槽支持选中粘贴目标，图生图空槽也可选中。Omni 需要 Tela 0.6.2 以上。
 - **v1.8.0** — 重构工作台外壳：「工作台 / 视频库 / 图片库」导航、「模式选择 / 模型选择」、精简「更多」菜单、工作室风格的视频库和图片库卡片、参考图和图生图参考输入整理，以及同分辨率早停接力和 TaoMate-RefVSR 2K；图生图和重绘以关闭 codec 预加载启动以避开 Tela 0.6.2 的主机内存参考图检查，重启引擎时会等待旧进程退出。文档适配 Tela 0.6.2。
 - **v1.7.1** — DSH 0.4 兼容：`engines.dsh` 现在同时接受 DSH `0.4.0-rc.1` 并保留 0.3 支持，更新 DSH 后 Tela 侧边栏入口和 Host 工具重新加载。
@@ -248,7 +252,7 @@ This is an unofficial community integration. If you are unsure whether your use 
    - GitHub Release 安装包：
 
      ```powershell
-     dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.9.0/dsh-tela-1.9.0.tgz
+     dsh plugin add https://github.com/gjunyoung/dsh-tela/releases/download/v1.10.0/dsh-tela-1.10.0.tgz
      ```
 
    - 或直接安装 GitHub 仓库：
@@ -285,9 +289,11 @@ The plugin source is plain JavaScript for the DSH Host and Client:
 - `client.js` — Client plugin (DSH panel, slots, forms, video library)
 - `storyboard-harness.js` — Tela storyboard JSON parsing and validation plus Expansion-Skill section filtering
 - `prompt-format.js` — layout-only First/Last frame timeline formatting
+- `prompt-rules.js` — shared H3 shot and timing rules for prompt expansion and format prompts
+- `image-style.js` — shared image-prompt style guidance appended only to image AI expansion
 - `window-options.js` — Tela window-option builder for First/Last frame, Reference, and EverWorld-Omni long clips
 - `compose2va.js` — EverWorld-Omni constants, the Tela version gate, input-form prompt selection, and Director prompt helpers
-- `early-stop.js` — draft video mode page support and total-step planning shared by the host and tests
+- `early-stop.js` — draft video mode page support, total-step planning, and idle-engine disposition shared by the host and tests
 - `locale/` — DSH plugin-manager metadata
 - `docs/` — detailed documentation (English in `docs/en/`, Chinese in `docs/`)
 
@@ -298,8 +304,10 @@ node --check index.js
 node --check client.js
 node --check storyboard-harness.js
 node --check prompt-format.js
+node --check prompt-rules.js
+node --check image-style.js
 node --check window-options.js
 node --check compose2va.js
 node --check early-stop.js
-node --test test/storyboard-harness.test.mjs test/storyboard-style.test.mjs test/prompt-format.test.mjs test/window-options.test.mjs test/compose2va.test.mjs test/early-stop.test.mjs
+node --test test/storyboard-harness.test.mjs test/storyboard-style.test.mjs test/prompt-format.test.mjs test/window-options.test.mjs test/compose2va.test.mjs test/early-stop.test.mjs test/image-style.test.mjs test/prompt-rules.test.mjs
 ```

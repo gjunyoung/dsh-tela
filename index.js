@@ -28,7 +28,10 @@ import {
 } from './remake-harness.js'
 import { formatFl2vaTimeline } from './prompt-format.js'
 import { buildWindowOptionList } from './window-options.js'
+import { imageStylePromptRule } from './image-style.js'
+import { promptShotRules } from './prompt-rules.js'
 import {
+  earlyStopEngineDisposition,
   earlyStopPageSupported,
   earlyStopPlanFor,
   earlyStopUsesReferenceAudio,
@@ -3262,11 +3265,6 @@ async function submitEarlyStopJob(input) {
       error.status = 400
       throw error
     }
-    if (engine.child || engine.adopted || engineStartPending > 0) {
-      const error = new Error('引擎正在运行，早停接力需要独占显存：请先停止引擎')
-      error.status = 409
-      throw error
-    }
     if (upscalesBusy()) {
       const error = new Error('当前有超分任务正在使用显卡，等它完成后再提交早停接力')
       error.status = 409
@@ -3353,11 +3351,6 @@ async function submitEarlyStopJob(input) {
     const seed = seedChoice.seed
     const pins = String(input.pins || '').trim()
 
-    if (engine.child || engine.adopted || engineStartPending > 0) {
-      const error = new Error('引擎正在运行，早停接力需要独占显存：请先停止引擎')
-      error.status = 409
-      throw error
-    }
     if (upscalesBusy()) {
       const error = new Error('当前有超分任务正在使用显卡，等它完成后再提交早停接力')
       error.status = 409
@@ -3377,6 +3370,39 @@ async function submitEarlyStopJob(input) {
       const error = new Error('当前有生成任务正在运行，等它完成后再提交早停接力')
       error.status = 409
       throw error
+    }
+    const engineAction = earlyStopEngineDisposition({
+      live: Boolean(engine.child || engine.adopted),
+      starting: engineStartPending > 0,
+      activeWork: hasActiveWork({ ignoreEarlyStopLaunch: true }),
+    })
+    if (engineAction === 'busy') {
+      const error = new Error('当前有生成、图片、超分或早停任务正在使用显卡，等它完成后再提交草稿-视频模式')
+      error.status = 409
+      throw error
+    }
+    if (engineAction === 'starting') {
+      const error = new Error('引擎正在启动，请稍候再提交草稿-视频模式')
+      error.status = 409
+      throw error
+    }
+    if (engineAction === 'stop') {
+      diag('early-stop auto-stopping serve engine before submit')
+      await stopEngine()
+      const afterStop = earlyStopEngineDisposition({
+        live: Boolean(engine.child || engine.adopted),
+        starting: engineStartPending > 0,
+        activeWork: hasActiveWork({ ignoreEarlyStopLaunch: true }),
+      })
+      if (afterStop !== 'proceed') {
+        const error = new Error(afterStop === 'busy'
+          ? '当前有生成、图片、超分或早停任务正在使用显卡，等它完成后再提交草稿-视频模式'
+          : (afterStop === 'starting'
+            ? '引擎正在启动，请稍候再提交草稿-视频模式'
+            : '生成引擎还没有停止，请稍后重试草稿-视频模式'))
+        error.status = 409
+        throw error
+      }
     }
 
     const name = String(input.name || '').trim()
@@ -4409,21 +4435,6 @@ function promptOfficialRules(pipeline) {
   return lines
 }
 
-function promptShotRules(pipeline) {
-  const lines = []
-  if (pipeline === 'fl2va') {
-    lines.push('- FL2VA generally favors a single continuous shot. Use multiple shots only when the user explicitly asks for them or when their story or idea explicitly describes cuts or shot changes; in that case label every shot with [Shot N]. When a last-frame reference is provided, it must be reached by the final [Shot N] at the end of the clip.')
-  } else {
-    lines.push('- You may use one or more shots.')
-  }
-  lines.push(
-    '- [Shot 1] has no timestamp.',
-    '- For each later shot, start it with [Shot N] At MM:SS.mmm, ... (for example, [Shot 2] At 00:03.500, ...). Cut times must increase strictly and stay inside the clip duration.',
-    '- Use only [Shot N] labels for shot changes; do not invent other shot labels.',
-  )
-  return lines
-}
-
 function promptDialogueRule() {
   return '- Keep dialogue, narration/voice-over, lyrics, signage, captions, and other visible on-screen text in the native language requested or implied by the user and source; preserve quoted wording and punctuation verbatim. For spoken lines, use H3 dialogue tags such as (S1) says <d>[Chinese] ...</d> and keep speaker IDs stable. Do not translate these native-language lines into English.'
 }
@@ -4575,7 +4586,7 @@ function promptSystem(kind, seconds, withImages, pipeline) {
     'You write prompts for the MiniMax-H3 video model (tela). The user gives a rough idea, often in Chinese and often only a few words.',
     'Rewrite it into ONE English prompt in exactly this structure, and return nothing else — no preamble, no markdown fence:',
     '',
-    'integrated_multimodal_description: [Shot 1] <one continuous shot: framing, lens, lighting, subject, camera movement>',
+    'integrated_multimodal_description: [Shot 1] <opening shot: framing, lens, lighting, subject, camera movement>',
     '  0.00–A.AA s: <beats>',
     '  A.AA–B.BB s: <beats>',
     '  B.BB–' + end + ' s: <beats>',
@@ -4586,7 +4597,6 @@ function promptSystem(kind, seconds, withImages, pipeline) {
     '',
     'Rules:',
     '- Time ranges start at 0.00 and end exactly at ' + end + ' s, with no gaps and no overlaps; use 2 or 3 beat ranges.',
-    '- One continuous shot, no cuts, and no shot label other than [Shot 1].',
     '- Concrete, filmable detail: subject, action, environment, light, colour, lens.',
   ].concat(rules).join('\n')
 }
@@ -7014,7 +7024,7 @@ async function duplicateModelVersion(pageId, versionId) {
   return result
 }
 
-function hasActiveWork() {
+function hasActiveWork({ ignoreEarlyStopLaunch = false } = {}) {
   const jobRunning = [...jobs.values()].some((job) => {
     const state = job.snapshot && job.snapshot.status
     return state !== 'completed' && state !== 'failed'
@@ -7022,7 +7032,8 @@ function hasActiveWork() {
   const upscaleRunning = upscaleQueue.length > 0
     || [...upscales.values()].some((item) => item.status === 'running' || item.status === 'orphan')
   return jobRunning || upscaleRunning
-    || upscaleLaunchPending > 0 || earlyStopLaunchPending > 0
+    || upscaleLaunchPending > 0
+    || (!ignoreEarlyStopLaunch && earlyStopLaunchPending > 0)
     || earlyStopQueue.length > 0 || imageWork > 0
 }
 
@@ -7924,6 +7935,21 @@ if (sub === '/model-config/save' && method === 'POST') {
     const wantsEarlyStop = body.earlyStopEnabled === true || body.earlyStopEnabled === 'true'
     if (wantsEarlyStop) {
       try {
+        const engineAction = earlyStopEngineDisposition({
+          live: Boolean(engine.child || engine.adopted),
+          starting: engineStartPending > 0,
+          activeWork: hasActiveWork(),
+        })
+        if (engineAction === 'busy') {
+          const error = new Error('当前有生成、图片、超分或早停任务正在使用显卡，等它完成后再提交草稿-视频模式')
+          error.status = 409
+          throw error
+        }
+        if (engineAction === 'starting') {
+          const error = new Error('引擎正在启动，请稍候再提交草稿-视频模式')
+          error.status = 409
+          throw error
+        }
         const record = await submitEarlyStopJob(body)
         diag(`early-stop accepted id=${record.id}`)
         return sendJson(res, 200, record)
@@ -8627,11 +8653,12 @@ if (sub === '/model-config/save' && method === 'POST') {
             expandedRules: kind === 'format' ? [] : promptExpansionRuleStrings(promptProfile),
           })
         : (pipeline === 'image'
-          ? (redrawPrompt
+          ? ((redrawPrompt
               ? imageRedrawPromptSystem(promptLanguage)
               : (imageEditTask
                   ? imageEditPromptSystem(promptLanguage)
                   : imagePromptSystem(body.aspectRatio, promptLanguage)))
+            + imageStylePromptRule(body.style))
           : (kind === 'format'
             ? promptSystem('format', seconds, imagesSent > 0, pipeline)
             : expandPromptSystem(seconds, imagesSent > 0, pipeline, promptProfile))),

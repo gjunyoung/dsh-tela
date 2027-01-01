@@ -50,6 +50,16 @@ export function earlyStopUsesReferenceAudio(pageId) {
   return pageId === 'ref' || pageId === 'omni'
 }
 
+// Draft video mode runs render as a one-off CLI process. An idle serve engine
+// can be stopped automatically before submitting; an engine that is still
+// starting or a GPU job that is already running must not be interrupted.
+export function earlyStopEngineDisposition({ live = false, starting = false, activeWork = false } = {}) {
+  if (activeWork) return 'busy'
+  if (starting) return 'starting'
+  if (live) return 'stop'
+  return 'proceed'
+}
+
 export function earlyStopPlanFor(pageId, version) {
   const unsupported = { supported: false, totalSteps: 0 }
   if (!version || !earlyStopPageSupported(pageId)) return unsupported

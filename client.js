@@ -51,7 +51,7 @@ window.__ModuleLoader__.load({
     const PROMPT_FIXED_REQUIREMENTS = {
       fl: [
         'H3 字段名与顺序：integrated_multimodal_description → overall_soundscape → non_diegetic_music。',
-        'FL2VA 官方指南一般偏好单镜头；用户明确要求，或故事/整体想法明确写了切镜头、镜头切换时，会使用多镜头并写 [Shot N]。若提供尾帧，尾帧必须在最后一个 [Shot N] 的结尾到达。',
+        'FL2VA 可以使用一个或多个镜头；若提供尾帧，尾帧必须在最后一个 [Shot N] 的结尾到达。',
         '镜头标签和时间记法固定：[Shot 1] 无时间戳；后续用 [Shot N] At MM:SS.mmm, ...；切点严格递增并留在片长内。',
         '标准 H3 的 rewrite sections 用英文；对白、歌词、画面可见文字保留原文，不翻译；对白使用 (S1) says <d>[语言] ...</d> 形式。',
         '每个镜头写清构图、主体、环境、动作、摄影机、声音和参考内容出现位置；避免情节概述、未定义参考标签和时长不匹配。',
@@ -425,7 +425,7 @@ window.__ModuleLoader__.load({
       "按步数调度需要填写步数，且必须是 1 到 2147483647 的整数。": "Step-based scheduling requires a step count, and it must be an integer from 1 to 2147483647.",
       "按步数生成": "Generate by steps",
       "按功能管理扩写 Skill；H3 固定结构不变，其余可选和额外要求由你调整。": "Manage Expansion Skills by feature; the fixed H3 structure stays unchanged, while the remaining optional and extra requirements are yours to adjust.",
-      "按官方标准：字段、结构、标签、时间记法和原文保留规则不可修改，所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），标准 Skill FL2VA 偏好单镜头；自定义 Skill 可以调整内容、风格和镜头偏好，但不能改变正文语言。": "According to the official standard: fields, structure, tags, time notation, and source-preservation rules cannot be changed. For every video mode, expanded prompt prose is fixed to English (quoted narration, dialogue, signage, on-screen text, and other native-language content stays verbatim), and the standard Skill prefers a single shot for FL2VA. Custom Skills can adjust content, style, and shot preference, but cannot change the prose language.",
+      "按官方标准：字段、结构、标签、时间记法和原文保留规则不可修改，所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留）；自定义 Skill 可以调整内容、风格和镜头偏好，但不能改变正文语言。": "According to the official standard: fields, structure, tags, time notation, and source-preservation rules cannot be changed. For every video mode, expanded prompt prose is fixed to English (quoted narration, dialogue, signage, on-screen text, and other native-language content stays verbatim). Custom Skills can adjust content, style, and shot preference, but cannot change the prose language.",
       "把 skill 的方法要求整理后粘贴在这里…": "Paste the skill's method requirements here after organizing them…",
       "把当前版本设为功能正在使用的版本": "Set the current version as the active version for this feature",
       "把视频或图片拖到这里加入列表": "Drag videos or images here to add them to the list",
@@ -1188,7 +1188,7 @@ window.__ModuleLoader__.load({
       "enabled 必须是 true 或 false": "enabled must be true or false",
       "facefix 需要先绘制遮罩": "facefix requires a drawn mask first",
       "ffmpeg（手动下载）": "ffmpeg (manual download)",
-      "FL2VA 官方指南一般偏好单镜头；用户明确要求，或故事/整体想法明确写了切镜头、镜头切换时，会使用多镜头并写 [Shot N]。若提供尾帧，尾帧必须在最后一个 [Shot N] 的结尾到达。": "The official FL2VA guide generally prefers a single shot; multiple shots are used with [Shot N] when the user explicitly requests it or the story/overall idea explicitly calls for cuts or shot changes. If an end frame is provided, it must arrive at the end of the last [Shot N].",
+      "FL2VA 可以使用一个或多个镜头；若提供尾帧，尾帧必须在最后一个 [Shot N] 的结尾到达。": "FL2VA may use one or more shots; if an end frame is provided, it must arrive at the end of the final [Shot N].",
       "H3 固定要求（官方 h3-prompt-writing）": "Fixed H3 requirements (official h3-prompt-writing)",
       "H3 六段式字段名与顺序：subject_definitions → summary → retention_analysis → detailed_description → overall_soundscape → non_diegetic_music。": "H3 six-section field names and order: subject_definitions → summary → retention_analysis → detailed_description → overall_soundscape → non_diegetic_music.",
       "H3 字段名与顺序：integrated_multimodal_description → overall_soundscape → non_diegetic_music。": "H3 field names and order: integrated_multimodal_description → overall_soundscape → non_diegetic_music.",
@@ -1301,6 +1301,9 @@ window.__ModuleLoader__.load({
       '当前模型版本的总步数无效，请先在模型配置里填写调度方案和步数或 Sigma': 'The total step count is invalid; set the schedule and steps (or Sigma) in the model configuration first',
       '同一模型和采样器在第 k 步早停，再从同一 latent 续跑剩余步数；分辨率不变。第一段完成后会暂停等待你确认，再运行第 2 段；结果直接保存到视频库。': 'Stops the same model and sampler at step k, then resumes the remaining steps from the same latent at the same resolution. Pass 1 pauses for your confirmation before pass 2 runs; the result is saved directly to the Video library.',
       '引擎正在运行；早停接力使用命令行，需要独占显存，请先停止生成引擎': 'The engine is running; early-stop handoff uses the command line and needs exclusive VRAM. Stop the generation engine first',
+      '当前有生成、图片、超分或早停任务正在使用显卡，等它完成后再提交草稿-视频模式': 'A generation, image, upscale, or early-stop job is using the GPU; wait for it to finish before submitting draft video mode',
+      '引擎正在启动，请稍候再提交草稿-视频模式': 'The engine is starting; wait until it is ready before submitting draft video mode',
+      '生成引擎还没有停止，请稍后重试草稿-视频模式': 'The generation engine has not stopped yet; try submitting draft video mode again shortly',
       '引擎已停止，可以提交早停接力': 'Engine stopped; you can submit the early-stop handoff',
       '早停接力需要独占显存，请先停止生成引擎': 'Early-stop handoff needs exclusive VRAM; stop the generation engine first',
       '先停止生成引擎，再提交早停接力': 'Stop the generation engine before submitting early-stop handoff',
@@ -1545,6 +1548,260 @@ const STORYBOARD_KEY = 'tela-workbench.storyboard.v1'
 const IMAGE_KEY = 'tela-workbench.image.v1'
 const IMAGE_RESULTS_KEY = 'tela-workbench.image-results.v1'
 const IMAGE_PROMPT_SETTINGS_KEY = 'tela-workbench.image-prompt-settings.v1'
+const IMAGE_PROMPT_STYLES_KEY = 'tela-workbench.image-prompt-styles.v1'
+const IMAGE_STYLE_TEXT_MAX = 2000
+const IMAGE_STYLE_SEEDED_KEY = 'tela-workbench.image-prompt-styles-seeded.v1'
+const IMAGE_STYLE_CATEGORIES = [
+  { id: 'photo', label: '摄影与写实', labelEn: 'Photography & Realism' },
+  { id: 'illustration', label: '插画与绘画', labelEn: 'Illustration & Painting' },
+  { id: 'anime', label: '动漫与漫画', labelEn: 'Anime & Comics' },
+  { id: 'render', label: '3D 与数字渲染', labelEn: '3D & Digital Render' },
+  { id: 'eastern', label: '东方与传统', labelEn: 'Eastern & Traditional' },
+  { id: 'graphic', label: '平面与风格化', labelEn: 'Graphic & Stylized' },
+]
+const IMAGE_STYLE_CATEGORY_IDS = new Set(IMAGE_STYLE_CATEGORIES.map((item) => item.id))
+const IMAGE_STYLE_PRESETS = [
+  {
+    id: 'sample-photo-documentary',
+    category: 'photo',
+    name: '纪实抓拍',
+    nameEn: "Documentary Snapshot",
+    text: '自然光、手持抓拍、真实街景与人物、轻微运动模糊与自然噪声、真实肤色和粗糙材质、35mm 纪实照片质感。',
+    textEn: "Natural light, handheld snapshot, real street or everyday setting, slight motion blur and natural noise, authentic skin tones and rough textures, 35mm documentary photograph.",
+  },
+  {
+    id: 'sample-photo-film-portrait',
+    category: 'photo',
+    name: '胶片人像',
+    nameEn: "Analog Film Portrait",
+    text: '柔和窗光、细颗粒、低饱和暖色、浅景深、自然皮肤纹理、轻微暗角、老胶片色调。',
+    textEn: "Soft window light, fine grain, muted warm colours, shallow depth of field, natural skin texture, subtle vignette and aged film tones.",
+  },
+  {
+    id: 'sample-photo-studio-portrait',
+    category: 'photo',
+    name: '棚拍人像',
+    nameEn: "Studio Portrait",
+    text: '无缝纯色背景、柔光箱或侧逆光、清晰面部结构、细腻皮肤纹理、85mm 中焦压缩、干净棚拍质感。',
+    textEn: "Seamless solid backdrop, softbox or rim light, clear facial structure, fine skin texture, 85mm mid-telephoto compression, clean studio portrait.",
+  },
+  {
+    id: 'sample-photo-product-still-life',
+    category: 'photo',
+    name: '产品静物',
+    nameEn: "Product Still Life",
+    text: '无缝背景、受控硬光与柔光、清晰材质高光、接触阴影与倒影、微距细节、静物摄影质感。',
+    textEn: "Seamless background, controlled hard and soft light, crisp material highlights, contact shadows and reflections, macro detail, still-life product photography.",
+  },
+  {
+    id: 'sample-photo-long-exposure-landscape',
+    category: 'photo',
+    name: '长曝光风光',
+    nameEn: "Long-exposure Landscape",
+    text: '三脚架长曝光、水面或云层呈流动雾状、低饱和冷色、广角构图、清晰前景与远山层次。',
+    textEn: "Tripod long exposure, water or clouds turning into smooth mist, muted cool colours, wide-angle composition, crisp foreground and layered distant mountains.",
+  },
+  {
+    id: 'sample-illustration-watercolor',
+    category: 'illustration',
+    name: '水彩晕染',
+    nameEn: "Watercolor Wash",
+    text: '透明水彩层叠、湿画法边缘自然晕染、纸纹与留白、柔和自然色、手绘水彩质感。',
+    textEn: "Layered transparent watercolour, wet-on-wet bleeding edges, paper grain and reserved whites, soft natural colours, hand-painted watercolour texture.",
+  },
+  {
+    id: 'sample-illustration-impasto-oil',
+    category: 'illustration',
+    name: '油画厚涂',
+    nameEn: "Impasto Oil",
+    text: '明显笔触与厚重颜料堆叠、强烈明暗、饱和但克制的色彩、画布纹理、厚涂油画质感。',
+    textEn: "Visible brushstrokes and thick paint layering, strong light and shadow, rich but restrained colours, canvas texture, impasto oil-painting finish.",
+  },
+  {
+    id: 'sample-illustration-pencil-sketch',
+    category: 'illustration',
+    name: '铅笔素描',
+    nameEn: "Pencil Sketch",
+    text: '细密铅笔排线、明暗过渡、纸张颗粒、单色灰调、速写本素描质感。',
+    textEn: "Fine pencil cross-hatching, gradual tonal transitions, paper grain, monochrome grey scale, sketchbook pencil drawing.",
+  },
+  {
+    id: 'sample-illustration-storybook',
+    category: 'illustration',
+    name: '绘本插画',
+    nameEn: "Storybook Illustration",
+    text: '柔和色块、圆润造型、纸张肌理、温暖平光、手绘儿童绘本质感。',
+    textEn: "Soft colour blocks, rounded shapes, paper texture, warm even light, hand-drawn children's storybook illustration.",
+  },
+  {
+    id: 'sample-illustration-woodcut',
+    category: 'illustration',
+    name: '木刻版画',
+    nameEn: "Woodcut Print",
+    text: '粗犷刀刻线条、黑白强对比、有限套色、纸面压印肌理、手工木刻版画质感。',
+    textEn: "Bold knife-carved lines, strong black-and-white contrast, limited flat colours, pressed paper grain, handmade woodcut print.",
+  },
+  {
+    id: 'sample-anime-cel-shaded',
+    category: 'anime',
+    name: '日系赛璐璐',
+    nameEn: "Cel-shaded Anime",
+    text: '干净平涂色块、硬边两段阴影、细黑描线、明亮高光、赛璐璐动画质感。',
+    textEn: "Clean flat colour fills, hard two-step shadows, thin black outlines, bright highlights, cel-shaded animation finish.",
+  },
+  {
+    id: 'sample-anime-painterly',
+    category: 'anime',
+    name: '日系厚涂',
+    nameEn: "Painterly Anime",
+    text: '柔和笔触叠加、细腻渐变、清透高光与空气感光晕、皮肤和发丝带绘画质感。',
+    textEn: "Layered soft brushwork, fine gradients, luminous highlights and airy glow, painterly skin and hair detail.",
+  },
+  {
+    id: 'sample-anime-american-comic',
+    category: 'anime',
+    name: '美式漫画',
+    nameEn: "American Comic",
+    text: '粗黑轮廓线、强烈明暗、饱和原色、排线或网点阴影、动作漫画分镜感。',
+    textEn: "Heavy black outlines, dramatic contrast, saturated primary colours, hatching and halftone shadows, action-comic panel energy.",
+  },
+  {
+    id: 'sample-anime-screentone-manga',
+    category: 'anime',
+    name: '黑白网点漫画',
+    nameEn: "Screentone Manga",
+    text: '纯黑白线稿、网点渐变、清晰轮廓与速度线、漫画分镜质感。',
+    textEn: "Pure black-and-white line art, halftone gradients, crisp contours and speed lines, manga panel finish.",
+  },
+  {
+    id: 'sample-anime-chibi',
+    category: 'anime',
+    name: 'Q版卡通',
+    nameEn: "Chibi Cartoon",
+    text: '2–3 头身比例、圆润造型、简洁色块、柔和阴影、可爱卡通质感。',
+    textEn: "Two-to-three-head proportions, rounded shapes, simple colour blocks, soft shadows, cute chibi cartoon style.",
+  },
+  {
+    id: 'sample-render-photoreal-3d',
+    category: 'render',
+    name: '写实 3D 渲染',
+    nameEn: "Photoreal 3D Render",
+    text: '物理材质、真实反射与折射、柔和全局光照、景深、产品级 3D 渲染质感。',
+    textEn: "Physical materials, realistic reflections and refraction, soft global illumination, depth of field, product-grade 3D render.",
+  },
+  {
+    id: 'sample-render-stylized-3d',
+    category: 'render',
+    name: '卡通 3D',
+    nameEn: "Stylized 3D Cartoon",
+    text: '圆润简化造型、光滑大面积材质、柔和边缘光、明亮高饱和配色、风格化 3D 动画质感。',
+    textEn: "Rounded simplified forms, smooth broad surfaces, soft rim light, bright saturated colours, stylised 3D animation finish.",
+  },
+  {
+    id: 'sample-render-clay-stop-motion',
+    category: 'render',
+    name: '黏土定格',
+    nameEn: "Clay Stop-motion",
+    text: '手工黏土质感、指痕与不规则边缘、柔和棚灯、微缩布景、定格动画质感。',
+    textEn: "Handmade clay texture, fingerprints and uneven edges, soft studio light, miniature set, stop-motion animation finish.",
+  },
+  {
+    id: 'sample-render-isometric-low-poly',
+    category: 'render',
+    name: '等距低多边形',
+    nameEn: "Isometric Low-poly",
+    text: '等距视角、低多边形面片、干净几何色块、柔和投影、无透视变形的立体插画。',
+    textEn: "Isometric view, low-poly faceted surfaces, clean geometric colour blocks, soft shadows, orthographic 3D illustration.",
+  },
+  {
+    id: 'sample-render-miniature-diorama',
+    category: 'render',
+    name: '微缩模型',
+    nameEn: "Miniature Diorama",
+    text: '移轴景深、微缩场景、手工模型材质、暖色点光、桌面模型摄影质感。',
+    textEn: "Tilt-shift depth of field, miniature scene, handmade model materials, warm practical lights, tabletop diorama photography.",
+  },
+  {
+    id: 'sample-eastern-ink-wash',
+    category: 'eastern',
+    name: '水墨写意',
+    nameEn: "Ink Wash Painting",
+    text: '浓淡墨色、飞白笔触、宣纸纹理、大面积留白、写意水墨质感。',
+    textEn: "Dense and dilute ink tones, flying-white brushstrokes, rice-paper texture, large negative space, expressive ink-wash painting.",
+  },
+  {
+    id: 'sample-eastern-gongbi',
+    category: 'eastern',
+    name: '工笔重彩',
+    nameEn: "Gongbi Fine-brush",
+    text: '细密勾线、层层晕染、矿物颜料色、平整细腻、工笔重彩质感。',
+    textEn: "Fine outline drawing, layered washes, mineral pigment colours, even smooth finish, gongbi fine-brush painting.",
+  },
+  {
+    id: 'sample-eastern-ukiyoe',
+    category: 'eastern',
+    name: '浮世绘',
+    nameEn: "Ukiyo-e",
+    text: '木版套色、平涂色块、清晰黑色轮廓线、和纸纹理、平面化构图。',
+    textEn: "Woodblock colour plates, flat colour areas, crisp black outlines, washi paper texture, flattened composition.",
+  },
+  {
+    id: 'sample-eastern-baimiao',
+    category: 'eastern',
+    name: '白描',
+    nameEn: "Baimiao Line Drawing",
+    text: '纯墨线勾勒、线条粗细变化、无大面积设色、宣纸留白、传统白描质感。',
+    textEn: "Pure ink-line drawing, varied line weight, no large colour fills, rice-paper negative space, traditional baimiao finish.",
+  },
+  {
+    id: 'sample-eastern-mural',
+    category: 'eastern',
+    name: '壁画重彩',
+    nameEn: "Mural Painting",
+    text: '粗粝墙面肌理、矿物色层与斑驳剥落、平面化人物和纹样、暖褐底色、古壁画质感。',
+    textEn: "Rough wall texture, layered mineral colours with flaking patches, flattened figures and patterns, warm ochre ground, ancient mural finish.",
+  },
+  {
+    id: 'sample-graphic-minimal',
+    category: 'graphic',
+    name: '极简图形',
+    nameEn: "Minimal Graphic",
+    text: '大面积留白、几何色块、有限配色、干净边缘、平面化构图。',
+    textEn: "Generous white space, geometric colour blocks, limited palette, clean edges, flat graphic composition.",
+  },
+  {
+    id: 'sample-graphic-art-deco',
+    category: 'graphic',
+    name: '装饰艺术',
+    nameEn: "Art Deco",
+    text: '对称几何装饰、金属线条、深色与金色对比、流线型图案、装饰艺术风格。',
+    textEn: "Symmetrical geometric ornament, metallic linework, deep colours contrasted with gold, streamlined patterns, Art Deco style.",
+  },
+  {
+    id: 'sample-graphic-vintage-poster',
+    category: 'graphic',
+    name: '复古海报',
+    nameEn: "Vintage Poster",
+    text: '褪色纸张、粗颗粒、有限套色、醒目留白与版式、旧印刷海报肌理。',
+    textEn: "Faded paper, coarse grain, limited spot colours, bold negative space and typographic layout, aged print poster texture.",
+  },
+  {
+    id: 'sample-graphic-pixel-art',
+    category: 'graphic',
+    name: '像素艺术',
+    nameEn: "Pixel Art",
+    text: '低分辨率像素块、有限调色板、清晰锯齿边缘、复古游戏画面质感。',
+    textEn: "Low-resolution pixel blocks, limited palette, crisp stepped edges, retro game screen aesthetic.",
+  },
+  {
+    id: 'sample-graphic-cyberpunk-neon',
+    category: 'graphic',
+    name: '赛博朋克霓虹',
+    nameEn: "Cyberpunk Neon",
+    text: '雨夜霓虹灯、湿地面反射、高饱和品红与青色、密集招牌与电线、宽画幅暗部细节。',
+    textEn: "Rainy night neon signs, wet-ground reflections, saturated magenta and cyan, dense signage and cables, widescreen dark-scene detail.",
+  },
+]
 const IMAGE_EDIT_MAX_REFS = 16
 const readSceneDraft = () => {
   try { return JSON.parse(window.localStorage.getItem(SCENE_KEY)) || {} } catch { return {} }
@@ -1640,9 +1897,92 @@ const sanitizeImageTemplates = (input) => {
   }
   return rows
 }
+const newImageStyleId = () => 'sty-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7)
+const imageStyleNameFor = (style, english) => {
+  const zh = String(style && style.name || '').trim()
+  const en = String(style && style.nameEn || '').trim()
+  return english ? (en || zh) : (zh || en)
+}
+const imageStyleTextFor = (style, english) => {
+  const zh = String(style && style.text || '').trim()
+  const en = String(style && style.textEn || '').trim()
+  return english ? (en || zh) : (zh || en)
+}
+const imageStyleGroupList = (styles) => {
+  const rows = Array.isArray(styles) ? styles : []
+  const groups = IMAGE_STYLE_CATEGORIES.map((category) => ({
+    id: category.id,
+    label: category.label,
+    labelEn: category.labelEn,
+    styles: rows.filter((item) => item && item.category === category.id),
+  }))
+  const customStyles = rows.filter((item) => item && !IMAGE_STYLE_CATEGORY_IDS.has(item.category))
+  if (customStyles.length) {
+    groups.push({ id: 'custom', label: '自定义', labelEn: 'Custom', styles: customStyles })
+  }
+  return groups.filter((group) => group.styles.length)
+}
+const sanitizeImageStyles = (input) => {
+  if (!Array.isArray(input)) return []
+  const rows = []
+  const seen = new Set()
+  for (const item of input) {
+    if (!item || typeof item !== 'object') continue
+    const id = typeof item.id === 'string' && item.id ? item.id : newImageStyleId()
+    if (seen.has(id)) continue
+    const name = typeof item.name === 'string' ? item.name.trim().slice(0, 80) : ''
+    const nameEn = typeof item.nameEn === 'string' ? item.nameEn.trim().slice(0, 80) : ''
+    const text = typeof item.text === 'string' ? item.text.trim().slice(0, IMAGE_STYLE_TEXT_MAX) : ''
+    const textEn = typeof item.textEn === 'string' ? item.textEn.trim().slice(0, IMAGE_STYLE_TEXT_MAX) : ''
+    if (!name && !nameEn && !text && !textEn) continue
+    const category = typeof item.category === 'string' && IMAGE_STYLE_CATEGORY_IDS.has(item.category)
+      ? item.category
+      : ''
+    seen.add(id)
+    rows.push({ id, name, nameEn, text, textEn, category })
+  }
+  return rows
+}
+const readImagePromptStyles = () => {
+  try {
+    return sanitizeImageStyles(JSON.parse(window.localStorage.getItem(IMAGE_PROMPT_STYLES_KEY) || '[]'))
+  } catch { return [] }
+}
+const loadImagePromptStyles = () => {
+  const existing = readImagePromptStyles()
+  let seeded = false
+  try { seeded = window.localStorage.getItem(IMAGE_STYLE_SEEDED_KEY) === '1' } catch { /* storage blocked */ }
+  if (seeded) return existing
+  const names = new Set()
+  for (const item of existing) {
+    for (const value of [item.name, item.nameEn]) {
+      const normalized = String(value || '').trim().toLowerCase()
+      if (normalized) names.add(normalized)
+    }
+  }
+  const ids = new Set(existing.map((item) => item.id))
+  const additions = []
+  for (const preset of IMAGE_STYLE_PRESETS) {
+    if (ids.has(preset.id)) continue
+    const zh = String(preset.name || '').trim().toLowerCase()
+    const en = String(preset.nameEn || '').trim().toLowerCase()
+    if ((zh && names.has(zh)) || (en && names.has(en))) continue
+    additions.push(Object.assign({}, preset))
+    ids.add(preset.id)
+    if (zh) names.add(zh)
+    if (en) names.add(en)
+  }
+  const merged = sanitizeImageStyles(existing.concat(additions))
+  try {
+    window.localStorage.setItem(IMAGE_PROMPT_STYLES_KEY, JSON.stringify(merged))
+    window.localStorage.setItem(IMAGE_STYLE_SEEDED_KEY, '1')
+  } catch { /* storage blocked */ }
+  return merged
+}
 const readImagePromptSettings = () => {
   const fallbackLanguage = uiLang === 'en' ? 'en' : 'zh'
-  const blank = () => ({ language: fallbackLanguage, templates: [] })
+  const styleIds = new Set(readImagePromptStyles().map((item) => item.id))
+  const blank = () => ({ language: fallbackLanguage, templates: [], styleId: '' })
   const next = { text: blank(), edit: blank(), redraw: blank() }
   try {
     const raw = JSON.parse(window.localStorage.getItem(IMAGE_PROMPT_SETTINGS_KEY) || 'null')
@@ -1652,13 +1992,17 @@ const readImagePromptSettings = () => {
         if (!src || typeof src !== 'object') continue
         if (src.language === 'zh' || src.language === 'en') next[mode].language = src.language
         next[mode].templates = sanitizeImageTemplates(src.templates)
+        if (typeof src.styleId === 'string'
+          && (!src.styleId || styleIds.has(src.styleId))) {
+          next[mode].styleId = src.styleId
+        }
       }
     }
   } catch { /* use defaults */ }
   return next
 }
 const buildImageExpandInput = ({
-  mode, idea, promptLanguage, aspectRatio, canvas, refs, images, mask,
+  mode, idea, promptLanguage, aspectRatio, canvas, refs, images, mask, style,
 }) => {
   const input = {
     idea,
@@ -1666,6 +2010,8 @@ const buildImageExpandInput = ({
     pipeline: 'image',
     promptLanguage: promptLanguage === 'zh' ? 'zh' : 'en',
   }
+  const styleText = typeof style === 'string' ? style.trim().slice(0, IMAGE_STYLE_TEXT_MAX) : ''
+  if (styleText) input.style = styleText
   if (mode === 'redraw') {
     input.task = 'redraw'
     if (canvas) input.canvas = canvas
@@ -5055,7 +5401,7 @@ const normalizeRefSlots = (refs, limit) => {
         },
         h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } }, 'H3 固定要求（官方 h3-prompt-writing）'),
         h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.6 } },
-          '按官方标准：字段、结构、标签、时间记法和原文保留规则不可修改，所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留），标准 Skill FL2VA 偏好单镜头；自定义 Skill 可以调整内容、风格和镜头偏好，但不能改变正文语言。'),
+          '按官方标准：字段、结构、标签、时间记法和原文保留规则不可修改，所有视频模式的扩写正文固定为英文（旁白、对白、招牌、画面文字等原文保留）；自定义 Skill 可以调整内容、风格和镜头偏好，但不能改变正文语言。'),
         h('ul', {
           style: {
             margin: 0, paddingLeft: 18, display: 'grid', gap: 4,
@@ -5381,6 +5727,281 @@ const normalizeRefSlots = (refs, limit) => {
                     border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
                   },
                 }, '关闭')))))
+    }
+
+    function ImagePromptStyleModal({
+      styles, startNew, initialName, initialText, onClose, onChange,
+    }) {
+      const lang = useUiLang() === 'en'
+      const L = (zh, en) => (lang ? en : zh)
+      const list = Array.isArray(styles) ? styles : []
+      const groups = imageStyleGroupList(list)
+      const [view, setView] = React.useState(startNew ? 'edit' : 'list')
+      const [editingId, setEditingId] = React.useState('')
+      const [name, setName] = React.useState(initialName || '')
+      const [nameEn, setNameEn] = React.useState('')
+      const [text, setText] = React.useState(initialText || '')
+      const [textEn, setTextEn] = React.useState('')
+      const [error, setError] = React.useState('')
+      const [pendingDelete, setPendingDelete] = React.useState('')
+      React.useEffect(() => {
+        const onKey = (event) => { if (event.key === 'Escape') onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [onClose])
+      const inputStyle = {
+        width: '100%', boxSizing: 'border-box', padding: '7px 10px', borderRadius: 8,
+        fontSize: 12.5, color: c.text, background: 'var(--dsw-alias-bg-base)',
+        border: '1px solid ' + c.borderStrong, outline: 'none',
+      }
+      const smallButton = {
+        padding: '5px 9px', borderRadius: 7, fontSize: 11.5, cursor: 'pointer',
+        border: '1px solid ' + c.borderStrong, background: c.layer1, color: c.text,
+      }
+      const beginNew = () => {
+        setEditingId('')
+        setName('')
+        setNameEn('')
+        setText('')
+        setTextEn('')
+        setError('')
+        setPendingDelete('')
+        setView('edit')
+      }
+      const beginEdit = (item) => {
+        setEditingId(item.id)
+        setName(item.name || '')
+        setNameEn(item.nameEn || '')
+        setText(item.text || '')
+        setTextEn(item.textEn || '')
+        setError('')
+        setPendingDelete('')
+        setView('edit')
+      }
+      const backToList = () => {
+        setView('list')
+        setEditingId('')
+        setError('')
+        setPendingDelete('')
+      }
+      const saveStyle = () => {
+        const cleanName = name.trim()
+        const cleanNameEn = nameEn.trim()
+        const content = text.trim()
+        const contentEn = textEn.trim()
+        if (!cleanName && !cleanNameEn) { setError(L('请输入画风名称', 'Enter a style name')); return }
+        if (!content && !contentEn) { setError(L('请输入画风描述', 'Enter a style description')); return }
+        const takenNames = new Set()
+        for (const item of list) {
+          if (item.id === editingId) continue
+          for (const value of [item.name, item.nameEn]) {
+            const normalized = String(value || '').trim().toLowerCase()
+            if (normalized) takenNames.add(normalized)
+          }
+        }
+        if ([cleanName, cleanNameEn].filter(Boolean)
+          .some((value) => takenNames.has(value.toLowerCase()))) {
+          setError(L('画风名称已经存在', 'That style name already exists'))
+          return
+        }
+        const editingItem = editingId ? list.find((item) => item.id === editingId) : null
+        const saved = {
+          name: cleanName,
+          nameEn: cleanNameEn,
+          text: content,
+          textEn: contentEn,
+          category: editingItem ? (editingItem.category || '') : '',
+        }
+        const next = editingId
+          ? list.map((item) => (item.id === editingId
+            ? Object.assign({}, item, saved)
+            : item))
+          : list.concat([Object.assign({ id: newImageStyleId() }, saved)])
+        onChange(next)
+        backToList()
+      }
+      const removeStyle = (id) => {
+        if (pendingDelete !== id) {
+          setPendingDelete(id)
+          return
+        }
+        onChange(list.filter((item) => item.id !== id))
+        setPendingDelete('')
+      }
+      const styleRow = (item) => h('div', {
+        key: item.id,
+        style: {
+          display: 'grid', gap: 6, padding: '9px 10px', borderRadius: 10,
+          border: '1px solid ' + c.border, background: c.layer2,
+        },
+      },
+        h('div', {
+          title: imageStyleNameFor(item, lang),
+          style: {
+            fontSize: 12.5, fontWeight: 600, color: c.text, minWidth: 0,
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          },
+        }, imageStyleNameFor(item, lang) || L('未命名画风', 'Untitled style')),
+        h('div', {
+          title: imageStyleTextFor(item, lang),
+          style: {
+            fontSize: 11.5, color: c.text2, lineHeight: 1.6, whiteSpace: 'pre-wrap',
+            display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2,
+            overflow: 'hidden',
+          },
+        }, imageStyleTextFor(item, lang)),
+        h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } },
+          h('button', {
+            type: 'button', onClick: () => beginEdit(item),
+            style: smallButton,
+          }, L('编辑', 'Edit')),
+          h('button', {
+            type: 'button', onClick: () => removeStyle(item.id),
+            style: Object.assign({}, smallButton, {
+              color: pendingDelete === item.id ? c.error : c.text,
+              borderColor: pendingDelete === item.id ? c.error : c.borderStrong,
+            }),
+          }, pendingDelete === item.id ? L('确认删除', 'Confirm delete') : L('删除', 'Delete'))))
+      const title = view === 'edit'
+        ? (editingId ? L('编辑画风', 'Edit style') : L('新建画风', 'New style'))
+        : L('画风库', 'Style library')
+      return h('div', {
+        className: 'tw-panel-overlay',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': title,
+        style: {
+          background: 'rgba(0,0,0,0.55)', zIndex: 10001,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, cursor: 'default',
+        },
+        onClick: (event) => { if (event.target === event.currentTarget) onClose() },
+      },
+      h('div', {
+        className: 'tw-cfg-card tw-form',
+        style: { width: 'min(860px, 100%)' },
+        onClick: (event) => event.stopPropagation(),
+      },
+        h('div', { className: 'tw-cfg-head' },
+          h('div', { style: { minWidth: 0, flex: 1 } },
+            h('div', { className: 'tw-cfg-title' }, title),
+            h('div', { className: 'tw-cfg-subtitle' },
+              L('文生图 · 图生图 · 重绘共用', 'Shared by Text to image, Image edit, and Redraw'))),
+          h('button', {
+            type: 'button', className: 'tw-cfg-close', onClick: onClose, title: L('关闭', 'Close'),
+          }, '✕')),
+        h('div', { className: 'tw-cfg-body' },
+          view === 'edit'
+            ? h('div', { style: { display: 'grid', gap: 12 } },
+              h('div', {
+                style: {
+                  display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                  gap: 10,
+                },
+              },
+                h('div', { style: { display: 'grid', gap: 6 } },
+                  h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } },
+                    L('画风名称（中文）', 'Style name (Chinese)')),
+                  h('input', {
+                    value: name,
+                    maxLength: 80,
+                    onChange: (event) => setName(event.target.value),
+                    placeholder: '例如：写实棚拍',
+                    style: inputStyle,
+                  })),
+                h('div', { style: { display: 'grid', gap: 6 } },
+                  h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } },
+                    L('画风名称（English）', 'Style name (English)')),
+                  h('input', {
+                    value: nameEn,
+                    maxLength: 80,
+                    onChange: (event) => setNameEn(event.target.value),
+                    placeholder: 'e.g. Studio Portrait',
+                    style: inputStyle,
+                  }))),
+              h('div', {
+                style: {
+                  display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                  gap: 10,
+                },
+              },
+                h('div', { style: { display: 'grid', gap: 6 } },
+                  h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } },
+                    L('画风描述（中文）', 'Style description (Chinese)')),
+                  h('textarea', {
+                    value: text, rows: 8, spellCheck: false, maxLength: IMAGE_STYLE_TEXT_MAX,
+                    onChange: (event) => setText(event.target.value),
+                    placeholder: '写具体的光线、色彩、材质、镜头和质感，例如：自然皮肤纹理、柔和窗光、35mm 镜头、低对比度…',
+                    style: Object.assign({}, inputStyle, { lineHeight: 1.7, resize: 'vertical', minHeight: 170 }),
+                  })),
+                h('div', { style: { display: 'grid', gap: 6 } },
+                  h('div', { style: { fontSize: 12, fontWeight: 600, color: c.text } },
+                    L('画风描述（English）', 'Style description (English)')),
+                  h('textarea', {
+                    value: textEn, rows: 8, spellCheck: false, maxLength: IMAGE_STYLE_TEXT_MAX,
+                    onChange: (event) => setTextEn(event.target.value),
+                    placeholder: 'Describe concrete light, colour, material, lens, and texture, e.g. natural skin texture, soft window light, 35mm lens, low contrast…',
+                    style: Object.assign({}, inputStyle, { lineHeight: 1.7, resize: 'vertical', minHeight: 170 }),
+                  }))),
+              h('div', { style: { fontSize: 11.5, color: c.text2, lineHeight: 1.6 } },
+                L('中英文名称和描述分别保存；可以只填一种语言，另一种会自动作为后备显示。',
+                  'Chinese and English names and descriptions are stored separately; fill one language and the other is used as a fallback when empty.')),
+              error ? h('div', { style: { fontSize: 11.5, color: c.error } }, error) : null)
+            : h('div', { style: { display: 'grid', gap: 10 } },
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' } },
+                h('button', {
+                  type: 'button',
+                  onClick: beginNew,
+                  style: Object.assign({}, smallButton, {
+                    border: '1px solid transparent', background: c.brand,
+                    color: 'var(--dsw-alias-bg-base)', fontWeight: 600,
+                  }),
+                }, L('＋ 新建画风', '＋ New style'))),
+              !list.length
+                ? h('div', { style: { fontSize: 12, color: c.text2, lineHeight: 1.7 } },
+                  L('还没有画风。点上面的「新建画风」添加一组可复用的风格。',
+                    'No styles yet. Use New style above to add a reusable visual direction.'))
+                : h('div', { style: { display: 'grid', gap: 12 } },
+                  groups.map((group) => h('div', {
+                    key: group.id,
+                    style: { display: 'grid', gap: 8 },
+                  },
+                    h('div', {
+                      style: {
+                        fontSize: 11, fontWeight: 700, color: c.text2,
+                        letterSpacing: '.05em', textTransform: 'uppercase',
+                      },
+                    }, L(group.label, group.labelEn) + ' · ' + group.styles.length),
+                    group.styles.map((item) => styleRow(item))))))),
+        h('div', { className: 'tw-cfg-foot' },
+          h('span', { style: { fontSize: 11.5, color: error ? c.error : c.text2, flex: '1 1 260px' } },
+            view === 'edit'
+              ? (error || L('画风只作为 AI 扩写的参考；不会写入提示词框，也不会改变模板或已生成的图片。',
+                'A style only guides AI expansion; it is not written into the prompt box and does not change templates or generated images.'))
+              : L('画风库由文生图、图生图、重绘共用，清空草稿不会删除；示例画风也可以编辑或删除，删除后不会自动恢复。',
+                'The style library is shared by Text to image, Image edit, and Redraw, and Clear draft does not delete it; sample styles can be edited or deleted and are not restored automatically.')),
+          h('div', { style: { display: 'flex', gap: 8 } },
+            view === 'edit'
+              ? [
+                  h('button', {
+                    key: 'back', type: 'button', className: 'tw-btn tw-soft', onClick: backToList,
+                    style: { padding: '7px 14px', borderRadius: 8, fontSize: 12.5, color: c.text },
+                  }, L('返回', 'Back')),
+                  h('button', {
+                    key: 'save', type: 'button', onClick: saveStyle,
+                    style: {
+                      padding: '7px 14px', borderRadius: 8, fontSize: 12.5, cursor: 'pointer',
+                      border: '1px solid transparent', background: c.brand,
+                      color: 'var(--dsw-alias-bg-base)', fontWeight: 600,
+                    },
+                  }, L('保存画风', 'Save style')),
+                ]
+              : h('button', {
+                  type: 'button', onClick: onClose,
+                  style: {
+                    padding: '7px 14px', borderRadius: 8, fontSize: 12.5, cursor: 'pointer',
+                    border: '1px solid ' + c.borderStrong, background: c.layer2, color: c.text,
+                  },
+                }, L('关闭', 'Close'))))))
     }
 
     function MergeDialog({ paths, onMove, onRemove, onConfirm, onCancel }) {
@@ -9768,6 +10389,7 @@ const normalizeRefSlots = (refs, limit) => {
         className: 'tw-st-menu-item' + (opts.current ? ' is-current' : ''),
         disabled: Boolean(opts.disabled),
         title: opts.title,
+        style: opts.style,
         onClick: opts.disabled ? undefined : onClick,
       },
       h('span', { className: 'tw-st-menu-check' }, opts.current ? '✓' : ''),
@@ -9863,6 +10485,60 @@ const normalizeRefSlots = (refs, limit) => {
               }
             : undefined,
         }, typeof children === 'function' ? children(close) : children) : null)
+    }
+
+    function ImageStyleMenu({ styles, selectedStyleId, onSelect, onManage }) {
+      useUiLang()
+      const lang = uiLang === 'en'
+      const L = (zh, en) => (lang ? en : zh)
+      const groups = imageStyleGroupList(styles)
+      const [expanded, setExpanded] = React.useState(() => {
+        const selectedGroup = groups.find((group) => group.styles.some((item) => item.id === selectedStyleId))
+        return selectedGroup ? { [selectedGroup.id]: true } : {}
+      })
+      const toggleGroup = (id) => setExpanded((prev) => Object.assign({}, prev, { [id]: !prev[id] }))
+      return h(React.Fragment, null,
+        studioMenuRow(
+          'image-style-none',
+          L('无画风', 'No style'),
+          () => onSelect(''),
+          { current: !selectedStyleId },
+        ),
+        groups.length
+          ? groups.map((group) => {
+              const open = Boolean(expanded[group.id])
+              return h(React.Fragment, { key: group.id },
+                h('button', {
+                  type: 'button',
+                  className: 'tw-st-menu-item',
+                  'aria-expanded': open,
+                  onClick: () => toggleGroup(group.id),
+                },
+                  h('span', { className: 'tw-st-menu-check' }, open ? '▾' : '▸'),
+                  h('span', { className: 'tw-st-menu-name' }, L(group.label, group.labelEn)),
+                  h('span', { className: 'tw-st-menu-pill' }, String(group.styles.length))),
+                open ? group.styles.map((item) => studioMenuRow(
+                  'image-style-' + item.id,
+                  imageStyleNameFor(item, lang) || L('未命名画风', 'Untitled style'),
+                  () => onSelect(item.id),
+                  {
+                    current: selectedStyleId === item.id,
+                    disabled: !imageStyleTextFor(item, lang),
+                    title: imageStyleTextFor(item, lang)
+                      ? '' : L('这个画风没有描述', 'This style has no description'),
+                    style: { paddingLeft: 26 },
+                  },
+                )) : null)
+            })
+          : h('div', { key: 'image-style-empty', className: 'tw-st-menu-note' },
+              L('还没有画风', 'No styles yet')),
+        h('div', { key: 'image-style-sep', className: 'tw-st-menu-sep' }),
+        studioMenuRow(
+          'image-style-manage',
+          L('管理画风…', 'Manage styles…'),
+          onManage,
+        ),
+      )
     }
 
     function StudioFrameSlot({
@@ -10534,10 +11210,12 @@ const normalizeRefSlots = (refs, limit) => {
       const [imageEditPromptUndo, setImageEditPromptUndo] = React.useState('')
       const [imageRedrawPromptBusy, setImageRedrawPromptBusy] = React.useState(false)
       const [imageRedrawPromptUndo, setImageRedrawPromptUndo] = React.useState('')
+      const [imagePromptStyles, setImagePromptStyles] = React.useState(() => loadImagePromptStyles())
       const [imageTextPromptSettings, setImageTextPromptSettings] = React.useState(() => readImagePromptSettings().text)
       const [imageEditPromptSettings, setImageEditPromptSettings] = React.useState(() => readImagePromptSettings().edit)
       const [imageRedrawPromptSettings, setImageRedrawPromptSettings] = React.useState(() => readImagePromptSettings().redraw)
       const [imageTemplateManager, setImageTemplateManager] = React.useState(null)
+      const [imageStyleManager, setImageStyleManager] = React.useState(null)
       const [imageResults, setImageResults] = React.useState(() => readImageResults())
       const [storyForms, setStoryForms] = React.useState(() => {
         const fallback = { fl: freshStoryboardForm(), ref: freshStoryboardForm() }
@@ -10621,6 +11299,11 @@ const normalizeRefSlots = (refs, limit) => {
           }))
         } catch { /* storage blocked */ }
       }, [imageTextPromptSettings, imageEditPromptSettings, imageRedrawPromptSettings])
+      React.useEffect(() => {
+        try {
+          window.localStorage.setItem(IMAGE_PROMPT_STYLES_KEY, JSON.stringify(imagePromptStyles || []))
+        } catch { /* storage blocked */ }
+      }, [imagePromptStyles])
       // Result of the last ffmpeg tool, shown in place so it is not just a toast.
       const [remakeToolResult, setRemakeToolResult] = React.useState(null)
       // Live upload progress for the (possibly large) guide video.
@@ -10791,6 +11474,27 @@ const normalizeRefSlots = (refs, limit) => {
         if (mode === 'edit') apply(setImageEditPromptSettings)
         else if (mode === 'redraw') apply(setImageRedrawPromptSettings)
         else apply(setImageTextPromptSettings)
+      }
+      const updateImagePromptStyles = (styles) => {
+        const clean = sanitizeImageStyles(styles)
+        setImagePromptStyles(clean)
+        const ids = new Set(clean.map((item) => item.id))
+        const prune = (setter) => setter((prev) => (
+          prev && prev.styleId && !ids.has(prev.styleId)
+            ? Object.assign({}, prev, { styleId: '' })
+            : prev
+        ))
+        prune(setImageTextPromptSettings)
+        prune(setImageEditPromptSettings)
+        prune(setImageRedrawPromptSettings)
+      }
+      const openImageStyleManager = (options) => {
+        setImageStyleManager(Object.assign({
+          startNew: false,
+          initialName: '',
+          initialText: '',
+          stamp: Date.now() + Math.random(),
+        }, options || {}))
       }
       function imagePromptSettingsForMode(mode) {
         if (mode === 'edit') return imageEditPromptSettings
@@ -12411,10 +13115,11 @@ const normalizeRefSlots = (refs, limit) => {
         && job.status !== 'completed' && job.status !== 'failed')
       const activeEarlyStopJob = activeEarlyStopJobs.find((job) => job.status === 'in_progress')
         || activeEarlyStopJobs[0] || null
-      const workInProgress = Boolean(longPromptBusy
-        || jobs.some((job) => job.status !== 'completed' && job.status !== 'failed')
+      const activeGpuWorkNow = Boolean(
+        jobs.some((job) => job.status !== 'completed' && job.status !== 'failed')
         || imageBusyNow
         || upscalesActiveNow)
+      const workInProgress = Boolean(longPromptBusy || activeGpuWorkNow)
       const storyboardSectionStyle = {
         border: '1px solid ' + c.borderStrong, borderRadius: 12, background: c.layer1,
         boxShadow: '0 1px 3px rgba(0,0,0,0.07)', padding: 14, display: 'grid', gap: 10,
@@ -12840,17 +13545,20 @@ const normalizeRefSlots = (refs, limit) => {
                 : '早停步数 k 必须是 1 到 ' + (totalSteps - 1) + ' 的整数')
             }
           }
-          const busyNow = Boolean(engine && (engine.running
-            || engine.status === 'ready' || engine.status === 'starting'))
-          if (busyNow) {
-            throw new Error(uiLang === 'en'
-              ? 'Early-stop handoff needs exclusive VRAM; stop the engine before submitting'
-              : '早停接力需要独占显存，请先停止生成引擎')
-          }
           if (upscalesActiveNow) {
             throw new Error(uiLang === 'en'
               ? 'An upscale is using the GPU; wait for it to finish before submitting the early-stop handoff'
               : '当前有超分任务正在使用显卡，等它完成后再提交早停接力')
+          }
+          if (activeGpuWorkNow) {
+            throw new Error(uiLang === 'en'
+              ? 'A job is using the GPU; wait for it to finish before submitting the early-stop handoff'
+              : '当前有任务正在使用显卡，等它完成后再提交早停接力')
+          }
+          if (engine && engine.status === 'starting') {
+            throw new Error(uiLang === 'en'
+              ? 'The engine is starting; wait until it is ready before submitting the early-stop handoff'
+              : '引擎正在启动，请等启动完成后再提交早停接力')
           }
         }
         let latentSplit = shot.latentSplit || '4+2'
@@ -13519,14 +14227,17 @@ const normalizeRefSlots = (refs, limit) => {
                 'Model configuration is incomplete; finish it in Model configuration before submitting')
             }
           } else if (shot.earlyStopEnabled) {
-            if (engineBusyNow) {
+            if (activeGpuWorkNow) {
               submitTone = 'warn'
-              submitHint = L('早停接力需要独占显存，先停止引擎再提交',
-                'Early-stop handoff needs exclusive VRAM; stop the engine before submitting')
-            } else if (upscalesActiveNow) {
+              submitHint = L('当前有任务正在使用显卡，等它完成后再提交早停接力',
+                'A job is using the GPU; wait for it to finish before submitting the early-stop handoff')
+            } else if (engine && engine.status === 'starting') {
               submitTone = 'warn'
-              submitHint = L('有超分任务正在使用显卡，等它完成后再提交',
-                'An upscale is using the GPU; wait for it to finish before submitting')
+              submitHint = L('引擎正在启动，等启动完成后再提交早停接力',
+                'The engine is starting; wait until it is ready before submitting the early-stop handoff')
+            } else if (engineBusyNow) {
+              submitHint = L('提交时会自动停止引擎，再执行早停接力',
+                'Submitting stops the engine automatically before the early-stop handoff')
             } else {
               submitHint = L('提交后先运行第 1 段，在任务里预览并确认后再继续第 2 段成片',
                 'Submitting runs pass 1 first; preview it in this clip’s task row and confirm before pass 2 finishes the video')
@@ -13624,20 +14335,30 @@ const normalizeRefSlots = (refs, limit) => {
                 value: earlyStopStepValue,
                 onChange: (event) => patchShot(shot.id, { earlyStopStep: event.target.value }),
               }))) : null,
-            shot.earlyStopEnabled && engineBusyNow ? h('div', { className: 'tw-st-inline-warning' },
+            shot.earlyStopEnabled && activeGpuWorkNow ? h('div', { className: 'tw-st-inline-warning' },
               h('span', { className: 'tw-st-inline-warning-text' },
-                L('引擎正在运行，早停接力需要独占显存，请先停止引擎。',
-                  'The engine is running; early-stop handoff needs exclusive VRAM. Stop the engine first.')),
+                L('当前有生成、图片、超分或早停任务正在使用显卡，等它完成后再提交早停接力。',
+                  'A generation, image, upscale, or early-stop job is using the GPU; wait for it to finish before submitting the early-stop handoff.'))) : null,
+            shot.earlyStopEnabled && !activeGpuWorkNow && engineBusyNow
+              && engine && engine.status === 'starting' ? h('div', { className: 'tw-st-inline-warning' },
+              h('span', { className: 'tw-st-inline-warning-text' },
+                L('引擎正在启动；等启动完成后再提交早停接力，或先停止引擎。',
+                  'The engine is starting; wait until it is ready before submitting the early-stop handoff, or stop it first.')),
               h('button', {
                 type: 'button', className: 'tw-st-smallbtn is-primary',
                 onClick: studioStopEngineForDraft,
                 disabled: busy,
               }, L('停止引擎', 'Stop engine'))) : null,
-            shot.earlyStopEnabled && !engineBusyNow && upscalesActiveNow ? h('div', {
-              className: 'tw-st-inline-warning',
-            }, h('span', { className: 'tw-st-inline-warning-text' },
-              L('有超分任务正在使用显卡，等它完成后再提交早停接力。',
-                'An upscale is using the GPU; wait for it to finish before submitting the early-stop handoff.'))) : null
+            shot.earlyStopEnabled && !activeGpuWorkNow && engineBusyNow
+              && !(engine && engine.status === 'starting') ? h('div', { className: 'tw-st-inline-warning' },
+              h('span', { className: 'tw-st-inline-warning-text' },
+                L('引擎正在运行；提交时会自动停止引擎，然后执行早停接力（也可以先手动停止）。',
+                  'The engine is running; submitting stops it automatically before the early-stop handoff (or stop it manually first).')),
+              h('button', {
+                type: 'button', className: 'tw-st-smallbtn is-primary',
+                onClick: studioStopEngineForDraft,
+                disabled: busy,
+              }, L('停止引擎', 'Stop engine'))) : null
           )
           let studioWindowHint = ''
           let studioWindowWarn = false
@@ -15134,6 +15855,8 @@ const normalizeRefSlots = (refs, limit) => {
           : (isEdit ? setImageEditPromptSettings : setImageTextPromptSettings)
         const modeTemplates = Array.isArray(modePromptSettings.templates)
           ? modePromptSettings.templates : []
+        const sharedStyles = Array.isArray(imagePromptStyles) ? imagePromptStyles : []
+        const selectedStyle = sharedStyles.find((item) => item.id === modePromptSettings.styleId) || null
         const promptReady = Boolean(modePrompt.trim())
         const updateModePromptSettings = (patch) => {
           setModePromptSettings((prev) => Object.assign({}, prev, patch))
@@ -15349,6 +16072,9 @@ const normalizeRefSlots = (refs, limit) => {
               refs: imageRedrawRefs,
               images: editFilled,
               mask: imageRedrawMask,
+              style: selectedStyle
+                ? imageStyleTextFor(selectedStyle, modePromptSettings.language === 'en')
+                : '',
             })
             const out = await call('POST', '/prompt', promptInput)
             if (!out || typeof out.text !== 'string' || !out.text.trim()) {
@@ -15658,6 +16384,33 @@ const normalizeRefSlots = (refs, limit) => {
             },
           ),
         ])
+        const styleMenu = h(StudioMenu, {
+          triggerClass: 'tw-st-tool',
+          triggerLabel: L('画风', 'Style'),
+          triggerTitle: L('AI 扩写时参照的画风', 'Visual style to reference during AI prompt expansion'),
+          menuLabel: L('画风', 'Style'),
+          width: 300,
+          panelRef: panelRootRef,
+          trigger: (open) => [
+            h('span', { key: 'label' }, L('画风', 'Style')),
+            h('span', { key: 'value', className: 'tw-st-tool-value' },
+              selectedStyle
+                ? (imageStyleNameFor(selectedStyle, lang) || L('未命名画风', 'Untitled style'))
+                : L('无画风', 'No style')),
+            h(StudioChevron, { key: 'chev', open }),
+          ],
+        }, (close) => h(ImageStyleMenu, {
+          styles: imagePromptStyles,
+          selectedStyleId: modePromptSettings.styleId || '',
+          onSelect: (styleId) => {
+            updateModePromptSettings({ styleId })
+            close()
+          },
+          onManage: () => {
+            close()
+            openImageStyleManager({})
+          },
+        }))
         const languageMenu = h(StudioMenu, {
           triggerClass: 'tw-st-tool',
           triggerLabel: L('扩写语言', 'Expansion language'),
@@ -15705,6 +16458,7 @@ const normalizeRefSlots = (refs, limit) => {
           h('span', { className: 'tw-st-prompt-title' }, L('提示词', 'Prompt')),
           h('div', { className: 'tw-st-prompt-actions' },
             templateMenu,
+            styleMenu,
             imageExpandButton,
             languageMenu,
             imageUndoButton)),
@@ -18732,6 +19486,15 @@ const normalizeRefSlots = (refs, limit) => {
             onChange: (templates) => updateImagePromptTemplates(imageTemplateManager.mode, templates),
           })
         })() : null,
+        imageStyleManager ? h(ImagePromptStyleModal, {
+          key: String(imageStyleManager.stamp),
+          styles: imagePromptStyles,
+          startNew: imageStyleManager.startNew,
+          initialName: imageStyleManager.initialName,
+          initialText: imageStyleManager.initialText,
+          onClose: () => setImageStyleManager(null),
+          onChange: updateImagePromptStyles,
+        }) : null,
         preflight ? h(PreflightModal, {
           preflight,
           onClose: () => setPreflight(null),

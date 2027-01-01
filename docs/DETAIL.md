@@ -34,7 +34,7 @@
   - 参考图（Ref2VA）：最多 9 个参考图/视频 + 4 个额外音频；新镜头音频默认“自动”，只有一个带声音的参考视频且没有额外音频时沿用原声，否则生成音频；参考图、参考视频画面、参考原声、额外音频都显示引用标签；额外音频区默认收起，需要时点“添加额外音频”；参考视频自带的声音和额外音频按 Tela 顺序显示标签并明确提示编号关系
   - EverWorld-Omni（T2VA / I2VA / FL2VA / Ref2VA / Compose2VA）：独立功能 `omni`；上半部分为锚定的首帧/尾帧（都可选），下半部分为最多 9 个参考图/视频 + 4 个额外音频（都可选）。支持官方 6 种输入形态：T2VA（纯文本）、I2VA（仅首帧）、FL2VA（首尾帧）、Ref2VA（仅参考素材）、Compose2VA（关键帧 + 参考素材，含语音参考）；只有提示词必填。参考素材按 Tela 顺序显示标签，音频选项与参考图页相同（自动、沿用参考原声、生成、无音频）。页面不提供 LoRA；支持草稿-视频模式和自定义长视频分窗（与首尾帧 / 参考图相同规则，二者互斥）；模型配置固定为 `kind=omni`。需要 Tela 0.6.2 或更高版本，启动引擎后先运行 5 帧纯文本预热
   - 图片（H3-Image / Ideogram 4.6）：文生图、图生图（参考图改图）各有独立的模型版本页，每个版本可选 H3-Image 或 Ideogram 4.6 主模型，LoRA 分开配置；H3-Image 图生图可另选视频 VAE 编码参考图，Ideogram 4.6 不需要视频 VAE。重绘固定使用 Ref2VA 主模型 + 图片 VAE 生成静帧；结果进入图片库
-- **草稿-视频模式**：首尾帧 / 参考图 / EverWorld-Omni 片段卡片内的可选项（不是独立页面）；支持 H3 `standard` / `pika` 和 EverWorld-Omni `omni` 单段版本，按调度总步数在第 k 步早停，第 1 段完成后暂停等待确认（继续占用显卡），确认后再用第 2 段 `tela render` 从同一 latent 续跑剩余步数。第 1 段还会解码一个预览视频；片段任务行会显示状态、阶段和「早停接力 k/N」，可用时提供「第 1 段预览」，等待时提供「继续第 2 段」，可取消时提供「取消」；成片直接进入视频库和任务列表；需要停止生成引擎并独占显卡，详见下文
+  - **草稿-视频模式**：首尾帧 / 参考图 / EverWorld-Omni 片段卡片内的可选项（不是独立页面）；支持 H3 `standard` / `pika` 和 EverWorld-Omni `omni` 单段版本，按调度总步数在第 k 步早停，第 1 段完成后暂停等待确认（继续占用显卡），确认后再用第 2 段 `tela render` 从同一 latent 续跑剩余步数。第 1 段还会解码一个预览视频；片段任务行会显示状态、阶段和「早停接力 k/N」，可用时提供「第 1 段预览」，等待时提供「继续第 2 段」，可取消时提供「取消」；成片直接进入视频库和任务列表；空闲时提交会自动停止 serve 引擎并独占显卡，有活动任务时拒绝，详见下文
 - **本地生图 / 改图（DSH 工具）**：面板顶部右侧的「DSH 生图/改图」开关控制该能力；开启后 DSH 对话提供 `tela_generate_image`（使用文生图当前版本）和 `tela_edit_image`（使用图生图当前版本）。两个图片模型功能的当前版本都必须通过检查才会注册工具；任一图片模型功能改动后会重新检查。配置错误会指出对应功能
 - **分镜剧本**：「分镜·首尾帧」「分镜·参考图」两种模式，按 Tela Multi-Shot Storyboard 编辑整份 `shots`（1–64 镜）；每镜支持提示词、时长、chain、首帧/尾帧、参考素材、种子、CFG、负面提示词和 RefMod。AI 可在提交前一次写出整份分镜；Tela 在同一个引擎上顺序渲染、自动接帧并拼成一条成片。音频只提供「生成音频 / 无音频」，默认生成音频
 - **人物替换 / 场景替换（Viggle Remake）**：引导视频 + 参考图 + 提示词；人物替换支持「AI 读图生成」：上传 1–4 张参考图（不要求固定分组或脸部特写/三视图配对），先在「目标与参考图映射」中指定每张参考图对应哪个人；harness 用当前 DSH 视觉模型做场景规划，按固定 skill 和可编辑补充经验让模型写官方 MiniMax-H3 六段式，再校验并最多修复一次（模型不调用工具，需要支持图片输入的模型）。钉帧可选；场景替换目标帧建议钉到来源帧（不钉时只作为外观参考、构图由模型决定）。参考图槽和下方任务结果分别复用首尾帧的图片槽与任务列表交互；人物替换最多 4 张参考图、场景替换最多 2 张目标帧；音频固定沿用引导视频原声。带 ffmpeg 小工具（帧率、裁剪、转码、帧数、normalize）
@@ -216,7 +216,7 @@ Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会
 - 入口在首尾帧 / 参考图 / EverWorld-Omni 的每个片段卡片内：勾选「草稿-视频模式」，可填「早停步数 k」；不是独立页面，分镜模式没有该入口。
 - 支持范围：`page=fl` / `ref` 且 `kind=standard` / `kind=pika` 或 `page=omni` 且 `kind=omni` 的单段生成。`kind=dwd`、`kind=latent`、分镜剧本和自定义长视频分窗不可用；与自定义分窗互斥。`standard` / `omni` 的总步数从调度配置读取：`scheduleMode=steps` 取 `params.steps`，`scheduleMode=sigma` 取 Sigma 列表长度减一（至少 2 步；Omni 默认 6 步）；`pika` 固定使用 Tela 默认的 6 步阶梯。`earlyStopPlanFor()` 返回 `{ supported, totalSteps }`，总步数无效时界面禁用该选项。k 留空时取 `floor(totalSteps / 2)`，显式值必须是 `1..totalSteps-1` 的整数。
 - 提交前会像普通任务一样执行 `validateVersion()` 模型配置检查；未通过时返回 `MODEL_CONFIG_INVALID` 预检错误。
-- 显卡独占：提交前必须停止 serve 引擎；有超分排队/运行、图片任务或 serve 任务运行时会拒绝（409）。早停排队、运行或等待确认期间，`hasActiveWork()` 阻止启动/切换引擎，新超分也被 `enqueueUpscales()` 拒绝；有超分运行时早停同样不能提交。勾选早停接力且引擎正在运行时，卡片显示「停止引擎」按钮。
+- 显卡独占：没有活动的生成/图片/超分或早停任务时，`POST /jobs` 会先自动停止 serve 引擎再提交；有超分排队/运行、图片任务或 serve 任务运行时会拒绝（409）；引擎正在启动时也返回 409，稍候再试。早停排队、运行或等待确认期间，`hasActiveWork()` 阻止启动/切换引擎，新超分也被 `enqueueUpscales()` 拒绝；有超分运行时早停同样不能提交。勾选早停接力且引擎正在运行时，卡片提示提交时会自动停止引擎，并保留手动「停止引擎」按钮。
 - 两段 `tela render` CLI：
   - 两段使用同一个运行时预设、同一模型版本的文件和 LoRA、相同提示词、首帧/尾帧、参考素材（含参考音频）、尺寸、帧数、种子和音频模式，并重复采样器/调度、CFG、shift 等版本参数。LoRA 通过 `--lora none` 清空后逐个追加，和普通生成路径一致。
   - 第 1 段追加 `--stop-after-step k --stop-preview <cache>/early-stop-previews/<id>.mp4 -o <cache>/render-jobs/<id>/early-stop.safetensors`；第 2 段追加 `--canvas <该 latent> --resume-step k -o <视频输出目录>/<名称>.mp4`。`--stop-preview` 让 Tela 额外解码第 k 步 x0 的确认预览（多一次 VAE 解码）；预览缺失不会让接力失败。
@@ -226,7 +226,7 @@ Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会
 - 任务行：早停排队、运行或等待时，片段任务行显示状态、阶段（如「第 2/2 段」）和「早停接力 k/N」；可用时显示「第 1 段预览」，等待时显示「继续第 2 段」，可取消时显示「取消」。第 1 段完成后任务等待确认；确认后进入第 2 段运行。
 - 第 1 段预览：`--stop-preview` 生成的缓存视频，由 `GET /early-stop-preview?id=` 在任务记录存在时提供，不进入视频库。放弃任务时删除；插件启动时清理超过 24 小时的旧预览文件。
 - 进度：Tela CLI 经管道输出没有逐步百分比（它的 HUD 只在终端启用）。渲染中的早停任务在任务行显示流动进度条和「第 1/2 段」或「第 2/2 段」文字，不显示假百分比；等待确认时显示 50%，完成后 100%。Host 不再按猜测的阶段行推进进度。
-- API：`POST /jobs` 在 `body.earlyStopEnabled` 为 `true` 或 `'true'` 时转入 `submitEarlyStopJob()`；请求字段沿用首尾帧 / 参考图（`page`、`prompt`、`first`、`last`、`refs`、`audios`、`size`、`frames`、`seed`、`audio`、`pins`、`name`、`source`），另可带 `earlyStopStep`（留空允许）。普通请求仍走原来的 serve 路径。`/state` 的任务带 `earlyStop`（`{ step, totalSteps }` 或 `null`）、`pass`（0/1/2）和 `previewReady`，状态可以是 `waiting`；`/job` 返回 CLI 任务快照。`POST /early-stop/continue` 用 `id` 放行处于等待确认状态的早停接力，非等待状态返回 409。
+- API：`POST /jobs` 在 `body.earlyStopEnabled` 为 `true` 或 `'true'` 时转入 `submitEarlyStopJob()`；请求字段沿用首尾帧 / 参考图（`page`、`prompt`、`first`、`last`、`refs`、`audios`、`size`、`frames`、`seed`、`audio`、`pins`、`name`、`source`），另可带 `earlyStopStep`（留空允许）。若 serve 引擎在运行且没有活动任务，`POST /jobs` 会先自动停止它再提交；有活动任务时返回 409。普通请求仍走原来的 serve 路径。`/state` 的任务带 `earlyStop`（`{ step, totalSteps }` 或 `null`）、`pass`（0/1/2）和 `previewReady`，状态可以是 `waiting`；`/job` 返回 CLI 任务快照。`POST /early-stop/continue` 用 `id` 放行处于等待确认状态的早停接力，非等待状态返回 409。
 - 失败或取消时会删除半截输出和临时目录；排队、运行或等待确认中的早停接力都可从任务行取消。第 1 段失败时删除不完整的预览；第 2 段失败时已生成的第 1 段预览保留在任务记录下，直到放弃任务或清理。缺少第 1 段 latent 时报「第 1 段没有生成早停 latent」。
 
 ## 超分
@@ -252,6 +252,7 @@ Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会
 
 - 扩写 Skill 按 `fl` / `ref` / `omni` / `long` 分组；Skill 可由用户新建、修改、复制、删除。保存到 `%DSH_PROFILE_DIR%\tela-prompt-profiles.json`；文件不存在时，`/state` 返回可编辑的初始 Skill：`fl` / `ref` / `long` 为「标准 H3 提示词扩写」，`omni` 为「EverWorld-Omni Director 提示词扩写」（默认 ID 为 `default-{fl,ref,omni,long}-standard`）。`GET /prompt-profiles` 读取，`POST /prompt-profiles/save { profiles[] }` 保存完整列表，每个分组至少一个 Skill。AI 扩写旁的下拉选择当前 Skill；管理器可从提示词区域右上方的「提示词管理」或该下拉中的「管理扩写 Skill…」进入，结构为功能页签 → Skill 列表 → Skill 详情。当前 `profileId` 存 `localStorage['tela-workbench.prompt-prefs.v1']`（不再保存正文语言）。
 - `/prompt`：`mode=expand` 扩写 / `mode=format` 整理成标准格式；`pipeline=fl2va` 用三段式，`ref2va` 用六段式；当前 DSH 模型能读图时附上参考图/首尾帧图片，否则在 `note` 里说明「只用了文字」。`expand` 接收 `promptProfileId`；`format` 不套用 Skill 内容，但同样按首尾帧固定格式输出。所有视频模式的扩写正文固定为英文，所选 Skill 的要求不能改变正文语言；H3 字段和标签不变。
+- 图片扩写与画风：文生图、图生图、重绘共用画风库，保存于 `localStorage['tela-workbench.image-prompt-styles.v1']`（含 `{ id, category, name, nameEn, text, textEn }`）；各模式的 `language` / `templates` / 选中的 `styleId` 仍按模式保存在 `localStorage['tela-workbench.image-prompt-settings.v1']`。客户端在 `tela-workbench.image-prompt-styles-seeded.v1` 未标记时，从 `IMAGE_STYLE_PRESETS` 一次性导入 6 个分类共 30 个中英双语示例画风（按 ID 和名称跳过已有项，保留已有自定义画风），并写入标记；示例就是普通画风条目，可编辑、删除，之后不会重新导入。画风菜单按二级分类展开，菜单和编辑弹窗按界面语言显示名称/描述并在缺少当前语言时回退另一种语言；编辑器同时提供中英文名称和描述字段。模板仍保存整段提示词，套用只填入提示词框；画风只在图片 AI 扩写时生效，选中后客户端在 `/prompt` 请求中附带当前输出语言对应的 `style`，Host 用 `image-style.js` 的 `imageStylePromptRule()` 把画风描述追加到图片扩写的 system prompt（最多 2000 字符）。规则明确画风只作视觉引导，不改变用户明确内容、参考图/底图约束、编辑范围、输出语言/格式或 H3-Image 规则；用户明确要求其他画风时按用户要求；未选择画风时不追加。视频扩写不读取该字段。不提供“复制为自定义画风”操作。
 - `/prompt` 的 Omni 输入形态映射：旧调用方发送 `pipeline=compose2va` 时，Host 按实际输入改用 `fl2va`（没有参考素材）、`ref2va`（没有首帧、仅有参考素材），只有首帧 + 参考素材才保留 `compose2va`；映射规则由 `compose2va.js` 的 `compose2vaPromptPipeline` 提供。`fl2va` 走 H3 三段式和 `fl` 分组 Skill，`ref2va` 走六段式和 `ref` 分组 Skill。
 - `/prompt` 的 `pipeline=compose2va`：系统提示由 `compose2va.js` 的 `compose2vaPromptSystem` 生成（Director 单段、3–5 句、120 词内；首帧锚定为第 0 帧、不写成 `<Picture 1>`；标签按本次素材清单；扩展 Skill 规则追加在末尾）。Host 把参考图/视频/音频按 Tela 顺序建 reference map，把 `first`/`last` 作为关键帧说明和图片附件（标签为「开场画面」/「结尾画面」）发送，但不加入参考标签；`compose2vaKeyframeLabelPlan` 把关键帧按 Tela 的顺序追加在参考图之后，生成的校验 map 只用于校验模型输出是否引用了合法标签。扩写和「规范提示词」分别对应 `mode=expand` / `format`；`promptProfileId` 指向 `omni` 分组的 Skill，未指定时使用该分组当前 Skill。
 - FL2VA 的 AI 扩写和「规范提示词」在 `integrated_multimodal_description` 中每个时间区间单独一行，后续 `[Shot N]` 另起一行；Host 返回前用 `formatFl2vaTimeline` 做纯排版整理（只改变换行与缩进，不改正文）。时长按界面请求值执行，不再套用 15 秒或 60 秒限制；长视频由 Tela 窗口化处理。
@@ -263,7 +264,7 @@ Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会
   - `overall_soundscape:`、`non_diegetic_music: N/A`
 - Ref2VA 六段式：`subject_definitions` / `summary` / `retention_analysis` / `detailed_description` / `overall_soundscape` / `non_diegetic_music`
 - Compose2VA Director 单段（仅首帧 + 参考素材形态）：3–5 句、120 词以内，不使用 H3 六段式字段；首帧锚定为视频第 0 帧，不写成 `<Picture 1>`；参考图从 `<Picture 1>` 开始、参考视频 `<Video N>`、参考音频 `<Audio N>`，只允许使用当前素材清单里的标签；对白用 `(S1) says <d>[语言] ...</d>`。`compose2va.js` 的 Director 系统规则与界面 `PROMPT_FIXED_REQUIREMENTS.omni` 保持同一套约束
-- 官方 H3 要求（来自 `h3-prompt-writing`）：字段名与顺序、镜头标签和时间记法、参考标签、英文官方正文、保留旁白/对白/歌词/招牌/画面文字的原文、按镜头描述并避免情节概述和时长不匹配。FL2VA 官方指南通常偏好单镜头；用户明确要求，或故事/整体想法中明确描述切镜头/镜头切换时使用多镜头；Ref2VA 可以使用多个镜头。分镜每个 `shots` 条目只写一个 `[Shot 1]`，镜头间切换由 shots 表示，这是插件/Tela 分镜约定，单独显示。
+- 官方 H3 要求（来自 `h3-prompt-writing`）：字段名与顺序、镜头标签和时间记法、参考标签、英文官方正文、保留旁白/对白/歌词/招牌/画面文字的原文、按镜头描述并避免情节概述和时长不匹配。FL2VA 和 Ref2VA 都可以使用一个或多个镜头，不再偏好单镜头。分镜每个 `shots` 条目只写一个 `[Shot 1]`，镜头间切换由 shots 表示，这是插件/Tela 分镜约定，单独显示。
 - 扩写 Skill 的安全边界：自定义 Skill 的要求可以改变内容、风格和镜头偏好，但不能改变 H3 字段名、输出结构、结构标签、时间记法、正文语言（所有视频模式固定英文）、原文保留规则，以及首尾帧的时间线逐行格式和时长约定。分镜写作会把 extra 中标题明确为输出模式/输出格式/双语交付的 Markdown 章节从该次上下文剔除，不修改 Skill 文件。标准 Skill 不再预置插件旧默认要求。
 - 保存流程：客户端先调 `/model-config/check`；写入前不落盘。检查通过后保存并关闭；失败时弹出自绘确认框，可返回修改或保存为草稿并关闭；当前正在使用的版本失败时会额外提示（`POST /model-config/save` 本身仍直接写盘）
 
@@ -287,7 +288,7 @@ Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会
 | POST | `/install-ffmpeg`、`/install-ffmpeg/cancel` | 自动安装 ffmpeg/ffprobe 及取消 |
 | POST | `/resources` | 显存 / GPU 上限 |
 | POST | `/autosave` | 自动保存开关 |
-| POST | `/jobs`、GET `/job`、POST `/save`、`/discard` | 任务提交、查询、保存、放弃；`POST /jobs` 带 `earlyStopEnabled: true` 时走两段 CLI 早停接力（可选 `earlyStopStep`，留空允许），普通请求仍走 serve；`page=omni` 要求 `first` 非空且 `refs`/`audios` 至少一项，否则 400，并在 Omni 引擎预热期间等待预热完成 |
+| POST | `/jobs`、GET `/job`、POST `/save`、`/discard` | 任务提交、查询、保存、放弃；`POST /jobs` 带 `earlyStopEnabled: true` 时走两段 CLI 早停接力（可选 `earlyStopStep`，留空允许），普通请求仍走 serve；`page=omni` 只要求提示词，官方 6 种输入形态均可，并在 Omni 引擎预热期间等待预热完成 |
 | POST | `/early-stop/continue` | 放行处于 `waiting` 状态的早停接力，启动第 2 段；非等待状态返回 409 |
 | POST | `/jobs/clear` | 隐藏已完成/已失败的人物替换结果（`kind: 'remake'`）或分镜任务（`kind: 'storyboard'`）；正在执行或排队的任务保留 |
 | GET | `/outputs` | 成片分页（带 probe、meta） |
@@ -299,7 +300,7 @@ Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会
 | POST | `/video-tool` | ffmpeg 工具：`fps \| trim \| transcode \| frames \| normalize` |
 | POST | `/concat` | 合并输出目录内的视频（copy → reencode） |
 | GET | `/upscalers`、POST `/upscale`、`/upscale/cancel` | 旧版超分模型探测兼容接口、提交（使用超分功能当前版本；TaoMate 版本还接受 `prompt` 和 `refs[]`）、取消 |
-| POST | `/prompt` | 提示词扩写/格式化；`pipeline=compose2va` 会按实际输入切换为 `fl2va`/`ref2va`/`compose2va`，Compose2VA 形态使用 Director 单段规则 |
+| POST | `/prompt` | 提示词扩写/格式化；`pipeline=compose2va` 会按实际输入切换为 `fl2va`/`ref2va`/`compose2va`，Compose2VA 形态使用 Director 单段规则；图片扩写可附带画风 `style`，只作为从属视觉引导追加到图片系统提示 |
 | POST | `/remake/prompt` | 用当前 DSH 模型做场景规划、按人物替换 skill 写六段式并校验，生成官方 MiniMax-H3 人物替换提示词 |
 | POST | `/storyboard/plan` | AI 生成整份 Tela 分镜 shots（每镜 prompt/seconds/chain）；校验 H3 结构和单 `[Shot 1]`；最多修复一次 |
 | GET / POST | `/prompt-profiles` / `/prompt-profiles/save` | 读取或保存扩写 Skill |
@@ -316,7 +317,7 @@ Tela 0.5.22 起，`/v1/videos` 的 multipart 表单字段 `audio` / `audios` 会
 - 分镜剧本同时支持 FL2VA / Ref2VA；latent 二采版本不支持，DWD 版本由 Tela 校验；参考图 / 首尾帧 / EverWorld-Omni 的单段长片仍可单独使用自定义分窗
 - 修改功能版本文件/参数后，如果引擎空闲，会在下次生成或手动启动时自动重启；有任务运行时需等任务结束后再切换当前版本
 - 引擎真正切换模型仍需重启并加载权重（通常约 30 秒），插件不会中断正在运行的任务
-- 草稿-视频模式要求 `tela render` 支持 `--stop-after-step` / `--resume-step` / `--stop-preview`（已在 Tela 0.6.0 上确认），支持首尾帧、参考图和 EverWorld-Omni 的单段版本（H3 标准 / Pika H3 / EverWorld-Omni）；Pi-H3 DWD、二采和分镜不可用，且与自定义分窗互斥。它和超分一样需要停止 serve 引擎、独占显卡，并与超分互斥
+- 草稿-视频模式要求 `tela render` 支持 `--stop-after-step` / `--resume-step` / `--stop-preview`（已在 Tela 0.6.0 上确认），支持首尾帧、参考图和 EverWorld-Omni 的单段版本（H3 标准 / Pika H3 / EverWorld-Omni）；Pi-H3 DWD、二采和分镜不可用，且与自定义分窗互斥。空闲时提交会自动停止 serve 引擎并独占显卡；有生成、图片或超分任务运行时拒绝，并与超分互斥
 - 早停接力使用 CLI 管道，没有逐步进度；渲染中显示流动进度条和「第 x/2 段」文字，等待确认时显示 50%，完成后显示 100%；任务行会标出阶段、「早停接力 k/N」，第 1 段可预览（预览为缓存，不是视频库成片）。该路径直接保存成片，不经过全局自动保存开关
 - 早停接力第 1 段完成后暂停等待确认，等待期间仍占用显卡独占名额，必须点「继续第 2 段」或取消；插件重载会丢失等待中的任务记录，已写出的第 1 段 latent 会留在缓存目录
 - TaoMate-RefVSR 2K 只接受视频源，固定 ×2 和 2 步 Euler，不提供图片源或逐任务倍率控制；需要 Tela 0.5.24+、Ref2VA 堆栈、单独的 TaoMate adapter LoRA 与空间残差放大器

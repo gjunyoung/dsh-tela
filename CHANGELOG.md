@@ -2,6 +2,22 @@
 
 Notable user-visible changes to Tela Workbench. English and Chinese sections are provided for each release.
 
+## v1.10.0 — 2027-01-01
+
+### English
+
+- **Draft video mode auto-stops an idle engine**: submitting draft video mode (`POST /jobs` with `earlyStopEnabled`) now stops an idle serve engine automatically before starting the two-pass `tela render` CLI handoff, matching the ordinary submission flow instead of requiring a manual **Stop engine** click. Submission is refused with 409 while a generation, image, upscale, or early-stop job is using the GPU, or while the engine is still starting, so running work is never interrupted. The clip card still offers a manual **Stop engine** button and now explains that submission stops the engine automatically.
+- **Image prompt styles**: the Text to image, Image edit, and Redraw pages now share one **Style** library, while each mode remembers its own selected style. AI expansion sends the selected style and appends it as subordinate visual guidance after the page's H3-Image rules; no selected style keeps the existing behavior. Templates remain mode-specific full prompt text and are not changed. Styles are stored locally and are not written into the prompt box or generated images.
+- **Built-in sample styles**: image style libraries now seed 30 bilingual sample styles across 6 categories on first use. The samples are ordinary entries that can be edited or deleted; the Style menu uses two-level category groups, and no copy action is added. Seeding happens once, so deleted samples do not reappear; custom styles remain under Custom.
+- **Multi-shot FL2VA prompt expansion**: FL2VA prompt expansion no longer prefers a single shot. It may use one or more shots; `[Shot 1]` still has no timestamp, later shots use `[Shot N] At MM:SS.mmm, ...`, and a supplied last frame must still be reached by the final `[Shot N]` at the end of the clip. The fixed-rule display and documentation were updated to match.
+
+### 中文
+
+- **草稿-视频模式自动停止空闲引擎**：提交草稿-视频模式（`POST /jobs` 携带 `earlyStopEnabled`）时，如果生成引擎空闲，现在会先自动停止 serve 引擎再启动两段 `tela render` CLI 早停接力，与普通提交的体验一致，不再要求手动点「停止引擎」。如果有生成、图片、超分或早停任务正在使用显卡，或引擎仍在启动，返回 409 拒绝提交，避免中断正在运行的任务。片段卡片仍保留手动「停止引擎」按钮，并提示提交时会自动停止引擎。
+- **图片画风**：文生图、图生图、重绘三个页面共用一份「画风」库，各模式分别记住选中的画风。AI 扩写会发送选中的画风，并在页面 H3-Image 规则之后把它作为从属视觉引导追加；未选择画风时行为不变。模板仍是按模式保存的整段提示词，不受影响。画风只保存在本地，不会写入提示词框，也不会改动已生成图片。
+- **内置示例画风**：图片画风库首次启用时一次性导入 6 个分类共 30 个中英双语示例画风。示例是普通画风，可直接编辑或删除；画风菜单按二级分类展开，不增加复制功能。删除后不会再次自动导入，自定义画风仍放在「自定义」分组。
+- **FL2VA 扩写支持多镜头**：FL2VA 提示词扩写不再偏好单镜头，可以使用一个或多个镜头；`[Shot 1]` 仍无时间戳，后续镜头使用 `[Shot N] At MM:SS.mmm, ...`，提供尾帧时仍必须在最后一个 `[Shot N]` 的结尾到达。固定规则展示和文档同步更新。
+
 ## v1.9.0 — 2026-12-31
 
 ### English

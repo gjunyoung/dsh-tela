@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { COMPOSE2VA_KNOTS } from '../compose2va.js'
 import {
+  earlyStopEngineDisposition,
   earlyStopPageSupported,
   earlyStopPlanFor,
   earlyStopUsesReferenceAudio,
@@ -65,4 +66,20 @@ test('Reference audio rules apply to Reference and Omni pages', () => {
   assert.equal(earlyStopUsesReferenceAudio('omni'), true)
   assert.equal(earlyStopUsesReferenceAudio('fl'), false)
   assert.equal(earlyStopUsesReferenceAudio('image'), false)
+})
+
+test('Draft video mode only auto-stops an idle serve engine', () => {
+  assert.equal(earlyStopEngineDisposition(), 'proceed')
+  assert.equal(earlyStopEngineDisposition({ live: false, activeWork: false }), 'proceed')
+  assert.equal(earlyStopEngineDisposition({ live: true }), 'stop')
+  assert.equal(earlyStopEngineDisposition({ live: false, starting: true }), 'starting')
+  assert.equal(earlyStopEngineDisposition({ live: true, starting: true }), 'starting')
+  for (const input of [
+    { live: false, starting: true, activeWork: true },
+    { live: true, starting: true, activeWork: true },
+    { live: true, activeWork: true },
+    { live: false, activeWork: true },
+  ]) {
+    assert.equal(earlyStopEngineDisposition(input), 'busy')
+  }
 })
